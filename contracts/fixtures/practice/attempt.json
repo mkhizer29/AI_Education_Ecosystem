@@ -1,0 +1,64 @@
+{
+  "contract": "Attempt",
+  "description": "GET /api/v1/practice/attempts/{attempt_id} — one wrong step, one hint, one annotation.",
+  "example": {
+    "attempt_id": "att_5b7e2a9c1d3f4e60",
+    "student_id": "stu_demo_ali",
+    "question_id": "q_sle_001",
+    "topic_id": "topic_simultaneous_linear_equations",
+    "assignment_id": null,
+    "mode": "guided",
+    "status": "in_progress",
+    "steps": [
+      {
+        "step_id": "step_0a1b2c3d4e5f6071",
+        "step_index": 0,
+        "expression": "3*x + 2*y = 9",
+        "input_format": "plain",
+        "latex": "3x + 2y = 9",
+        "result": {
+          "attempt_id": "att_5b7e2a9c1d3f4e60",
+          "step_id": "step_0a1b2c3d4e5f6071",
+          "step_index": 0,
+          "verdict": "incorrect",
+          "is_final_answer": false,
+          "confidence": 0.95,
+          "misconception": {
+            "misconception_id": "misc_sle_sign_error_negative_term",
+            "label": "Sign error with a negative term",
+            "confidence": 0.8
+          },
+          "feedback": "This step does not follow from adding the two equations.",
+          "method": "symbolic",
+          "checked_at": "2026-11-17T09:05:00Z"
+        },
+        "submitted_at": "2026-11-17T09:05:00Z"
+      }
+    ],
+    "hints": [
+      {
+        "hint_id": "hint_7d6c5b4a39281706",
+        "attempt_id": "att_5b7e2a9c1d3f4e60",
+        "step_id": "step_0a1b2c3d4e5f6071",
+        "hint_level": 1,
+        "max_hint_level": 3,
+        "text": "Look at the signs of the y terms in each equation. What happens to them when you add?",
+        "misconception_id": "misc_sle_sign_error_negative_term",
+        "reveals_answer": false,
+        "created_at": "2026-11-17T09:05:10Z"
+      }
+    ],
+    "annotations": [
+      {
+        "annotation_id": "ann_1f2e3d4c5b6a7980",
+        "target": "question",
+        "kind": "highlight",
+        "data": { "text_range": { "start": 33, "end": 43 }, "color": "yellow" },
+        "created_at": "2026-11-17T09:04:30Z"
+      }
+    ],
+    "started_at": "2026-11-17T09:04:00Z",
+    "updated_at": "2026-11-17T09:05:10Z",
+    "completed_at": null
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "contract": "StudentAttemptHistory",
+  "description": "GET /api/v1/students/{student_id}/attempts?topic_id=...",
+  "example": {
+    "student_id": "stu_demo_ali",
+    "topic_id": "topic_simultaneous_linear_equations",
+    "attempts": [
+      {
+        "attempt_id": "att_5b7e2a9c1d3f4e60",
+        "question_id": "q_sle_001",
+        "topic_id": "topic_simultaneous_linear_equations",
+        "assignment_id": null,
+        "status": "completed",
+        "steps_submitted": 5,
+        "incorrect_steps": 1,
+        "hints_used": 1,
+        "max_hint_level_used": 1,
+        "misconception_ids": ["misc_sle_sign_error_negative_term"],
+        "started_at": "2026-11-17T09:04:00Z",
+        "completed_at": "2026-11-17T09:09:00Z"
+      }
+    ]
+  }
+}

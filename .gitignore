@@ -1,0 +1,24 @@
+# Secrets / local config
+.env
+.env.local
+.env.*.local
+
+# Node
+node_modules/
+
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local data (SQLite DB, uploaded recordings)
+backend/data/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

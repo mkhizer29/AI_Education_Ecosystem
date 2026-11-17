@@ -1,0 +1,25 @@
+"""Registers every domain router under /api/v1."""
+
+from fastapi import APIRouter
+
+from app.api import health
+from app.api.deps import COMMON_ERROR_RESPONSES
+from app.domains.dev import router as dev
+from app.domains.instructor import router as instructor
+from app.domains.learning import curriculum_router, practice_router, progress_router
+from app.domains.teacher import router as teacher
+
+API_PREFIX = "/api/v1"
+
+
+def build_api_router(include_dev: bool) -> APIRouter:
+    api = APIRouter(prefix=API_PREFIX, responses=COMMON_ERROR_RESPONSES)
+    api.include_router(health.router)
+    api.include_router(curriculum_router.router)
+    api.include_router(instructor.router)
+    api.include_router(practice_router.router)
+    api.include_router(progress_router.router)
+    api.include_router(teacher.router)
+    if include_dev:
+        api.include_router(dev.router)
+    return api
