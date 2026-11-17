@@ -1,0 +1,40 @@
+/*
+ * Student-area styles that Tailwind utilities can't express neatly. Imported only by the
+ * student routes, so the shared layout and other areas are unaffected.
+ */
+
+/*
+ * The shared layout centres pages in a 64rem column. The classroom needs a wider teaching
+ * area, so it extends past that column (up to 88rem) while keeping a 1rem gutter.
+ */
+.student-bleed {
+  margin-inline: calc(50% - min(44rem, 50vw - 1rem));
+}
+
+/* Subtle dot grid that gives the teaching area a whiteboard feel. */
+.board-surface {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--muted) 22%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  background-position: -11px -11px;
+}
+
+/* Newly revealed worked-example steps fade in. */
+.board-step {
+  animation: board-step-in 260ms ease-out both;
+}
+
+@keyframes board-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-step {
+    animation: none;
+  }
+}

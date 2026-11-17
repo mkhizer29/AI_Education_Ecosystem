@@ -37,7 +37,7 @@ Open:
 
 | URL | What you should see |
 |---|---|
-| <http://localhost:3000/student> | Student placeholder (P01–P05) + live backend connection panel |
+| <http://localhost:3000/student> | Student classroom (P01): topic picker, lesson board, AI instructor panel, practice entry |
 | <http://localhost:3000/teacher> | Teacher placeholder (P06–P10) + live backend connection panel |
 | <http://localhost:8000/api/v1/health> | `{"status": "ok", "database": "ok", ...}` |
 | <http://localhost:8000/api/v1/curriculum/topics/topic_simultaneous_linear_equations> | Seeded sample topic |
@@ -123,4 +123,5 @@ keys — those come from the provider's developer console.
 |---|---|
 | Health, curriculum read API, dev identities | ✅ implemented |
 | Instructor, practice, learning progress, teacher endpoints | 🚧 contract fixed, returns `501` with the owning Linear issue |
-| Student and teacher pages | 🚧 placeholders showing live backend connectivity |
+| Student classroom UI (P01) | ✅ implemented — AI conversation, voice, whiteboard and practice still 🚧 (P02–P05) |
+| Teacher page | 🚧 placeholder showing live backend connectivity |

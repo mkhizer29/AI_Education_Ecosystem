@@ -12,6 +12,7 @@
     "contracts:check": "openapi-typescript ../contracts/openapi.json -o src/lib/api/schema.d.ts --check"
   },
   "dependencies": {
+    "katex": "0.19.1",
     "next": "16.4.6",
     "openapi-fetch": "0.17.0",
     "react": "19.3.0",
