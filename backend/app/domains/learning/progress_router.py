@@ -1,4 +1,4 @@
-"""Shared learning-intelligence endpoints — PLACEHOLDERS (HTTP 501). Owner: Aiman (P15).
+"""Shared learning-intelligence endpoints — PLACEHOLDERS (HTTP 501). Owner: Kabeer (P15).
 
 Consumed by Khizer's teacher dashboard (P06, P10) and the student assignment entry point.
 """

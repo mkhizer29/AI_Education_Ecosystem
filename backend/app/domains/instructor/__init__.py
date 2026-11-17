@@ -1,1 +1,1 @@
-"""Student AI instructor domain — owner: Kabeer (P01–P05)."""
+"""Student AI instructor domain — owner: Aiman (P01–P05)."""

@@ -1,6 +1,6 @@
 """Curriculum contracts: board → qualification → subject → topic, plus lessons and questions.
 
-Owner: Aiman (P11 contracts, P12 content). Consumers: everyone.
+Owner: Kabeer (P11 contracts, P12 content). Consumers: everyone.
 """
 
 from typing import Literal

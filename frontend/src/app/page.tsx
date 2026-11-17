@@ -7,7 +7,7 @@ const AREAS = [
     href: "/student",
     title: "Student AI Instructor",
     text: "Lesson conversation, voice, whiteboard and exam-style practice with step checking and hints.",
-    owner: "Kabeer · P01–P05",
+    owner: "Aiman · P01–P05",
   },
   {
     href: "/teacher",
@@ -24,7 +24,7 @@ export default function Home() {
         <h1 className="text-3xl font-semibold tracking-tight">AI Education Ecosystem</h1>
         <p className="max-w-2xl text-muted">
           Prototype foundation. Both role areas below are placeholders until their Linear issues are
-          implemented. Shared learning intelligence (Aiman · P11–P15) powers both through the API.
+          implemented. Shared learning intelligence (Kabeer · P11–P15) powers both through the API.
         </p>
       </section>
       <ul className="grid gap-4 sm:grid-cols-2">

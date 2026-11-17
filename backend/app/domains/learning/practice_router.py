@@ -1,7 +1,7 @@
-"""Practice engine endpoints — PLACEHOLDERS (HTTP 501). Owner: Aiman (P13, P14, P15).
+"""Practice engine endpoints — PLACEHOLDERS (HTTP 501). Owner: Kabeer (P13, P14, P15).
 
 Contracts are final for the prototype; replace each `raise not_implemented(...)` with the
-real implementation. Kabeer's practice workspace (P05) calls these.
+real implementation. Aiman's practice workspace (P05) calls these.
 """
 
 from fastapi import APIRouter

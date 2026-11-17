@@ -91,7 +91,7 @@ Frontend: `unwrap()` in `@/lib/api/client` throws `ApiError` with `status`, `cod
 | GET | `/health` | `HealthResponse` (DB + which AI providers are configured) | ✅ |
 | GET | `/dev/identities` | `DemoIdentities` — seeded teachers, students, classes (dev/test only) | ✅ |
 
-### Curriculum — owner Aiman (P12)
+### Curriculum — owner Kabeer (P12)
 
 | Method | Path | Response | Status |
 |---|---|---|---|
@@ -105,7 +105,7 @@ Frontend: `unwrap()` in `@/lib/api/client` throws `ApiError` with `status`, `cod
 Those live in `QuestionReference` (server-side only), available to backend code through
 `curriculum_service.get_question_with_reference()` for the checker and hint generator.
 
-### Student instructor — owner Kabeer (P02)
+### Student instructor — owner Aiman (P02)
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|
@@ -131,7 +131,7 @@ Those live in `QuestionReference` (server-side only), available to backend code 
   M2/L03 will add drawing, graph and timing actions as new `type`s — renderers must ignore
   unknown types instead of crashing.
 
-### Practice engine — owner Aiman (P13–P15); consumer Kabeer (P05)
+### Practice engine — owner Kabeer (P13–P15); consumer Aiman (P05)
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|
@@ -166,10 +166,10 @@ based on hints already stored on the attempt, so the client never sends a level.
 must be `false` below level 3. Hints are tied to `step_id` when the student asks about a step.
 
 **Annotations** (`Annotation`): `target` (`question`/`whiteboard`), `kind`
-(`highlight`/`underline`/`freehand`/`text_note`) and a renderer-owned `data` object (Kabeer
+(`highlight`/`underline`/`freehand`/`text_note`) and a renderer-owned `data` object (Aiman
 defines its shape in P04/P05). The PUT replaces the attempt's full annotation list.
 
-### Shared learning intelligence — owner Aiman (P15); consumers Khizer (P06/P10), Kabeer
+### Shared learning intelligence — owner Kabeer (P15); consumers Khizer (P06/P10), Aiman
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|

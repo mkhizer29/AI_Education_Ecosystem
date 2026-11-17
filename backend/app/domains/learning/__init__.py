@@ -1,1 +1,1 @@
-"""Learning intelligence domain — owner: Aiman (P11–P15)."""
+"""Learning intelligence domain — owner: Kabeer (P11–P15)."""

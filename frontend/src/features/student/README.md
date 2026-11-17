@@ -1,4 +1,4 @@
-# Student features — Kabeer (P01–P05)
+# Student features — Aiman (P01–P05)
 
 Put student-only components, hooks and state here (e.g. `classroom/`, `voice/`,
 `whiteboard/`, `practice/`). Pages live in `src/app/student/`.

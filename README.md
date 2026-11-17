@@ -1,6 +1,6 @@
 # AI Education Ecosystem
 
-Final Year Project (Kabeer · Khizer · Aiman): an **AI instructor for students** and a
+Final Year Project (Aiman · Khizer · Kabeer): an **AI instructor for students** and a
 **virtual teaching assistant for teachers**, connected by a **shared learning-intelligence
 engine**. This repository currently contains the **prototype foundation** (M1 bootstrap): a
 runnable frontend and backend, shared API contracts, seed data and team workflow. Product
@@ -92,9 +92,9 @@ backend/
     core/           settings, error envelope, logging, AI-config checks
     db/             SQLAlchemy models (per domain), session, seed loader
     domains/
-      instructor/   Kabeer  (P02)       — 501 placeholders
+      instructor/   Aiman   (P02)       — 501 placeholders
       teacher/      Khizer  (P07–P10)   — 501 placeholders
-      learning/     Aiman   (P12–P15)   — curriculum ✅, practice/progress 501
+      learning/     Kabeer  (P12–P15)   — curriculum ✅, practice/progress 501
       dev/          seeded identities (development only)
   seed/             sample curriculum + demo users (JSON)
   tests/

@@ -1,6 +1,6 @@
 """Student AI instructor contracts: lesson sessions, chat messages and whiteboard actions.
 
-Owner: Kabeer (P01–P04). Producer of `focus_misconception_id` context: Aiman (P15 assignments).
+Owner: Aiman (P01–P04). Producer of `focus_misconception_id` context: Kabeer (P15 assignments).
 """
 
 from typing import Annotated, Literal

@@ -1,7 +1,7 @@
 """Practice engine contracts: attempts, step checking, progressive hints and annotations.
 
-Owners: Aiman implements the endpoints (P13 check, P14 hints, P15 persistence);
-Kabeer consumes them from the practice workspace (P05).
+Owners: Kabeer implements the endpoints (P13 check, P14 hints, P15 persistence);
+Aiman consumes them from the practice workspace (P05).
 """
 
 from typing import Any, Literal

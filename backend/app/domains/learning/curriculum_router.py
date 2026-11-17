@@ -1,4 +1,4 @@
-"""Curriculum endpoints — implemented (read-only over seeded data). Owner: Aiman (P12)."""
+"""Curriculum endpoints — implemented (read-only over seeded data). Owner: Kabeer (P12)."""
 
 from fastapi import APIRouter
 
