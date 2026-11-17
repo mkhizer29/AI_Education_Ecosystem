@@ -1,0 +1,76 @@
+"""Application settings, loaded from environment variables and the repo-root `.env` file.
+
+Every variable is documented in `/.env.example`. The app must start with no AI credentials:
+AI-dependent endpoints report `ai_not_configured` instead of failing at startup.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+REPO_ROOT = BACKEND_DIR.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=REPO_ROOT / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # --- Application ---
+    app_env: Literal["development", "test", "production"] = "development"
+    log_level: str = "INFO"
+    backend_host: str = "127.0.0.1"
+    backend_port: int = 8000
+    # Comma-separated list of allowed browser origins (the Next.js dev server).
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
+    # --- Persistence ---
+    # Relative SQLite paths are resolved against the backend/ directory.
+    database_url: str = "sqlite:///./data/app.db"
+    # Load backend/seed/*.json into an empty database on startup (development convenience).
+    seed_on_startup: bool = True
+    file_storage_dir: str = "./data/uploads"
+    max_upload_mb: int = Field(default=200, ge=1)
+
+    # --- AI providers (all optional; leave blank until a provider is chosen) ---
+    llm_provider: str = ""
+    llm_api_key: str = ""
+    llm_model: str = ""
+    stt_provider: str = ""
+    stt_api_key: str = ""
+    tts_provider: str = ""
+    tts_api_key: str = ""
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def resolved_database_url(self) -> str:
+        """Resolve `sqlite:///./relative.db` against backend/ so the CWD does not matter."""
+        prefix = "sqlite:///"
+        if self.database_url.startswith(prefix) and not self.database_url.startswith("sqlite:////"):
+            raw = self.database_url[len(prefix) :]
+            if raw != ":memory:" and not Path(raw).is_absolute():
+                return prefix + (BACKEND_DIR / raw).resolve().as_posix()
+        return self.database_url
+
+    @property
+    def resolved_file_storage_dir(self) -> Path:
+        path = Path(self.file_storage_dir)
+        return path if path.is_absolute() else (BACKEND_DIR / path).resolve()
+
+    @property
+    def is_development(self) -> bool:
+        return self.app_env == "development"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

@@ -1,0 +1,13 @@
+{
+  "contract": "StartLessonSessionRequest",
+  "description": "Student opens a teacher-assigned revision lesson targeting a misconception.",
+  "example": {
+    "student_id": "stu_demo_sara",
+    "context": {
+      "topic_id": "topic_simultaneous_linear_equations",
+      "lesson_id": "lesson_sle_elimination_intro",
+      "assignment_id": "asg_4a5b6c7d8e9f0a1b",
+      "focus_misconception_id": "misc_sle_sign_error_negative_term"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "contract": "TeacherQuestionRequest",
+  "description": "POST /api/v1/teacher/recordings/{recording_id}/questions",
+  "example": {
+    "teacher_id": "tch_demo_khan",
+    "question": "Did I explain what to do when neither variable has matching coefficients?"
+  }
+}

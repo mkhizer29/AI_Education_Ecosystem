@@ -1,0 +1,11 @@
+{
+  "contract": "ErrorResponse",
+  "description": "HTTP 503 from an AI-dependent endpoint when the provider key is missing.",
+  "example": {
+    "error": {
+      "code": "ai_not_configured",
+      "message": "LLM is not configured. Set LLM_PROVIDER, LLM_API_KEY in .env.",
+      "details": { "capability": "LLM", "variables": ["LLM_PROVIDER", "LLM_API_KEY"] }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "ai-education-ecosystem",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FYP: AI instructor for students + virtual TA for teachers, connected by shared learning intelligence.",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev:backend": "node scripts/py.mjs -m app",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "seed": "node scripts/py.mjs -m app.db.seed --reset",
+    "test:backend": "node scripts/py.mjs -m pytest",
+    "lint:backend": "node scripts/py.mjs -m ruff check . && node scripts/py.mjs -m ruff format --check .",
+    "format:backend": "node scripts/py.mjs -m ruff format . && node scripts/py.mjs -m ruff check --fix .",
+    "contracts:sync": "node scripts/py.mjs -m app.scripts.export_openapi && npm --prefix frontend run contracts:generate",
+    "check": "node scripts/check.mjs"
+  }
+}

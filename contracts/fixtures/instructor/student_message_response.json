@@ -1,0 +1,30 @@
+{
+  "contract": "StudentMessageResponse",
+  "description": "Instructor reply with whiteboard actions (write, then highlight).",
+  "example": {
+    "student_message": {
+      "message_id": "msg_8c21d0f4a9b34e17",
+      "session_id": "ses_3f9a1c2b7d4e4b0a",
+      "role": "student",
+      "text": "Why do the y terms disappear when we add the equations?",
+      "input_mode": "voice",
+      "speech_text": null,
+      "whiteboard_actions": [],
+      "created_at": "2026-11-17T09:01:00Z"
+    },
+    "instructor_message": {
+      "message_id": "msg_9d32e1a5b0c45f28",
+      "session_id": "ses_3f9a1c2b7d4e4b0a",
+      "role": "instructor",
+      "text": "Because one equation has $+y$ and the other has $-y$. Added together they make $0$.",
+      "input_mode": null,
+      "speech_text": "Because one equation has plus y and the other has minus y. Added together they make zero.",
+      "whiteboard_actions": [
+        { "type": "write_math", "action_id": "wb_001", "latex": "(x + y) + (x - y) = 10 + 4", "label": "Add" },
+        { "type": "write_math", "action_id": "wb_002", "latex": "2x = 14", "label": null },
+        { "type": "highlight", "action_id": "wb_003", "target_action_id": "wb_001", "color": "yellow", "note": "+y and -y cancel" }
+      ],
+      "created_at": "2026-11-17T09:01:02Z"
+    }
+  }
+}

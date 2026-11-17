@@ -1,0 +1,57 @@
+"""FastAPI application factory and ASGI entry point (`uvicorn app.main:app`)."""
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import __version__
+from app.api.router import build_api_router
+from app.core.config import Settings, get_settings
+from app.core.errors import register_exception_handlers
+from app.core.logging import RequestLoggingMiddleware, configure_logging
+from app.db.seed import seed_database
+from app.db.session import create_db_engine, create_session_factory, init_db
+
+logger = logging.getLogger("app")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        settings.resolved_file_storage_dir.mkdir(parents=True, exist_ok=True)
+        init_db(app.state.engine)
+        if settings.seed_on_startup and seed_database(app.state.engine):
+            logger.info("Seeded empty database with sample data.")
+        yield
+        app.state.engine.dispose()
+
+    app = FastAPI(
+        title="AI Education Ecosystem API",
+        version=__version__,
+        description="Shared API for the student instructor, teacher virtual TA and "
+        "learning-intelligence services. See docs/api-contracts.md.",
+        lifespan=lifespan,
+    )
+    app.state.settings = settings
+    app.state.engine = create_db_engine(settings)
+    app.state.session_factory = create_session_factory(app.state.engine)
+
+    app.add_middleware(RequestLoggingMiddleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    register_exception_handlers(app)
+    app.include_router(build_api_router(include_dev=settings.app_env != "production"))
+    return app
+
+
+app = create_app()

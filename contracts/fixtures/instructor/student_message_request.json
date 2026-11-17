@@ -1,0 +1,9 @@
+{
+  "contract": "StudentMessageRequest",
+  "description": "POST /api/v1/instructor/sessions/{session_id}/messages — a spoken follow-up (already transcribed).",
+  "example": {
+    "student_id": "stu_demo_ali",
+    "text": "Why do the y terms disappear when we add the equations?",
+    "input_mode": "voice"
+  }
+}
