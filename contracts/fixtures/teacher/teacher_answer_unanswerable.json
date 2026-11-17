@@ -1,0 +1,20 @@
+{
+  "contract": "TeacherAnswer",
+  "description": "Grounded answer that admits the recording lacks the information (P09 acceptance).",
+  "example": {
+    "recording_id": "rec_9e8d7c6b5a493827",
+    "question": "Did I explain what to do when neither variable has matching coefficients?",
+    "answer": "I couldn't find this in the transcript. The recorded part covers only equations whose y coefficients already have opposite signs.",
+    "answerable": false,
+    "evidence": [
+      {
+        "recording_id": "rec_9e8d7c6b5a493827",
+        "segment_id": "seg_rec_9e8d7c6b5a493827_0001",
+        "start_ms": 14500,
+        "end_ms": 41000,
+        "quote": "If one equation has plus y and the other has minus y"
+      }
+    ],
+    "created_at": "2026-11-17T08:10:00Z"
+  }
+}

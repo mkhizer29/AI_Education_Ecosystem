@@ -1,0 +1,198 @@
+{
+  "_note": "SAMPLE seed content created during bootstrap so every module can integrate against real IDs. Content ownership: P12 (Kabeer) validates, corrects and expands it. All questions are original; syllabus_version and objective codes are intentionally null until verified against the official syllabus.",
+  "boards": [
+    { "board_id": "board_cambridge", "name": "Cambridge International", "short_name": "Cambridge" }
+  ],
+  "qualifications": [
+    { "qualification_id": "qual_cambridge_igcse", "board_id": "board_cambridge", "name": "Cambridge IGCSE" }
+  ],
+  "subjects": [
+    {
+      "subject_id": "subj_cambridge_igcse_mathematics",
+      "qualification_id": "qual_cambridge_igcse",
+      "name": "Mathematics",
+      "syllabus_code": "0580",
+      "syllabus_version": null
+    }
+  ],
+  "topics": [
+    {
+      "topic_id": "topic_simultaneous_linear_equations",
+      "subject_id": "subj_cambridge_igcse_mathematics",
+      "name": "Simultaneous linear equations",
+      "description": "Solving a pair of linear equations in two unknowns, focusing on the elimination method."
+    }
+  ],
+  "objectives": [
+    {
+      "objective_id": "obj_sle_solve_elimination",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "code": null,
+      "description": "Solve a pair of simultaneous linear equations in two unknowns using the elimination method."
+    },
+    {
+      "objective_id": "obj_sle_scale_to_eliminate",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "code": null,
+      "description": "Multiply one equation by a constant so that a variable can be eliminated."
+    },
+    {
+      "objective_id": "obj_sle_verify_solution",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "code": null,
+      "description": "Check a solution by substituting it into both original equations."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "concept_sle_elimination",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "name": "Elimination by adding or subtracting equations",
+      "description": "Combine the two equations so that one unknown cancels out."
+    },
+    {
+      "concept_id": "concept_sle_scaling",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "name": "Scaling an equation",
+      "description": "Multiply every term on both sides of an equation by the same constant."
+    },
+    {
+      "concept_id": "concept_sle_back_substitution",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "name": "Back-substitution",
+      "description": "Substitute the first value found into an equation to find the second unknown."
+    }
+  ],
+  "misconceptions": [
+    {
+      "misconception_id": "misc_sle_sign_error_negative_term",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "concept_id": "concept_sle_elimination",
+      "label": "Sign error with a negative term",
+      "description": "Treats a negative term as positive when adding or subtracting the equations."
+    },
+    {
+      "misconception_id": "misc_sle_inconsistent_operation",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "concept_id": "concept_sle_elimination",
+      "label": "Different operation on each side",
+      "description": "Subtracts the left-hand sides but adds the right-hand sides (or vice versa)."
+    },
+    {
+      "misconception_id": "misc_sle_partial_scaling",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "concept_id": "concept_sle_scaling",
+      "label": "Scales only some terms",
+      "description": "Multiplies some terms of an equation by the constant but not every term on both sides."
+    },
+    {
+      "misconception_id": "misc_sle_incomplete_solution",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "concept_id": "concept_sle_back_substitution",
+      "label": "Stops after one unknown",
+      "description": "Finds one unknown and does not substitute back to find the other."
+    }
+  ],
+  "lessons": [
+    {
+      "lesson_id": "lesson_sle_elimination_intro",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "title": "Solving simultaneous equations by elimination",
+      "objective_ids": ["obj_sle_solve_elimination", "obj_sle_scale_to_eliminate", "obj_sle_verify_solution"],
+      "concept_ids": ["concept_sle_elimination", "concept_sle_scaling", "concept_sle_back_substitution"],
+      "summary": "Add or subtract the equations so one unknown disappears, solve for the other, then substitute back and check in both equations. If no coefficients match, first multiply an equation so they do.",
+      "worked_examples": [
+        {
+          "title": "Adding to eliminate y",
+          "problem": "Solve x + y = 10 and x - y = 4.",
+          "problem_latex": "x + y = 10,\\quad x - y = 4",
+          "steps": [
+            { "index": 0, "expression": "2*x = 14", "latex": "2x = 14", "explanation": "Add the equations: the +y and -y cancel." },
+            { "index": 1, "expression": "x = 7", "latex": "x = 7", "explanation": "Divide both sides by 2." },
+            { "index": 2, "expression": "7 + y = 10", "latex": "7 + y = 10", "explanation": "Substitute x = 7 into the first equation." },
+            { "index": 3, "expression": "y = 3", "latex": "y = 3", "explanation": "Subtract 7 from both sides. Check: 7 - 3 = 4." }
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question_id": "q_sle_001",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "objective_ids": ["obj_sle_solve_elimination"],
+      "concept_ids": ["concept_sle_elimination", "concept_sle_back_substitution"],
+      "title": "Eliminate by adding",
+      "prompt": "Solve the simultaneous equations 2x + y = 7 and x - y = 2.",
+      "prompt_latex": "2x + y = 7,\\quad x - y = 2",
+      "answer_variables": ["x", "y"],
+      "marks": 3,
+      "difficulty": "easy",
+      "source": { "kind": "original", "attribution": "AI Education Ecosystem team (sample)", "license": null },
+      "reference": {
+        "final_answer": { "x": "3", "y": "1" },
+        "reference_steps": [
+          { "index": 0, "expression": "3*x = 9", "latex": "3x = 9", "explanation": "Add the equations to eliminate y." },
+          { "index": 1, "expression": "x = 3", "latex": "x = 3", "explanation": "Divide both sides by 3." },
+          { "index": 2, "expression": "3 - y = 2", "latex": "3 - y = 2", "explanation": "Substitute x = 3 into x - y = 2." },
+          { "index": 3, "expression": "y = 1", "latex": "y = 1", "explanation": "Rearrange. Check: 2(3) + 1 = 7." }
+        ],
+        "known_mistakes": [
+          { "misconception_id": "misc_sle_sign_error_negative_term", "example_step": "3*x + 2*y = 9", "explanation": "Added -y as if it were +y, so y was not eliminated." },
+          { "misconception_id": "misc_sle_incomplete_solution", "example_step": "x = 3", "explanation": "Submitted x = 3 as the final answer without finding y." }
+        ]
+      }
+    },
+    {
+      "question_id": "q_sle_002",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "objective_ids": ["obj_sle_solve_elimination"],
+      "concept_ids": ["concept_sle_elimination", "concept_sle_back_substitution"],
+      "title": "Eliminate by subtracting",
+      "prompt": "Solve the simultaneous equations 3x + 2y = 12 and x + 2y = 8.",
+      "prompt_latex": "3x + 2y = 12,\\quad x + 2y = 8",
+      "answer_variables": ["x", "y"],
+      "marks": 3,
+      "difficulty": "easy",
+      "source": { "kind": "original", "attribution": "AI Education Ecosystem team (sample)", "license": null },
+      "reference": {
+        "final_answer": { "x": "2", "y": "3" },
+        "reference_steps": [
+          { "index": 0, "expression": "2*x = 4", "latex": "2x = 4", "explanation": "Subtract the second equation from the first to eliminate y." },
+          { "index": 1, "expression": "x = 2", "latex": "x = 2", "explanation": "Divide both sides by 2." },
+          { "index": 2, "expression": "2 + 2*y = 8", "latex": "2 + 2y = 8", "explanation": "Substitute x = 2 into x + 2y = 8." },
+          { "index": 3, "expression": "y = 3", "latex": "y = 3", "explanation": "Solve for y. Check: 3(2) + 2(3) = 12." }
+        ],
+        "known_mistakes": [
+          { "misconception_id": "misc_sle_inconsistent_operation", "example_step": "2*x = 20", "explanation": "Subtracted the left-hand sides but added the right-hand sides (12 + 8)." }
+        ]
+      }
+    },
+    {
+      "question_id": "q_sle_003",
+      "topic_id": "topic_simultaneous_linear_equations",
+      "objective_ids": ["obj_sle_solve_elimination", "obj_sle_scale_to_eliminate"],
+      "concept_ids": ["concept_sle_scaling", "concept_sle_elimination", "concept_sle_back_substitution"],
+      "title": "Scale, then eliminate",
+      "prompt": "Solve the simultaneous equations 2x + 3y = 13 and 3x - y = 3.",
+      "prompt_latex": "2x + 3y = 13,\\quad 3x - y = 3",
+      "answer_variables": ["x", "y"],
+      "marks": 4,
+      "difficulty": "medium",
+      "source": { "kind": "original", "attribution": "AI Education Ecosystem team (sample)", "license": null },
+      "reference": {
+        "final_answer": { "x": "2", "y": "3" },
+        "reference_steps": [
+          { "index": 0, "expression": "9*x - 3*y = 9", "latex": "9x - 3y = 9", "explanation": "Multiply every term of the second equation by 3." },
+          { "index": 1, "expression": "11*x = 22", "latex": "11x = 22", "explanation": "Add to the first equation to eliminate y." },
+          { "index": 2, "expression": "x = 2", "latex": "x = 2", "explanation": "Divide both sides by 11." },
+          { "index": 3, "expression": "6 - y = 3", "latex": "6 - y = 3", "explanation": "Substitute x = 2 into 3x - y = 3." },
+          { "index": 4, "expression": "y = 3", "latex": "y = 3", "explanation": "Rearrange. Check: 2(2) + 3(3) = 13." }
+        ],
+        "known_mistakes": [
+          { "misconception_id": "misc_sle_partial_scaling", "example_step": "9*x - 3*y = 3", "explanation": "Multiplied the left-hand side by 3 but not the right-hand side." }
+        ]
+      }
+    }
+  ]
+}

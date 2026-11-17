@@ -1,0 +1,10 @@
+{
+  "contract": "SubmitStepRequest",
+  "description": "POST /api/v1/practice/attempts/{attempt_id}/steps — first step, containing a sign error.",
+  "example": {
+    "step_index": 0,
+    "expression": "3*x + 2*y = 9",
+    "input_format": "plain",
+    "latex": "3x + 2y = 9"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "contract": "CreateRevisionAssignmentRequest",
+  "description": "POST /api/v1/assignments — teacher assigns targeted practice to two students.",
+  "example": {
+    "teacher_id": "tch_demo_khan",
+    "class_id": "cls_demo_grade10",
+    "student_ids": ["stu_demo_ali", "stu_demo_sara"],
+    "topic_id": "topic_simultaneous_linear_equations",
+    "target": { "type": "practice", "question_ids": ["q_sle_001", "q_sle_003"], "lesson_id": null },
+    "focus_misconception_id": "misc_sle_sign_error_negative_term",
+    "note": "Watch the signs when you add the equations."
+  }
+}

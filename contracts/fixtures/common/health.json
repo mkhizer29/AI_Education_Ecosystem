@@ -1,0 +1,17 @@
+{
+  "contract": "HealthResponse",
+  "description": "GET /api/v1/health with no AI providers configured.",
+  "example": {
+    "status": "ok",
+    "service": "ai-education-ecosystem-backend",
+    "version": "0.1.0",
+    "environment": "development",
+    "database": "ok",
+    "ai": {
+      "llm": { "provider": null, "configured": false },
+      "speech_to_text": { "provider": null, "configured": false },
+      "text_to_speech": { "provider": null, "configured": false }
+    },
+    "time": "2026-11-17T09:00:00Z"
+  }
+}

@@ -1,0 +1,6553 @@
+{
+  "components": {
+    "schemas": {
+      "AIConfigurationStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "llm": {
+            "$ref": "#/components/schemas/ProviderStatus"
+          },
+          "speech_to_text": {
+            "$ref": "#/components/schemas/ProviderStatus"
+          },
+          "text_to_speech": {
+            "$ref": "#/components/schemas/ProviderStatus"
+          }
+        },
+        "required": [
+          "llm",
+          "speech_to_text",
+          "text_to_speech"
+        ],
+        "title": "AIConfigurationStatus",
+        "type": "object"
+      },
+      "Annotation": {
+        "additionalProperties": false,
+        "properties": {
+          "annotation_id": {
+            "description": "Prefixed identifier: `ann_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ann_1f2e3d4c5b6a7980"
+            ],
+            "maxLength": 80,
+            "pattern": "^ann_[a-z0-9_]+$",
+            "title": "Annotation Id",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "additionalProperties": true,
+            "description": "Renderer-owned payload (coordinates, text range, stroke points, note text).",
+            "title": "Data",
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "highlight",
+              "underline",
+              "freehand",
+              "text_note"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "target": {
+            "enum": [
+              "question",
+              "whiteboard"
+            ],
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "annotation_id",
+          "target",
+          "kind",
+          "data",
+          "created_at"
+        ],
+        "title": "Annotation",
+        "type": "object"
+      },
+      "AssignmentTarget": {
+        "additionalProperties": false,
+        "description": "What the student opens: practice questions (P05) or an AI revision lesson (P02).",
+        "properties": {
+          "lesson_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `lesson_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "lesson_sle_elimination_intro"
+                ],
+                "maxLength": 80,
+                "pattern": "^lesson_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
+          "question_ids": {
+            "items": {
+              "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+              "examples": [
+                "q_sle_001"
+              ],
+              "maxLength": 80,
+              "pattern": "^q_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Question Ids",
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "practice",
+              "lesson"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "AssignmentTarget",
+        "type": "object"
+      },
+      "Attempt": {
+        "additionalProperties": false,
+        "properties": {
+          "annotations": {
+            "items": {
+              "$ref": "#/components/schemas/Annotation"
+            },
+            "title": "Annotations",
+            "type": "array"
+          },
+          "assignment_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `asg_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "asg_4a5b6c7d8e9f0a1b"
+                ],
+                "maxLength": 80,
+                "pattern": "^asg_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignment Id"
+          },
+          "attempt_id": {
+            "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+            "examples": [
+              "att_5b7e2a9c1d3f4e60"
+            ],
+            "maxLength": 80,
+            "pattern": "^att_[a-z0-9_]+$",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/Hint"
+            },
+            "title": "Hints",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "guided",
+              "exam"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "question_id": {
+            "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+            "examples": [
+              "q_sle_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^q_[a-z0-9_]+$",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "in_progress",
+              "completed",
+              "abandoned"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/AttemptStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "student_id",
+          "question_id",
+          "topic_id",
+          "mode",
+          "status",
+          "steps",
+          "hints",
+          "annotations",
+          "started_at",
+          "updated_at"
+        ],
+        "title": "Attempt",
+        "type": "object"
+      },
+      "AttemptStep": {
+        "additionalProperties": false,
+        "properties": {
+          "expression": {
+            "title": "Expression",
+            "type": "string"
+          },
+          "input_format": {
+            "const": "plain",
+            "default": "plain",
+            "title": "Input Format",
+            "type": "string"
+          },
+          "latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latex"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepCheckResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "step_id": {
+            "description": "Prefixed identifier: `step_...` (lowercase letters, digits, _).",
+            "examples": [
+              "step_0a1b2c3d4e5f6071"
+            ],
+            "maxLength": 80,
+            "pattern": "^step_[a-z0-9_]+$",
+            "title": "Step Id",
+            "type": "string"
+          },
+          "step_index": {
+            "minimum": 0.0,
+            "title": "Step Index",
+            "type": "integer"
+          },
+          "submitted_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step_id",
+          "step_index",
+          "expression",
+          "submitted_at"
+        ],
+        "title": "AttemptStep",
+        "type": "object"
+      },
+      "AttemptSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "assignment_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `asg_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "asg_4a5b6c7d8e9f0a1b"
+                ],
+                "maxLength": 80,
+                "pattern": "^asg_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignment Id"
+          },
+          "attempt_id": {
+            "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+            "examples": [
+              "att_5b7e2a9c1d3f4e60"
+            ],
+            "maxLength": 80,
+            "pattern": "^att_[a-z0-9_]+$",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "hints_used": {
+            "minimum": 0.0,
+            "title": "Hints Used",
+            "type": "integer"
+          },
+          "incorrect_steps": {
+            "minimum": 0.0,
+            "title": "Incorrect Steps",
+            "type": "integer"
+          },
+          "max_hint_level_used": {
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Max Hint Level Used",
+            "type": "integer"
+          },
+          "misconception_ids": {
+            "items": {
+              "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+              "examples": [
+                "misc_sle_subtraction_sign_error"
+              ],
+              "maxLength": 80,
+              "pattern": "^misc_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Misconception Ids",
+            "type": "array"
+          },
+          "question_id": {
+            "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+            "examples": [
+              "q_sle_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^q_[a-z0-9_]+$",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "in_progress",
+              "completed",
+              "abandoned"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "steps_submitted": {
+            "minimum": 0.0,
+            "title": "Steps Submitted",
+            "type": "integer"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "question_id",
+          "topic_id",
+          "status",
+          "steps_submitted",
+          "incorrect_steps",
+          "hints_used",
+          "max_hint_level_used",
+          "misconception_ids",
+          "started_at"
+        ],
+        "title": "AttemptSummary",
+        "type": "object"
+      },
+      "Board": {
+        "additionalProperties": false,
+        "properties": {
+          "board_id": {
+            "description": "Prefixed identifier: `board_...` (lowercase letters, digits, _).",
+            "examples": [
+              "board_cambridge"
+            ],
+            "maxLength": 80,
+            "pattern": "^board_[a-z0-9_]+$",
+            "title": "Board Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board_id",
+          "name",
+          "short_name"
+        ],
+        "title": "Board",
+        "type": "object"
+      },
+      "BoardNode": {
+        "additionalProperties": false,
+        "properties": {
+          "board_id": {
+            "description": "Prefixed identifier: `board_...` (lowercase letters, digits, _).",
+            "examples": [
+              "board_cambridge"
+            ],
+            "maxLength": 80,
+            "pattern": "^board_[a-z0-9_]+$",
+            "title": "Board Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "qualifications": {
+            "items": {
+              "$ref": "#/components/schemas/QualificationNode"
+            },
+            "title": "Qualifications",
+            "type": "array"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board_id",
+          "name",
+          "short_name",
+          "qualifications"
+        ],
+        "title": "BoardNode",
+        "type": "object"
+      },
+      "Body_upload_recording_api_v1_teacher_recordings_post": {
+        "properties": {
+          "class_id": {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "examples": [
+              "cls_demo_grade10"
+            ],
+            "maxLength": 80,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Short audio/video lesson file.",
+            "title": "File",
+            "type": "string"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "topic_simultaneous_linear_equations"
+                ],
+                "maxLength": 80,
+                "pattern": "^topic_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          }
+        },
+        "required": [
+          "file",
+          "teacher_id",
+          "class_id",
+          "title"
+        ],
+        "title": "Body_upload_recording_api_v1_teacher_recordings_post",
+        "type": "object"
+      },
+      "ChatMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "input_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "text",
+                  "voice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the student produced the message; null for instructor.",
+            "title": "Input Mode"
+          },
+          "message_id": {
+            "description": "Prefixed identifier: `msg_...` (lowercase letters, digits, _).",
+            "examples": [
+              "msg_8c21d0f4a9b34e17"
+            ],
+            "maxLength": 80,
+            "pattern": "^msg_[a-z0-9_]+$",
+            "title": "Message Id",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "student",
+              "instructor"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "session_id": {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ses_3f9a1c2b7d4e4b0a"
+            ],
+            "maxLength": 80,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "speech_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Instructor only: plain wording for text-to-speech (no LaTeX).",
+            "title": "Speech Text"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "whiteboard_actions": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "clear": "#/components/schemas/ClearBoardAction",
+                  "highlight": "#/components/schemas/HighlightAction",
+                  "write_math": "#/components/schemas/WriteMathAction",
+                  "write_text": "#/components/schemas/WriteTextAction"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/WriteMathAction"
+                },
+                {
+                  "$ref": "#/components/schemas/WriteTextAction"
+                },
+                {
+                  "$ref": "#/components/schemas/HighlightAction"
+                },
+                {
+                  "$ref": "#/components/schemas/ClearBoardAction"
+                }
+              ]
+            },
+            "title": "Whiteboard Actions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "message_id",
+          "session_id",
+          "role",
+          "text",
+          "created_at"
+        ],
+        "title": "ChatMessage",
+        "type": "object"
+      },
+      "ClassMisconceptionSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "affected_student_ids": {
+            "items": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Affected Student Ids",
+            "type": "array"
+          },
+          "concept_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "concept_elimination_method"
+                ],
+                "maxLength": 80,
+                "pattern": "^concept_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id"
+          },
+          "example": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "misconception_id": {
+            "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+            "examples": [
+              "misc_sle_subtraction_sign_error"
+            ],
+            "maxLength": 80,
+            "pattern": "^misc_[a-z0-9_]+$",
+            "title": "Misconception Id",
+            "type": "string"
+          },
+          "occurrences": {
+            "minimum": 1.0,
+            "title": "Occurrences",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "misconception_id",
+          "label",
+          "affected_student_ids",
+          "occurrences"
+        ],
+        "title": "ClassMisconceptionSummary",
+        "type": "object"
+      },
+      "ClassRoster": {
+        "additionalProperties": false,
+        "properties": {
+          "class_id": {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "examples": [
+              "cls_demo_grade10"
+            ],
+            "maxLength": 80,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/UserSummary"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "teacher_id",
+          "name",
+          "students"
+        ],
+        "title": "ClassRoster",
+        "type": "object"
+      },
+      "ClassTopicInsights": {
+        "additionalProperties": false,
+        "properties": {
+          "class_id": {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "examples": [
+              "cls_demo_grade10"
+            ],
+            "maxLength": 80,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "generated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "misconceptions": {
+            "items": {
+              "$ref": "#/components/schemas/ClassMisconceptionSummary"
+            },
+            "title": "Misconceptions",
+            "type": "array"
+          },
+          "student_count": {
+            "minimum": 0.0,
+            "title": "Student Count",
+            "type": "integer"
+          },
+          "students_with_attempts": {
+            "minimum": 0.0,
+            "title": "Students With Attempts",
+            "type": "integer"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "topic_id",
+          "student_count",
+          "students_with_attempts",
+          "misconceptions",
+          "generated_at"
+        ],
+        "title": "ClassTopicInsights",
+        "type": "object"
+      },
+      "ClearBoardAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "clear",
+            "default": "clear",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id"
+        ],
+        "title": "ClearBoardAction",
+        "type": "object"
+      },
+      "Concept": {
+        "additionalProperties": false,
+        "description": "A teachable skill inside a topic. Mistakes and evidence are grouped by concept.",
+        "properties": {
+          "concept_id": {
+            "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+            "examples": [
+              "concept_elimination_method"
+            ],
+            "maxLength": 80,
+            "pattern": "^concept_[a-z0-9_]+$",
+            "title": "Concept Id",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "concept_id",
+          "topic_id",
+          "name",
+          "description"
+        ],
+        "title": "Concept",
+        "type": "object"
+      },
+      "ContentSource": {
+        "additionalProperties": false,
+        "properties": {
+          "attribution": {
+            "title": "Attribution",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Never rehost unlicensed past papers (S08).",
+            "enum": [
+              "original",
+              "licensed",
+              "permitted"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License"
+          }
+        },
+        "required": [
+          "kind",
+          "attribution"
+        ],
+        "title": "ContentSource",
+        "type": "object"
+      },
+      "CoveredTopic": {
+        "additionalProperties": false,
+        "properties": {
+          "concept_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "concept_elimination_method"
+                ],
+                "maxLength": 80,
+                "pattern": "^concept_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRef"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "objective_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "obj_sle_solve_elimination"
+                ],
+                "maxLength": 80,
+                "pattern": "^obj_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Id"
+          }
+        },
+        "required": [
+          "label",
+          "evidence"
+        ],
+        "title": "CoveredTopic",
+        "type": "object"
+      },
+      "CreateRevisionAssignmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "class_id": {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "examples": [
+              "cls_demo_grade10"
+            ],
+            "maxLength": 80,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "focus_misconception_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "misc_sle_subtraction_sign_error"
+                ],
+                "maxLength": 80,
+                "pattern": "^misc_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Misconception Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "student_ids": {
+            "items": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Student Ids",
+            "type": "array"
+          },
+          "target": {
+            "$ref": "#/components/schemas/AssignmentTarget"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "teacher_id",
+          "class_id",
+          "student_ids",
+          "topic_id",
+          "target"
+        ],
+        "title": "CreateRevisionAssignmentRequest",
+        "type": "object"
+      },
+      "CurriculumCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "boards": {
+            "items": {
+              "$ref": "#/components/schemas/BoardNode"
+            },
+            "title": "Boards",
+            "type": "array"
+          }
+        },
+        "required": [
+          "boards"
+        ],
+        "title": "CurriculumCatalog",
+        "type": "object"
+      },
+      "DemoIdentities": {
+        "additionalProperties": false,
+        "properties": {
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ClassRoster"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/UserSummary"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "teachers": {
+            "items": {
+              "$ref": "#/components/schemas/UserSummary"
+            },
+            "title": "Teachers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "teachers",
+          "students",
+          "classes"
+        ],
+        "title": "DemoIdentities",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "bad_request",
+              "validation_error",
+              "not_found",
+              "conflict",
+              "not_implemented",
+              "ai_not_configured",
+              "service_unavailable",
+              "internal_error"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorInfo": {
+        "additionalProperties": false,
+        "description": "An error recorded on a resource (e.g. a failed recording-processing step).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorInfo",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "additionalProperties": false,
+        "description": "Envelope for every non-2xx response.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EvidenceRef": {
+        "additionalProperties": false,
+        "description": "Pointer to supporting evidence in a recording. Every teacher-facing claim cites these.",
+        "properties": {
+          "end_ms": {
+            "minimum": 0.0,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Short verbatim excerpt.",
+            "title": "Quote"
+          },
+          "recording_id": {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "rec_9e8d7c6b5a493827"
+            ],
+            "maxLength": 80,
+            "pattern": "^rec_[a-z0-9_]+$",
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "segment_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `seg_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "seg_rec_9e8d7c6b5a493827_0001"
+                ],
+                "maxLength": 80,
+                "pattern": "^seg_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Id"
+          },
+          "start_ms": {
+            "minimum": 0.0,
+            "title": "Start Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recording_id",
+          "start_ms",
+          "end_ms"
+        ],
+        "title": "EvidenceRef",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ai": {
+            "$ref": "#/components/schemas/AIConfigurationStatus"
+          },
+          "database": {
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "title": "Database",
+            "type": "string"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "time": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Time",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version",
+          "environment",
+          "database",
+          "ai",
+          "time"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "HighlightAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "color": {
+            "default": "yellow",
+            "enum": [
+              "yellow",
+              "green",
+              "red",
+              "blue"
+            ],
+            "title": "Color",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "target_action_id": {
+            "description": "The board item to highlight.",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Target Action Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "highlight",
+            "default": "highlight",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id",
+          "target_action_id"
+        ],
+        "title": "HighlightAction",
+        "type": "object"
+      },
+      "Hint": {
+        "additionalProperties": false,
+        "description": "Returned by the hint endpoint and stored on the attempt (hint state lives server-side).",
+        "properties": {
+          "attempt_id": {
+            "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+            "examples": [
+              "att_5b7e2a9c1d3f4e60"
+            ],
+            "maxLength": 80,
+            "pattern": "^att_[a-z0-9_]+$",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "hint_id": {
+            "description": "Prefixed identifier: `hint_...` (lowercase letters, digits, _).",
+            "examples": [
+              "hint_7d6c5b4a39281706"
+            ],
+            "maxLength": 80,
+            "pattern": "^hint_[a-z0-9_]+$",
+            "title": "Hint Id",
+            "type": "string"
+          },
+          "hint_level": {
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "title": "Hint Level",
+            "type": "integer"
+          },
+          "max_hint_level": {
+            "const": 3,
+            "default": 3,
+            "title": "Max Hint Level",
+            "type": "integer"
+          },
+          "misconception_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "misc_sle_subtraction_sign_error"
+                ],
+                "maxLength": 80,
+                "pattern": "^misc_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Misconception Id"
+          },
+          "reveals_answer": {
+            "default": false,
+            "description": "Must stay false below level 3.",
+            "title": "Reveals Answer",
+            "type": "boolean"
+          },
+          "step_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `step_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "step_0a1b2c3d4e5f6071"
+                ],
+                "maxLength": 80,
+                "pattern": "^step_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Id"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hint_id",
+          "attempt_id",
+          "hint_level",
+          "text",
+          "created_at"
+        ],
+        "title": "Hint",
+        "type": "object"
+      },
+      "HintRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "step_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `step_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "step_0a1b2c3d4e5f6071"
+                ],
+                "maxLength": 80,
+                "pattern": "^step_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Step the hint is about; null means 'help with the next step'.",
+            "title": "Step Id"
+          }
+        },
+        "title": "HintRequest",
+        "type": "object"
+      },
+      "LearningObjective": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Syllabus reference code, if any.",
+            "title": "Code"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "objective_id": {
+            "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+            "examples": [
+              "obj_sle_solve_elimination"
+            ],
+            "maxLength": 80,
+            "pattern": "^obj_[a-z0-9_]+$",
+            "title": "Objective Id",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "objective_id",
+          "topic_id",
+          "description"
+        ],
+        "title": "LearningObjective",
+        "type": "object"
+      },
+      "Lesson": {
+        "additionalProperties": false,
+        "properties": {
+          "concept_ids": {
+            "items": {
+              "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+              "examples": [
+                "concept_elimination_method"
+              ],
+              "maxLength": 80,
+              "pattern": "^concept_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Concept Ids",
+            "type": "array"
+          },
+          "lesson_id": {
+            "description": "Prefixed identifier: `lesson_...` (lowercase letters, digits, _).",
+            "examples": [
+              "lesson_sle_elimination_intro"
+            ],
+            "maxLength": 80,
+            "pattern": "^lesson_[a-z0-9_]+$",
+            "title": "Lesson Id",
+            "type": "string"
+          },
+          "objective_ids": {
+            "items": {
+              "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+              "examples": [
+                "obj_sle_solve_elimination"
+              ],
+              "maxLength": 80,
+              "pattern": "^obj_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Objective Ids",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          },
+          "worked_examples": {
+            "items": {
+              "$ref": "#/components/schemas/WorkedExample"
+            },
+            "title": "Worked Examples",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lesson_id",
+          "topic_id",
+          "title",
+          "objective_ids",
+          "concept_ids",
+          "summary",
+          "worked_examples"
+        ],
+        "title": "Lesson",
+        "type": "object"
+      },
+      "LessonContext": {
+        "additionalProperties": false,
+        "description": "What the instructor is teaching. Sent when a session starts; echoed on the session.",
+        "properties": {
+          "assignment_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `asg_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "asg_4a5b6c7d8e9f0a1b"
+                ],
+                "maxLength": 80,
+                "pattern": "^asg_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when the session was opened from a revision assignment.",
+            "title": "Assignment Id"
+          },
+          "focus_misconception_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "misc_sle_subtraction_sign_error"
+                ],
+                "maxLength": 80,
+                "pattern": "^misc_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Misconception the lesson should address (revision lessons).",
+            "title": "Focus Misconception Id"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `lesson_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "lesson_sle_elimination_intro"
+                ],
+                "maxLength": 80,
+                "pattern": "^lesson_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
+          "question_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "q_sle_001"
+                ],
+                "maxLength": 80,
+                "pattern": "^q_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when the student asks about a specific practice question.",
+            "title": "Question Id"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic_id"
+        ],
+        "title": "LessonContext",
+        "type": "object"
+      },
+      "LessonRef": {
+        "additionalProperties": false,
+        "properties": {
+          "lesson_id": {
+            "description": "Prefixed identifier: `lesson_...` (lowercase letters, digits, _).",
+            "examples": [
+              "lesson_sle_elimination_intro"
+            ],
+            "maxLength": 80,
+            "pattern": "^lesson_[a-z0-9_]+$",
+            "title": "Lesson Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lesson_id",
+          "title"
+        ],
+        "title": "LessonRef",
+        "type": "object"
+      },
+      "LessonSession": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/LessonContext"
+          },
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "session_id": {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ses_3f9a1c2b7d4e4b0a"
+            ],
+            "maxLength": 80,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "ended"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "student_id",
+          "context",
+          "status",
+          "created_at"
+        ],
+        "title": "LessonSession",
+        "type": "object"
+      },
+      "LessonSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "key_points": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Key Points",
+            "type": "array"
+          },
+          "recording_id": {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "rec_9e8d7c6b5a493827"
+            ],
+            "maxLength": 80,
+            "pattern": "^rec_[a-z0-9_]+$",
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "topics_covered": {
+            "items": {
+              "$ref": "#/components/schemas/CoveredTopic"
+            },
+            "title": "Topics Covered",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recording_id",
+          "summary",
+          "key_points",
+          "topics_covered",
+          "created_at"
+        ],
+        "title": "LessonSummary",
+        "type": "object"
+      },
+      "MasteryEstimate": {
+        "additionalProperties": false,
+        "description": "Optional in the prototype (null). Knowledge tracing arrives in A04.",
+        "properties": {
+          "evidence_count": {
+            "minimum": 0.0,
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "value": {
+            "description": "0.0–1.0.",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "method",
+          "evidence_count"
+        ],
+        "title": "MasteryEstimate",
+        "type": "object"
+      },
+      "Misconception": {
+        "additionalProperties": false,
+        "properties": {
+          "concept_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "concept_elimination_method"
+                ],
+                "maxLength": 80,
+                "pattern": "^concept_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "label": {
+            "description": "Short teacher-facing label.",
+            "title": "Label",
+            "type": "string"
+          },
+          "misconception_id": {
+            "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+            "examples": [
+              "misc_sle_subtraction_sign_error"
+            ],
+            "maxLength": 80,
+            "pattern": "^misc_[a-z0-9_]+$",
+            "title": "Misconception Id",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "misconception_id",
+          "topic_id",
+          "label",
+          "description"
+        ],
+        "title": "Misconception",
+        "type": "object"
+      },
+      "MisconceptionEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "concept_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "concept_elimination_method"
+                ],
+                "maxLength": 80,
+                "pattern": "^concept_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/StepEvidence"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "misconception_id": {
+            "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+            "examples": [
+              "misc_sle_subtraction_sign_error"
+            ],
+            "maxLength": 80,
+            "pattern": "^misc_[a-z0-9_]+$",
+            "title": "Misconception Id",
+            "type": "string"
+          },
+          "occurrences": {
+            "minimum": 1.0,
+            "title": "Occurrences",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "misconception_id",
+          "label",
+          "occurrences",
+          "last_seen_at",
+          "examples"
+        ],
+        "title": "MisconceptionEvidence",
+        "type": "object"
+      },
+      "MisconceptionMatch": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "description": "0.0–1.0.",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "misconception_id": {
+            "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+            "examples": [
+              "misc_sle_subtraction_sign_error"
+            ],
+            "maxLength": 80,
+            "pattern": "^misc_[a-z0-9_]+$",
+            "title": "Misconception Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "misconception_id",
+          "label",
+          "confidence"
+        ],
+        "title": "MisconceptionMatch",
+        "type": "object"
+      },
+      "ProviderStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          }
+        },
+        "required": [
+          "provider",
+          "configured"
+        ],
+        "title": "ProviderStatus",
+        "type": "object"
+      },
+      "Qualification": {
+        "additionalProperties": false,
+        "properties": {
+          "board_id": {
+            "description": "Prefixed identifier: `board_...` (lowercase letters, digits, _).",
+            "examples": [
+              "board_cambridge"
+            ],
+            "maxLength": 80,
+            "pattern": "^board_[a-z0-9_]+$",
+            "title": "Board Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "qualification_id": {
+            "description": "Prefixed identifier: `qual_...` (lowercase letters, digits, _).",
+            "examples": [
+              "qual_cambridge_igcse"
+            ],
+            "maxLength": 80,
+            "pattern": "^qual_[a-z0-9_]+$",
+            "title": "Qualification Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "qualification_id",
+          "board_id",
+          "name"
+        ],
+        "title": "Qualification",
+        "type": "object"
+      },
+      "QualificationNode": {
+        "additionalProperties": false,
+        "properties": {
+          "board_id": {
+            "description": "Prefixed identifier: `board_...` (lowercase letters, digits, _).",
+            "examples": [
+              "board_cambridge"
+            ],
+            "maxLength": 80,
+            "pattern": "^board_[a-z0-9_]+$",
+            "title": "Board Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "qualification_id": {
+            "description": "Prefixed identifier: `qual_...` (lowercase letters, digits, _).",
+            "examples": [
+              "qual_cambridge_igcse"
+            ],
+            "maxLength": 80,
+            "pattern": "^qual_[a-z0-9_]+$",
+            "title": "Qualification Id",
+            "type": "string"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectNode"
+            },
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "qualification_id",
+          "board_id",
+          "name",
+          "subjects"
+        ],
+        "title": "QualificationNode",
+        "type": "object"
+      },
+      "Question": {
+        "additionalProperties": false,
+        "description": "Student-safe view of a practice question. Never includes the answer or reference steps.",
+        "properties": {
+          "answer_variables": {
+            "description": "Unknowns the student solves for.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Answer Variables",
+            "type": "array"
+          },
+          "concept_ids": {
+            "items": {
+              "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+              "examples": [
+                "concept_elimination_method"
+              ],
+              "maxLength": 80,
+              "pattern": "^concept_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Concept Ids",
+            "type": "array"
+          },
+          "difficulty": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "marks": {
+            "minimum": 1.0,
+            "title": "Marks",
+            "type": "integer"
+          },
+          "objective_ids": {
+            "items": {
+              "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+              "examples": [
+                "obj_sle_solve_elimination"
+              ],
+              "maxLength": 80,
+              "pattern": "^obj_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Objective Ids",
+            "type": "array"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "prompt_latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Latex"
+          },
+          "question_id": {
+            "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+            "examples": [
+              "q_sle_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^q_[a-z0-9_]+$",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ContentSource"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "topic_id",
+          "objective_ids",
+          "concept_ids",
+          "title",
+          "prompt",
+          "answer_variables",
+          "marks",
+          "difficulty",
+          "source"
+        ],
+        "title": "Question",
+        "type": "object"
+      },
+      "QuestionList": {
+        "additionalProperties": false,
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic_id",
+          "questions"
+        ],
+        "title": "QuestionList",
+        "type": "object"
+      },
+      "Recording": {
+        "additionalProperties": false,
+        "properties": {
+          "class_id": {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "examples": [
+              "cls_demo_grade10"
+            ],
+            "maxLength": 80,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "original_filename": {
+            "title": "Original Filename",
+            "type": "string"
+          },
+          "recording_id": {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "rec_9e8d7c6b5a493827"
+            ],
+            "maxLength": 80,
+            "pattern": "^rec_[a-z0-9_]+$",
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "uploaded",
+              "transcribing",
+              "summarizing",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "topic_simultaneous_linear_equations"
+                ],
+                "maxLength": 80,
+                "pattern": "^topic_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Curriculum topic of the lesson; links teaching evidence to student evidence.",
+            "title": "Topic Id"
+          },
+          "updated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recording_id",
+          "teacher_id",
+          "class_id",
+          "title",
+          "original_filename",
+          "content_type",
+          "size_bytes",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Recording",
+        "type": "object"
+      },
+      "RecordingList": {
+        "additionalProperties": false,
+        "properties": {
+          "recordings": {
+            "items": {
+              "$ref": "#/components/schemas/Recording"
+            },
+            "title": "Recordings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recordings"
+        ],
+        "title": "RecordingList",
+        "type": "object"
+      },
+      "ReferenceStep": {
+        "additionalProperties": false,
+        "properties": {
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "expression": {
+            "description": "Step in the `plain` math input format.",
+            "title": "Expression",
+            "type": "string"
+          },
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latex"
+          }
+        },
+        "required": [
+          "index",
+          "expression",
+          "explanation"
+        ],
+        "title": "ReferenceStep",
+        "type": "object"
+      },
+      "RevisionAssignment": {
+        "additionalProperties": false,
+        "description": "One assignment per student (a class-wide request creates one row per student).",
+        "properties": {
+          "assignment_id": {
+            "description": "Prefixed identifier: `asg_...` (lowercase letters, digits, _).",
+            "examples": [
+              "asg_4a5b6c7d8e9f0a1b"
+            ],
+            "maxLength": 80,
+            "pattern": "^asg_[a-z0-9_]+$",
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "class_id": {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "examples": [
+              "cls_demo_grade10"
+            ],
+            "maxLength": 80,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "focus_misconception_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "misc_sle_subtraction_sign_error"
+                ],
+                "maxLength": 80,
+                "pattern": "^misc_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Misconception Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "enum": [
+              "assigned",
+              "in_progress",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/AssignmentTarget"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "teacher_id",
+          "class_id",
+          "student_id",
+          "topic_id",
+          "target",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RevisionAssignment",
+        "type": "object"
+      },
+      "RevisionAssignmentList": {
+        "additionalProperties": false,
+        "properties": {
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/RevisionAssignment"
+            },
+            "title": "Assignments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "assignments"
+        ],
+        "title": "RevisionAssignmentList",
+        "type": "object"
+      },
+      "SaveAnnotationsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "annotations": {
+            "items": {
+              "$ref": "#/components/schemas/Annotation"
+            },
+            "title": "Annotations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "annotations"
+        ],
+        "title": "SaveAnnotationsRequest",
+        "type": "object"
+      },
+      "StartAttemptRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "assignment_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `asg_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "asg_4a5b6c7d8e9f0a1b"
+                ],
+                "maxLength": 80,
+                "pattern": "^asg_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignment Id"
+          },
+          "mode": {
+            "default": "guided",
+            "description": "Prototype uses 'guided'. 'exam' (no hints) arrives in E05.",
+            "enum": [
+              "guided",
+              "exam"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "question_id": {
+            "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+            "examples": [
+              "q_sle_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^q_[a-z0-9_]+$",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "question_id"
+        ],
+        "title": "StartAttemptRequest",
+        "type": "object"
+      },
+      "StartLessonSessionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/LessonContext"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "context"
+        ],
+        "title": "StartLessonSessionRequest",
+        "type": "object"
+      },
+      "StepCheckResult": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt_id": {
+            "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+            "examples": [
+              "att_5b7e2a9c1d3f4e60"
+            ],
+            "maxLength": 80,
+            "pattern": "^att_[a-z0-9_]+$",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "checked_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "description": "0.0–1.0.",
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Short neutral feedback. Must not reveal the answer.",
+            "title": "Feedback"
+          },
+          "is_final_answer": {
+            "description": "True when this step completes the question.",
+            "title": "Is Final Answer",
+            "type": "boolean"
+          },
+          "method": {
+            "enum": [
+              "symbolic",
+              "rule",
+              "llm",
+              "none"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "misconception": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MisconceptionMatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "step_id": {
+            "description": "Prefixed identifier: `step_...` (lowercase letters, digits, _).",
+            "examples": [
+              "step_0a1b2c3d4e5f6071"
+            ],
+            "maxLength": 80,
+            "pattern": "^step_[a-z0-9_]+$",
+            "title": "Step Id",
+            "type": "string"
+          },
+          "step_index": {
+            "minimum": 0.0,
+            "title": "Step Index",
+            "type": "integer"
+          },
+          "verdict": {
+            "enum": [
+              "correct",
+              "incorrect",
+              "uncertain",
+              "unsupported"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "step_id",
+          "step_index",
+          "verdict",
+          "is_final_answer",
+          "method",
+          "checked_at"
+        ],
+        "title": "StepCheckResult",
+        "type": "object"
+      },
+      "StepEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt_id": {
+            "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+            "examples": [
+              "att_5b7e2a9c1d3f4e60"
+            ],
+            "maxLength": 80,
+            "pattern": "^att_[a-z0-9_]+$",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "expression": {
+            "title": "Expression",
+            "type": "string"
+          },
+          "step_id": {
+            "description": "Prefixed identifier: `step_...` (lowercase letters, digits, _).",
+            "examples": [
+              "step_0a1b2c3d4e5f6071"
+            ],
+            "maxLength": 80,
+            "pattern": "^step_[a-z0-9_]+$",
+            "title": "Step Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "step_id",
+          "expression"
+        ],
+        "title": "StepEvidence",
+        "type": "object"
+      },
+      "StudentAttemptHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/AttemptSummary"
+            },
+            "title": "Attempts",
+            "type": "array"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "topic_simultaneous_linear_equations"
+                ],
+                "maxLength": 80,
+                "pattern": "^topic_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          }
+        },
+        "required": [
+          "student_id",
+          "attempts"
+        ],
+        "title": "StudentAttemptHistory",
+        "type": "object"
+      },
+      "StudentMessageRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "input_mode": {
+            "default": "text",
+            "enum": [
+              "text",
+              "voice"
+            ],
+            "title": "Input Mode",
+            "type": "string"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "text"
+        ],
+        "title": "StudentMessageRequest",
+        "type": "object"
+      },
+      "StudentMessageResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "instructor_message": {
+            "$ref": "#/components/schemas/ChatMessage"
+          },
+          "student_message": {
+            "$ref": "#/components/schemas/ChatMessage"
+          }
+        },
+        "required": [
+          "student_message",
+          "instructor_message"
+        ],
+        "title": "StudentMessageResponse",
+        "type": "object"
+      },
+      "StudentTopicEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "attempts_count": {
+            "minimum": 0.0,
+            "title": "Attempts Count",
+            "type": "integer"
+          },
+          "correct_steps": {
+            "minimum": 0.0,
+            "title": "Correct Steps",
+            "type": "integer"
+          },
+          "generated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "hints_used": {
+            "minimum": 0.0,
+            "title": "Hints Used",
+            "type": "integer"
+          },
+          "incorrect_steps": {
+            "minimum": 0.0,
+            "title": "Incorrect Steps",
+            "type": "integer"
+          },
+          "mastery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MasteryEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "misconceptions": {
+            "items": {
+              "$ref": "#/components/schemas/MisconceptionEvidence"
+            },
+            "title": "Misconceptions",
+            "type": "array"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "topic_id",
+          "attempts_count",
+          "correct_steps",
+          "incorrect_steps",
+          "hints_used",
+          "misconceptions",
+          "generated_at"
+        ],
+        "title": "StudentTopicEvidence",
+        "type": "object"
+      },
+      "Subject": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "qualification_id": {
+            "description": "Prefixed identifier: `qual_...` (lowercase letters, digits, _).",
+            "examples": [
+              "qual_cambridge_igcse"
+            ],
+            "maxLength": 80,
+            "pattern": "^qual_[a-z0-9_]+$",
+            "title": "Qualification Id",
+            "type": "string"
+          },
+          "subject_id": {
+            "description": "Prefixed identifier: `subj_...` (lowercase letters, digits, _).",
+            "examples": [
+              "subj_cambridge_igcse_mathematics"
+            ],
+            "maxLength": 80,
+            "pattern": "^subj_[a-z0-9_]+$",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "syllabus_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Syllabus Code"
+          },
+          "syllabus_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Syllabus edition, e.g. '2025-2027'. Null until verified.",
+            "title": "Syllabus Version"
+          }
+        },
+        "required": [
+          "subject_id",
+          "qualification_id",
+          "name"
+        ],
+        "title": "Subject",
+        "type": "object"
+      },
+      "SubjectNode": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "qualification_id": {
+            "description": "Prefixed identifier: `qual_...` (lowercase letters, digits, _).",
+            "examples": [
+              "qual_cambridge_igcse"
+            ],
+            "maxLength": 80,
+            "pattern": "^qual_[a-z0-9_]+$",
+            "title": "Qualification Id",
+            "type": "string"
+          },
+          "subject_id": {
+            "description": "Prefixed identifier: `subj_...` (lowercase letters, digits, _).",
+            "examples": [
+              "subj_cambridge_igcse_mathematics"
+            ],
+            "maxLength": 80,
+            "pattern": "^subj_[a-z0-9_]+$",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "syllabus_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Syllabus Code"
+          },
+          "syllabus_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Syllabus edition, e.g. '2025-2027'. Null until verified.",
+            "title": "Syllabus Version"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicSummary"
+            },
+            "title": "Topics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "subject_id",
+          "qualification_id",
+          "name",
+          "topics"
+        ],
+        "title": "SubjectNode",
+        "type": "object"
+      },
+      "SubmitStepRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expression": {
+            "description": "The step in `plain` format, e.g. '3*x + 2*y = 12' or 'x = 2'.",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Expression",
+            "type": "string"
+          },
+          "input_format": {
+            "const": "plain",
+            "default": "plain",
+            "title": "Input Format",
+            "type": "string"
+          },
+          "latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional display form; never checked.",
+            "title": "Latex"
+          },
+          "step_index": {
+            "description": "0-based position of the step in the working.",
+            "minimum": 0.0,
+            "title": "Step Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step_index",
+          "expression"
+        ],
+        "title": "SubmitStepRequest",
+        "type": "object"
+      },
+      "TeacherAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "answerable": {
+            "description": "False when the recording does not contain the answer.",
+            "title": "Answerable",
+            "type": "boolean"
+          },
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRef"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "recording_id": {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "rec_9e8d7c6b5a493827"
+            ],
+            "maxLength": 80,
+            "pattern": "^rec_[a-z0-9_]+$",
+            "title": "Recording Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recording_id",
+          "question",
+          "answer",
+          "answerable",
+          "evidence",
+          "created_at"
+        ],
+        "title": "TeacherAnswer",
+        "type": "object"
+      },
+      "TeacherQuestionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "teacher_id",
+          "question"
+        ],
+        "title": "TeacherQuestionRequest",
+        "type": "object"
+      },
+      "TeachingFeedback": {
+        "additionalProperties": false,
+        "description": "No numeric or subjective teacher-quality score is ever included (P10, T04).",
+        "properties": {
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/TeachingObservation"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "recording_id": {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "rec_9e8d7c6b5a493827"
+            ],
+            "maxLength": 80,
+            "pattern": "^rec_[a-z0-9_]+$",
+            "title": "Recording Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recording_id",
+          "observations",
+          "disclaimer",
+          "created_at"
+        ],
+        "title": "TeachingFeedback",
+        "type": "object"
+      },
+      "TeachingObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "coverage",
+              "examples",
+              "understanding_checks",
+              "pacing",
+              "clarity",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRef"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "kind": {
+            "description": "'observation' = evidenced fact; 'suggestion' = tentative recommendation.",
+            "enum": [
+              "observation",
+              "suggestion"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "objective_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "obj_sle_solve_elimination"
+                ],
+                "maxLength": 80,
+                "pattern": "^obj_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Id"
+          },
+          "observation_id": {
+            "description": "Prefixed identifier: `obs_...` (lowercase letters, digits, _).",
+            "examples": [
+              "obs_2b3c4d5e6f708192"
+            ],
+            "maxLength": 80,
+            "pattern": "^obs_[a-z0-9_]+$",
+            "title": "Observation Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "observation_id",
+          "kind",
+          "category",
+          "text",
+          "evidence"
+        ],
+        "title": "TeachingObservation",
+        "type": "object"
+      },
+      "TopicDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "$ref": "#/components/schemas/Board"
+          },
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/Concept"
+            },
+            "title": "Concepts",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/LessonRef"
+            },
+            "title": "Lessons",
+            "type": "array"
+          },
+          "misconceptions": {
+            "items": {
+              "$ref": "#/components/schemas/Misconception"
+            },
+            "title": "Misconceptions",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "objectives": {
+            "items": {
+              "$ref": "#/components/schemas/LearningObjective"
+            },
+            "title": "Objectives",
+            "type": "array"
+          },
+          "qualification": {
+            "$ref": "#/components/schemas/Qualification"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/Subject"
+          },
+          "subject_id": {
+            "description": "Prefixed identifier: `subj_...` (lowercase letters, digits, _).",
+            "examples": [
+              "subj_cambridge_igcse_mathematics"
+            ],
+            "maxLength": 80,
+            "pattern": "^subj_[a-z0-9_]+$",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic_id",
+          "subject_id",
+          "name",
+          "description",
+          "board",
+          "qualification",
+          "subject",
+          "objectives",
+          "concepts",
+          "misconceptions",
+          "lessons"
+        ],
+        "title": "TopicDetail",
+        "type": "object"
+      },
+      "TopicSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "subject_id": {
+            "description": "Prefixed identifier: `subj_...` (lowercase letters, digits, _).",
+            "examples": [
+              "subj_cambridge_igcse_mathematics"
+            ],
+            "maxLength": 80,
+            "pattern": "^subj_[a-z0-9_]+$",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic_id",
+          "subject_id",
+          "name",
+          "description"
+        ],
+        "title": "TopicSummary",
+        "type": "object"
+      },
+      "Transcript": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "recording_id": {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "rec_9e8d7c6b5a493827"
+            ],
+            "maxLength": 80,
+            "pattern": "^rec_[a-z0-9_]+$",
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recording_id",
+          "segments",
+          "created_at"
+        ],
+        "title": "Transcript",
+        "type": "object"
+      },
+      "TranscriptSegment": {
+        "additionalProperties": false,
+        "properties": {
+          "end_ms": {
+            "minimum": 0.0,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "recording_id": {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "rec_9e8d7c6b5a493827"
+            ],
+            "maxLength": 80,
+            "pattern": "^rec_[a-z0-9_]+$",
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "segment_id": {
+            "description": "Prefixed identifier: `seg_...` (lowercase letters, digits, _).",
+            "examples": [
+              "seg_rec_9e8d7c6b5a493827_0001"
+            ],
+            "maxLength": 80,
+            "pattern": "^seg_[a-z0-9_]+$",
+            "title": "Segment Id",
+            "type": "string"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
+          },
+          "start_ms": {
+            "minimum": 0.0,
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment_id",
+          "recording_id",
+          "index",
+          "start_ms",
+          "end_ms",
+          "text"
+        ],
+        "title": "TranscriptSegment",
+        "type": "object"
+      },
+      "UpdateAssignmentStatusRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "assigned",
+              "in_progress",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "UpdateAssignmentStatusRequest",
+        "type": "object"
+      },
+      "UserSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "student",
+              "teacher"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "user_id": {
+            "description": "A StudentId (`stu_...`) or TeacherId (`tch_...`).",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "role",
+          "display_name"
+        ],
+        "title": "UserSummary",
+        "type": "object"
+      },
+      "WorkedExample": {
+        "additionalProperties": false,
+        "properties": {
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "problem_latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem Latex"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "problem",
+          "steps"
+        ],
+        "title": "WorkedExample",
+        "type": "object"
+      },
+      "WriteMathAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional step label, e.g. 'Step 2'.",
+            "title": "Label"
+          },
+          "latex": {
+            "title": "Latex",
+            "type": "string"
+          },
+          "type": {
+            "const": "write_math",
+            "default": "write_math",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id",
+          "latex"
+        ],
+        "title": "WriteMathAction",
+        "type": "object"
+      },
+      "WriteTextAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "const": "write_text",
+            "default": "write_text",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id",
+          "text"
+        ],
+        "title": "WriteTextAction",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Shared API for the student instructor, teacher virtual TA and learning-intelligence services. See docs/api-contracts.md.",
+    "title": "AI Education Ecosystem API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/assignments": {
+      "get": {
+        "operationId": "list_assignments_api_v1_assignments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "stu_demo_ali"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^stu_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Student Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "teacher_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "tch_demo_khan"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^tch_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Teacher Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "cls_demo_grade10"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^cls_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionAssignmentList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P15] List assignments (filter by student, teacher or class)",
+        "tags": [
+          "learning"
+        ]
+      },
+      "post": {
+        "operationId": "create_assignments_api_v1_assignments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRevisionAssignmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionAssignmentList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P15] Create revision assignments (one per student)",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/assignments/{assignment_id}": {
+      "patch": {
+        "operationId": "update_assignment_api_v1_assignments__assignment_id__patch",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `asg_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `asg_...` (lowercase letters, digits, _).",
+              "examples": [
+                "asg_4a5b6c7d8e9f0a1b"
+              ],
+              "maxLength": 80,
+              "pattern": "^asg_[a-z0-9_]+$",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAssignmentStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionAssignment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P15] Update assignment status",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/classes/{class_id}": {
+      "get": {
+        "operationId": "get_class_api_v1_classes__class_id__get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+              "examples": [
+                "cls_demo_grade10"
+              ],
+              "maxLength": 80,
+              "pattern": "^cls_[a-z0-9_]+$",
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassRoster"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P15] Class roster",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/classes/{class_id}/topics/{topic_id}/insights": {
+      "get": {
+        "operationId": "get_class_topic_insights_api_v1_classes__class_id__topics__topic_id__insights_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+              "examples": [
+                "cls_demo_grade10"
+              ],
+              "maxLength": 80,
+              "pattern": "^cls_[a-z0-9_]+$",
+              "title": "Class Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+              "examples": [
+                "topic_simultaneous_linear_equations"
+              ],
+              "maxLength": 80,
+              "pattern": "^topic_[a-z0-9_]+$",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassTopicInsights"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P15] Class-level mistakes by misconception",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/curriculum/catalog": {
+      "get": {
+        "operationId": "get_catalog_api_v1_curriculum_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurriculumCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Board -> topic tree",
+        "tags": [
+          "curriculum"
+        ]
+      }
+    },
+    "/api/v1/curriculum/lessons/{lesson_id}": {
+      "get": {
+        "operationId": "get_lesson_api_v1_curriculum_lessons__lesson_id__get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `lesson_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "lesson_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `lesson_...` (lowercase letters, digits, _).",
+              "examples": [
+                "lesson_sle_elimination_intro"
+              ],
+              "maxLength": 80,
+              "pattern": "^lesson_[a-z0-9_]+$",
+              "title": "Lesson Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lesson"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Lesson outline and examples",
+        "tags": [
+          "curriculum"
+        ]
+      }
+    },
+    "/api/v1/curriculum/questions/{question_id}": {
+      "get": {
+        "operationId": "get_question_api_v1_curriculum_questions__question_id__get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+              "examples": [
+                "q_sle_001"
+              ],
+              "maxLength": 80,
+              "pattern": "^q_[a-z0-9_]+$",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Question"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "One practice question (student-safe: no answer or reference steps)",
+        "tags": [
+          "curriculum"
+        ]
+      }
+    },
+    "/api/v1/curriculum/topics/{topic_id}": {
+      "get": {
+        "operationId": "get_topic_api_v1_curriculum_topics__topic_id__get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+              "examples": [
+                "topic_simultaneous_linear_equations"
+              ],
+              "maxLength": 80,
+              "pattern": "^topic_[a-z0-9_]+$",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Topic with objectives",
+        "tags": [
+          "curriculum"
+        ]
+      }
+    },
+    "/api/v1/curriculum/topics/{topic_id}/questions": {
+      "get": {
+        "operationId": "list_topic_questions_api_v1_curriculum_topics__topic_id__questions_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+              "examples": [
+                "topic_simultaneous_linear_equations"
+              ],
+              "maxLength": 80,
+              "pattern": "^topic_[a-z0-9_]+$",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Practice questions for a topic (student-safe)",
+        "tags": [
+          "curriculum"
+        ]
+      }
+    },
+    "/api/v1/dev/identities": {
+      "get": {
+        "operationId": "get_identities_api_v1_dev_identities_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoIdentities"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Seeded teachers, students and classes (development only)",
+        "tags": [
+          "dev"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Service health and configuration",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/instructor/sessions": {
+      "post": {
+        "operationId": "start_session_api_v1_instructor_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartLessonSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P02] Start a lesson session",
+        "tags": [
+          "instructor"
+        ]
+      }
+    },
+    "/api/v1/instructor/sessions/{session_id}": {
+      "get": {
+        "operationId": "get_session_api_v1_instructor_sessions__session_id__get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+              "examples": [
+                "ses_3f9a1c2b7d4e4b0a"
+              ],
+              "maxLength": 80,
+              "pattern": "^ses_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P02] Get a session with its message history",
+        "tags": [
+          "instructor"
+        ]
+      }
+    },
+    "/api/v1/instructor/sessions/{session_id}/messages": {
+      "post": {
+        "operationId": "send_message_api_v1_instructor_sessions__session_id__messages_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+              "examples": [
+                "ses_3f9a1c2b7d4e4b0a"
+              ],
+              "maxLength": 80,
+              "pattern": "^ses_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentMessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P02] Send a student message; returns the instructor reply",
+        "tags": [
+          "instructor"
+        ]
+      }
+    },
+    "/api/v1/practice/attempts": {
+      "post": {
+        "operationId": "start_attempt_api_v1_practice_attempts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartAttemptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attempt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P15] Start a practice attempt",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/practice/attempts/{attempt_id}": {
+      "get": {
+        "operationId": "get_attempt_api_v1_practice_attempts__attempt_id__get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+              "examples": [
+                "att_5b7e2a9c1d3f4e60"
+              ],
+              "maxLength": 80,
+              "pattern": "^att_[a-z0-9_]+$",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attempt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P15] Get an attempt",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/practice/attempts/{attempt_id}/annotations": {
+      "put": {
+        "operationId": "save_annotations_api_v1_practice_attempts__attempt_id__annotations_put",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+              "examples": [
+                "att_5b7e2a9c1d3f4e60"
+              ],
+              "maxLength": 80,
+              "pattern": "^att_[a-z0-9_]+$",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAnnotationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attempt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P15] Replace the attempt's saved annotations",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/practice/attempts/{attempt_id}/complete": {
+      "post": {
+        "operationId": "complete_attempt_api_v1_practice_attempts__attempt_id__complete_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+              "examples": [
+                "att_5b7e2a9c1d3f4e60"
+              ],
+              "maxLength": 80,
+              "pattern": "^att_[a-z0-9_]+$",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attempt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P15] Mark an attempt completed",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/practice/attempts/{attempt_id}/hints": {
+      "post": {
+        "operationId": "request_hint_api_v1_practice_attempts__attempt_id__hints_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+              "examples": [
+                "att_5b7e2a9c1d3f4e60"
+              ],
+              "maxLength": 80,
+              "pattern": "^att_[a-z0-9_]+$",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HintRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hint"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P14] Request the next progressive hint",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/practice/attempts/{attempt_id}/steps": {
+      "post": {
+        "operationId": "submit_step_api_v1_practice_attempts__attempt_id__steps_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `att_...` (lowercase letters, digits, _).",
+              "examples": [
+                "att_5b7e2a9c1d3f4e60"
+              ],
+              "maxLength": 80,
+              "pattern": "^att_[a-z0-9_]+$",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitStepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepCheckResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P13] Submit and check one typed step",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/students/{student_id}/attempts": {
+      "get": {
+        "operationId": "get_student_attempts_api_v1_students__student_id__attempts_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "topic_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "topic_simultaneous_linear_equations"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^topic_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Topic Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentAttemptHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P15] A student's attempt history",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/students/{student_id}/topics/{topic_id}/evidence": {
+      "get": {
+        "operationId": "get_student_topic_evidence_api_v1_students__student_id__topics__topic_id__evidence_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+              "examples": [
+                "topic_simultaneous_linear_equations"
+              ],
+              "maxLength": 80,
+              "pattern": "^topic_[a-z0-9_]+$",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentTopicEvidence"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P15] Mistake/misconception evidence for one student and topic",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/teacher/recordings": {
+      "get": {
+        "operationId": "list_recordings_api_v1_teacher_recordings_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "teacher_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "tch_demo_khan"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^tch_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Teacher Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "cls_demo_grade10"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^cls_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P07] List recordings",
+        "tags": [
+          "teacher"
+        ]
+      },
+      "post": {
+        "operationId": "upload_recording_api_v1_teacher_recordings_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_recording_api_v1_teacher_recordings_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recording"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P07] Upload a lesson recording (multipart/form-data)",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/recordings/{recording_id}": {
+      "get": {
+        "operationId": "get_recording_api_v1_teacher_recordings__recording_id__get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recording"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P07] Recording and status",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/recordings/{recording_id}/feedback": {
+      "get": {
+        "operationId": "get_feedback_api_v1_teacher_recordings__recording_id__feedback_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeachingFeedback"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P10] Evidence-linked teaching observations and suggestions",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/recordings/{recording_id}/process": {
+      "post": {
+        "operationId": "process_recording_api_v1_teacher_recordings__recording_id__process_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recording"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P08] Start (or retry) transcription and summarisation",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/recordings/{recording_id}/questions": {
+      "post": {
+        "operationId": "ask_question_api_v1_teacher_recordings__recording_id__questions_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P09] Ask the virtual TA about this recording (grounded in the transcript)",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/recordings/{recording_id}/summary": {
+      "get": {
+        "operationId": "get_summary_api_v1_teacher_recordings__recording_id__summary_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P08] Lesson summary and topics covered",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/recordings/{recording_id}/transcript": {
+      "get": {
+        "operationId": "get_transcript_api_v1_teacher_recordings__recording_id__transcript_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transcript"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P08] Timestamped transcript",
+        "tags": [
+          "teacher"
+        ]
+      }
+    }
+  }
+}
