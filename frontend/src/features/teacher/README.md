@@ -1,6 +1,52 @@
-# Teacher features — Khizer (P06–P10)
+# Teacher Virtual TA — Khizer (P06–P10)
 
-Put teacher-only components, hooks and state here (e.g. `recordings/`, `assistant/`,
-`insights/`). Pages live in `src/app/teacher/`.
+The teacher workspace UI (P06). Routes live in `src/app/teacher/`; everything else is here.
 
-Call the backend only through `@/lib/api/client` and use types from `@/lib/api/types`.
+```
+components/   shell (sidebar, mobile drawer, top bar), cards, buttons, badges, tabs, fields,
+              ApiNotice / QueryView (honest API states), evidence chips, 3D-style illustrations
+lib/          teacher-api.ts (every backend call), use-api-query / use-api-mutation,
+              api-problem.ts (501/503/network/422 classification), sample-preview.ts,
+              teacher-context.tsx (acting teacher, class, topic, catalog), format.ts
+dashboard/    overview: hero, stats, recent recordings, insights, quick actions
+recordings/   list + filters, detail + status timeline, upload form + validation
+analysis/     Summary · Transcript · Feedback panels (evidence chips jump to the transcript)
+assistant/    Virtual TA chat (per recording)
+insights/     class weaknesses, student table, student detail
+assignments/  revision assignment form (CreateRevisionAssignmentRequest) + list
+settings/     profile, sample preview, backend health, live feature availability
+demo/         SAMPLE data, typed against the contracts (preview only — see below)
+```
+
+## API boundaries
+
+All calls go through `lib/teacher-api.ts`, which uses the shared typed client. When an endpoint
+ships, the UI lights up with no frontend change, because the contracts are already final.
+
+| UI | Endpoint | Owner | Status |
+|---|---|---|---|
+| Recordings list, upload | `GET/POST /teacher/recordings` | P07 Khizer | 501 |
+| Retry / start processing | `POST /teacher/recordings/{id}/process` | P08 Khizer | 501 |
+| Transcript, summary | `GET …/transcript`, `GET …/summary` | P08 Khizer | 501 |
+| Virtual TA | `POST …/questions` | P09 Khizer | 501 |
+| Teaching feedback | `GET …/feedback` | P10 Khizer | 501 |
+| Class roster | `GET /classes/{id}` → falls back to `/dev/identities` | P15 Kabeer | 501 (fallback is real seeded data) |
+| Class insights, student evidence, attempts | `/classes/{id}/topics/{t}/insights`, `/students/…` | P15 Kabeer | 501 |
+| Assignments list / create | `GET/POST /assignments` | P15 Kabeer | 501 |
+| Curriculum, identities, health | `/curriculum/*`, `/dev/identities`, `/health` | — | live |
+
+## Sample data rules
+
+`demo/sample-data.ts` is shown **only** when an endpoint returns 501 **and** the teacher has turned
+on "Sample preview" (top bar or Settings). Every such view carries a dashed *Sample data* badge.
+Actions (upload, process, ask, assign) always hit the real backend and show its real response.
+Delete a sample entry once its endpoint is implemented.
+
+## Conventions
+
+- Fetch with `useApiQuery(key, fetcher, { sample })` and render with `<QueryView>`. Use
+  `useApiMutation` for writes. Never swallow errors: show `<ApiNotice>`.
+- Types come from `@/lib/api/types` (generated). Don't redefine contract shapes.
+- Palette: `lilac-*`, `ink`, `ink-muted`, `ink-soft` tokens; fonts `font-display` / `font-teacher`
+  (see `globals.css` and `app/teacher/layout.tsx`). Light theme only.
+- Animations use `motion-safe:` so reduced-motion users get a static UI.
