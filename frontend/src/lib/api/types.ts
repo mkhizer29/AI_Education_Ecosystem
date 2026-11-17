@@ -24,7 +24,7 @@ export type Lesson = Schemas["Lesson"];
 export type Question = Schemas["Question"];
 export type QuestionList = Schemas["QuestionList"];
 
-// Student instructor (Kabeer)
+// Student instructor (Aiman)
 export type LessonContext = Schemas["LessonContext"];
 export type LessonSession = Schemas["LessonSession"];
 export type ChatMessage = Schemas["ChatMessage"];
@@ -33,7 +33,7 @@ export type StudentMessageRequest = Schemas["StudentMessageRequest"];
 export type StudentMessageResponse = Schemas["StudentMessageResponse"];
 export type WhiteboardAction = NonNullable<ChatMessage["whiteboard_actions"]>[number];
 
-// Practice engine (Aiman implements, Kabeer consumes)
+// Practice engine (Kabeer implements, Aiman consumes)
 export type Attempt = Schemas["Attempt"];
 export type AttemptStep = Schemas["AttemptStep"];
 export type StartAttemptRequest = Schemas["StartAttemptRequest"];
@@ -57,7 +57,7 @@ export type TeacherAnswer = Schemas["TeacherAnswer"];
 export type TeachingFeedback = Schemas["TeachingFeedback"];
 export type TeachingObservation = Schemas["TeachingObservation"];
 
-// Shared learning intelligence (Aiman)
+// Shared learning intelligence (Kabeer)
 export type StudentAttemptHistory = Schemas["StudentAttemptHistory"];
 export type StudentTopicEvidence = Schemas["StudentTopicEvidence"];
 export type ClassRoster = Schemas["ClassRoster"];

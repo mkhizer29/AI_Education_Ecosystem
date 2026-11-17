@@ -40,14 +40,14 @@ def not_found(entity: str, entity_id: str) -> AppError:
 
 # Linear prototype issues that own each placeholder endpoint.
 PROTOTYPE_ISSUES: dict[str, tuple[str, str]] = {
-    "P02": ("Kabeer", "Implement AI teaching conversation"),
+    "P02": ("Aiman", "Implement AI teaching conversation"),
     "P07": ("Khizer", "Implement lesson recording upload"),
     "P08": ("Khizer", "Implement transcription and teaching summaries"),
     "P09": ("Khizer", "Build teacher virtual TA Q&A over recordings"),
     "P10": ("Khizer", "Build basic teaching feedback and class insights"),
-    "P13": ("Aiman", "Implement typed mathematical step checking"),
-    "P14": ("Aiman", "Implement progressive AI hint generation"),
-    "P15": ("Aiman", "Store student attempts, weaknesses and revision assignments"),
+    "P13": ("Kabeer", "Implement typed mathematical step checking"),
+    "P14": ("Kabeer", "Implement progressive AI hint generation"),
+    "P15": ("Kabeer", "Store student attempts, weaknesses and revision assignments"),
 }
 
 

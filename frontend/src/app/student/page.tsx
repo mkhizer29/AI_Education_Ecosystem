@@ -37,7 +37,7 @@ export default function StudentPage() {
   return (
     <ModulePlaceholder
       role="Student AI Instructor"
-      owner="Kabeer (P01–P05)"
+      owner="Aiman (P01–P05)"
       summary="This route will host the student classroom: a live AI lesson on the selected Mathematics topic, voice interaction, a math whiteboard and the practice workspace."
       modules={MODULES}
     >

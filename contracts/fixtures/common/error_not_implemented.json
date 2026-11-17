@@ -5,7 +5,7 @@
     "error": {
       "code": "not_implemented",
       "message": "Not implemented yet. This endpoint's contract is fixed; behaviour is delivered by P13 (Implement typed mathematical step checking).",
-      "details": { "issue": "P13", "owner": "Aiman" }
+      "details": { "issue": "P13", "owner": "Kabeer" }
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "_note": "SAMPLE seed content created during bootstrap so every module can integrate against real IDs. Content ownership: P12 (Aiman) validates, corrects and expands it. All questions are original; syllabus_version and objective codes are intentionally null until verified against the official syllabus.",
+  "_note": "SAMPLE seed content created during bootstrap so every module can integrate against real IDs. Content ownership: P12 (Kabeer) validates, corrects and expands it. All questions are original; syllabus_version and objective codes are intentionally null until verified against the official syllabus.",
   "boards": [
     { "board_id": "board_cambridge", "name": "Cambridge International", "short_name": "Cambridge" }
   ],

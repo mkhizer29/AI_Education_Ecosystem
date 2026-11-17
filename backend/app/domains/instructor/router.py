@@ -1,4 +1,4 @@
-"""Instructor endpoints — PLACEHOLDERS (HTTP 501). Owner: Kabeer (P02).
+"""Instructor endpoints — PLACEHOLDERS (HTTP 501). Owner: Aiman (P02).
 
 When implementing, call `require_llm(settings)` first so a missing key returns 503
 `ai_not_configured`. Voice (P03) may run in the browser; if server-side speech endpoints are

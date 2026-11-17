@@ -4,17 +4,17 @@
 
 | Area | Owner | Linear | Backend | Frontend |
 |---|---|---|---|---|
-| Student AI instructor | **Kabeer** | P01–P05 | `backend/app/domains/instructor/` | `frontend/src/app/student/`, `frontend/src/features/student/` |
+| Student AI instructor | **Aiman** | P01–P05 | `backend/app/domains/instructor/` | `frontend/src/app/student/`, `frontend/src/features/student/` |
 | Teacher virtual TA | **Khizer** | P06–P10 | `backend/app/domains/teacher/` | `frontend/src/app/teacher/`, `frontend/src/features/teacher/` |
-| Learning intelligence | **Aiman** | P11–P15 | `backend/app/domains/learning/`, `backend/seed/` | — (provides APIs) |
+| Learning intelligence | **Kabeer** | P11–P15 | `backend/app/domains/learning/`, `backend/seed/` | — (provides APIs) |
 | Integration | all three | P16 | — | — |
 
 **Shared files** — change only in a focused PR that a teammate reviews:
 
 | Path | What | Default reviewer |
 |---|---|---|
-| `backend/app/contracts/`, `contracts/`, `frontend/src/lib/api/` | API contracts + generated types | Aiman (P11 owner) + consumer |
-| `backend/app/db/models/` | Database models | Aiman + affected owner |
+| `backend/app/contracts/`, `contracts/`, `frontend/src/lib/api/` | API contracts + generated types | Kabeer (P11 owner) + consumer |
+| `backend/app/db/models/` | Database models | Kabeer + affected owner |
 | `backend/app/api/`, `backend/app/core/`, `backend/app/main.py` | App wiring, settings, errors | any teammate |
 | `frontend/src/app/layout.tsx`, `globals.css`, `src/components/` | Shared layout/UI | any teammate |
 | `.env.example`, `scripts/`, `.github/`, `docs/` | Tooling and docs | any teammate |
@@ -23,10 +23,10 @@ Interfaces between areas:
 
 | Producer → Consumer | Contract |
 |---|---|
-| Aiman → Kabeer | curriculum, `Question`, attempts, `StepCheckResult`, `Hint`, assignments for a student |
-| Aiman → Khizer | `ClassRoster`, `StudentTopicEvidence`, `ClassTopicInsights`, assignments |
-| Khizer → Aiman | `CreateRevisionAssignmentRequest` (teacher assigns revision) |
-| Kabeer ↔ Aiman | `LessonContext.focus_misconception_id`/`assignment_id` for revision lessons |
+| Kabeer → Aiman | curriculum, `Question`, attempts, `StepCheckResult`, `Hint`, assignments for a student |
+| Kabeer → Khizer | `ClassRoster`, `StudentTopicEvidence`, `ClassTopicInsights`, assignments |
+| Khizer → Kabeer | `CreateRevisionAssignmentRequest` (teacher assigns revision) |
+| Aiman ↔ Kabeer | `LessonContext.focus_misconception_id`/`assignment_id` for revision lessons |
 | Everyone | seeded IDs in `backend/seed/` (topic, questions, misconceptions, users, class) |
 
 ## Running locally

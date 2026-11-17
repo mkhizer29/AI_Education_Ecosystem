@@ -1,6 +1,6 @@
 """Shared learning-intelligence contracts: attempt history, evidence, class insights, assignments.
 
-Owner: Aiman (P15). Consumers: Khizer (P06, P10 teacher views), Kabeer (student assignment entry).
+Owner: Kabeer (P15). Consumers: Khizer (P06, P10 teacher views), Aiman (student assignment entry).
 """
 
 from typing import Literal

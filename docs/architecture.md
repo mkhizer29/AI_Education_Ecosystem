@@ -4,7 +4,7 @@
 
 ```
 ┌──────────────────────── Browser (Next.js 16, React 19, Tailwind 4) ───────────────────────┐
-│  /student  (Kabeer)              /teacher  (Khizer)               shared: layout, nav     │
+│  /student  (Aiman)               /teacher  (Khizer)               shared: layout, nav     │
 │  src/app/student, features/student   src/app/teacher, features/teacher                   │
 │                     └──────────── @/lib/api/client (openapi-fetch) ───────────┘           │
 │                                    types generated from contracts/openapi.json            │
@@ -14,8 +14,8 @@
 │  app/api/router.py  →  registers domain routers, common error responses                   │
 │  ┌ domains/instructor ┐  ┌ domains/teacher ┐  ┌ domains/learning ─────────────────────┐   │
 │  │ sessions, messages │  │ recordings,     │  │ curriculum (✅), practice: attempts,   │   │
-│  │ (Kabeer, P02)      │  │ transcript, Q&A,│  │ steps, hints; progress: evidence,     │   │
-│  └────────────────────┘  │ feedback        │  │ class insights, assignments (Aiman)   │   │
+│  │ (Aiman, P02)       │  │ transcript, Q&A,│  │ steps, hints; progress: evidence,     │   │
+│  └────────────────────┘  │ feedback        │  │ class insights, assignments (Kabeer)  │   │
 │                          │ (Khizer, P07–10)│  └───────────────────────────────────────┘   │
 │                          └─────────────────┘                                              │
 │  app/contracts  (Pydantic — single source of truth for every payload)                     │

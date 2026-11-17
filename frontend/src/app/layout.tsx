@@ -15,7 +15,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
         <footer className="border-t border-border px-4 py-4 text-center text-xs text-muted">
-          FYP prototype v0.1 — Kabeer · Khizer · Aiman
+          FYP prototype v0.1 — Aiman · Khizer · Kabeer
         </footer>
       </body>
     </html>
