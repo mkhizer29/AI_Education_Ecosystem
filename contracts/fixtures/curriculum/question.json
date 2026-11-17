@@ -1,0 +1,17 @@
+{
+  "contract": "Question",
+  "description": "GET /api/v1/curriculum/questions/q_sle_001 — student-safe, no answer or reference steps.",
+  "example": {
+    "question_id": "q_sle_001",
+    "topic_id": "topic_simultaneous_linear_equations",
+    "objective_ids": ["obj_sle_solve_elimination"],
+    "concept_ids": ["concept_sle_elimination", "concept_sle_back_substitution"],
+    "title": "Eliminate by adding",
+    "prompt": "Solve the simultaneous equations 2x + y = 7 and x - y = 2.",
+    "prompt_latex": "2x + y = 7,\\quad x - y = 2",
+    "answer_variables": ["x", "y"],
+    "marks": 3,
+    "difficulty": "easy",
+    "source": { "kind": "original", "attribution": "AI Education Ecosystem team (sample)", "license": null }
+  }
+}

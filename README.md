@@ -1,2 +1,126 @@
-# AI_Education_Ecosystem
-AI Education Ecosystem
+# AI Education Ecosystem
+
+Final Year Project (Kabeer · Khizer · Aiman): an **AI instructor for students** and a
+**virtual teaching assistant for teachers**, connected by a **shared learning-intelligence
+engine**. This repository currently contains the **prototype foundation** (M1 bootstrap): a
+runnable frontend and backend, shared API contracts, seed data and team workflow. Product
+features are delivered by the Linear issues P01–P16.
+
+| Doc | Contents |
+|---|---|
+| [docs/api-contracts.md](docs/api-contracts.md) | Every endpoint, payload, ID and error — the cross-team agreement |
+| [docs/architecture.md](docs/architecture.md) | Structure, technology decisions, integration loop |
+| [docs/team-workflow.md](docs/team-workflow.md) | Who works where, branches, contract changes, PRs |
+
+## Requirements
+
+- **Node.js 20.9+** (22 LTS recommended) and npm
+- **Python 3.11+** (3.12 recommended)
+- Git. No Docker, database server or AI keys are needed to run the foundation.
+
+## Quick start
+
+```bash
+git clone https://github.com/mkhizer29/AI_Education_Ecosystem.git
+cd AI_Education_Ecosystem
+npm run setup            # creates backend/.venv, installs deps, writes .env files, seeds SQLite
+```
+
+Then, in two terminals:
+
+```bash
+npm run dev:backend      # FastAPI on http://localhost:8000  (Swagger UI: /docs)
+npm run dev:frontend     # Next.js on http://localhost:3000
+```
+
+Open:
+
+| URL | What you should see |
+|---|---|
+| <http://localhost:3000/student> | Student placeholder (P01–P05) + live backend connection panel |
+| <http://localhost:3000/teacher> | Teacher placeholder (P06–P10) + live backend connection panel |
+| <http://localhost:8000/api/v1/health> | `{"status": "ok", "database": "ok", ...}` |
+| <http://localhost:8000/api/v1/curriculum/topics/topic_simultaneous_linear_equations> | Seeded sample topic |
+| <http://localhost:8000/api/v1/curriculum/questions/q_sle_001> | Seeded sample question |
+| <http://localhost:8000/docs> | Interactive API reference |
+
+### Manual setup (if you prefer not to use `npm run setup`)
+
+Windows (PowerShell):
+
+```powershell
+Copy-Item .env.example .env; Copy-Item frontend\.env.example frontend\.env.local
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m app.db.seed
+.\.venv\Scripts\python.exe -m app            # starts the API
+# new terminal:
+cd frontend; npm ci; npm run dev
+```
+
+macOS / Linux:
+
+```bash
+cp .env.example .env && cp frontend/.env.example frontend/.env.local
+cd backend && python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m app.db.seed
+.venv/bin/python -m app                       # starts the API
+# new terminal:
+cd frontend && npm ci && npm run dev
+```
+
+## Everyday commands (run from the repo root)
+
+| Command | Does |
+|---|---|
+| `npm run dev:backend` / `npm run dev:frontend` | Start the API (auto-reload) / web app |
+| `npm run seed` | Reset the local SQLite DB to the seed data (deletes local data) |
+| `npm run test:backend` | Backend tests (API, placeholders, contract fixtures, OpenAPI snapshot) |
+| `npm run lint:backend` / `npm run format:backend` | Ruff lint/format check / auto-fix |
+| `npm run contracts:sync` | After changing a Pydantic contract: regenerate OpenAPI + TS types |
+| `npm run check` | Everything CI runs (`-- --quick` skips the production build) |
+
+## Repository layout
+
+```
+backend/
+  app/
+    api/            router registration, health, shared dependencies
+    contracts/      Pydantic API contracts — single source of truth
+    core/           settings, error envelope, logging, AI-config checks
+    db/             SQLAlchemy models (per domain), session, seed loader
+    domains/
+      instructor/   Kabeer  (P02)       — 501 placeholders
+      teacher/      Khizer  (P07–P10)   — 501 placeholders
+      learning/     Aiman   (P12–P15)   — curriculum ✅, practice/progress 501
+      dev/          seeded identities (development only)
+  seed/             sample curriculum + demo users (JSON)
+  tests/
+contracts/
+  openapi.json      generated from backend contracts (do not edit)
+  fixtures/         example payloads, validated in tests
+frontend/
+  src/app/          routes: /, /student, /teacher
+  src/features/     student/ and teacher/ feature code
+  src/lib/api/      typed client + generated schema.d.ts + type aliases
+docs/               contracts, architecture, team workflow
+scripts/            cross-platform setup/check helpers
+```
+
+## Configuration
+
+All variables are documented in [`.env.example`](.env.example) (backend) and
+[`frontend/.env.example`](frontend/.env.example). The app starts without any AI keys;
+`/api/v1/health` shows which providers are configured, and AI-dependent endpoints return
+`503 ai_not_configured` until keys are set. A ChatGPT/Claude subscription does not provide API
+keys — those come from the provider's developer console.
+
+## Status
+
+| Area | State |
+|---|---|
+| Health, curriculum read API, dev identities | ✅ implemented |
+| Instructor, practice, learning progress, teacher endpoints | 🚧 contract fixed, returns `501` with the owning Linear issue |
+| Student and teacher pages | 🚧 placeholders showing live backend connectivity |

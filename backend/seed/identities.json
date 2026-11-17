@@ -1,0 +1,18 @@
+{
+  "teachers": [
+    { "user_id": "tch_demo_khan", "display_name": "Demo Teacher (Ms. Khan)" }
+  ],
+  "students": [
+    { "user_id": "stu_demo_ali", "display_name": "Ali (demo student)" },
+    { "user_id": "stu_demo_sara", "display_name": "Sara (demo student)" },
+    { "user_id": "stu_demo_hamza", "display_name": "Hamza (demo student)" }
+  ],
+  "classes": [
+    {
+      "class_id": "cls_demo_grade10",
+      "teacher_id": "tch_demo_khan",
+      "name": "Grade 10 Mathematics (demo)",
+      "student_ids": ["stu_demo_ali", "stu_demo_sara", "stu_demo_hamza"]
+    }
+  ]
+}

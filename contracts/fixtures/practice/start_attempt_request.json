@@ -1,0 +1,10 @@
+{
+  "contract": "StartAttemptRequest",
+  "description": "POST /api/v1/practice/attempts",
+  "example": {
+    "student_id": "stu_demo_ali",
+    "question_id": "q_sle_001",
+    "assignment_id": null,
+    "mode": "guided"
+  }
+}

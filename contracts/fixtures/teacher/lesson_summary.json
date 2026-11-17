@@ -1,0 +1,29 @@
+{
+  "contract": "LessonSummary",
+  "description": "GET /api/v1/teacher/recordings/{recording_id}/summary",
+  "example": {
+    "recording_id": "rec_9e8d7c6b5a493827",
+    "summary": "Introduced solving simultaneous linear equations by elimination, using addition when coefficients have opposite signs.",
+    "key_points": [
+      "Elimination removes one unknown by adding or subtracting equations.",
+      "Opposite-sign coefficients cancel when the equations are added."
+    ],
+    "topics_covered": [
+      {
+        "label": "Elimination by adding equations",
+        "concept_id": "concept_sle_elimination",
+        "objective_id": "obj_sle_solve_elimination",
+        "evidence": [
+          {
+            "recording_id": "rec_9e8d7c6b5a493827",
+            "segment_id": "seg_rec_9e8d7c6b5a493827_0001",
+            "start_ms": 14500,
+            "end_ms": 41000,
+            "quote": "adding them makes the y disappear"
+          }
+        ]
+      }
+    ],
+    "created_at": "2026-11-17T08:03:00Z"
+  }
+}

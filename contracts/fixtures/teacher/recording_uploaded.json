@@ -1,0 +1,19 @@
+{
+  "contract": "Recording",
+  "description": "201 from POST /api/v1/teacher/recordings (multipart upload).",
+  "example": {
+    "recording_id": "rec_9e8d7c6b5a493827",
+    "teacher_id": "tch_demo_khan",
+    "class_id": "cls_demo_grade10",
+    "topic_id": "topic_simultaneous_linear_equations",
+    "title": "Simultaneous equations — elimination (Week 6)",
+    "original_filename": "week6-elimination.mp3",
+    "content_type": "audio/mpeg",
+    "size_bytes": 4823112,
+    "duration_ms": null,
+    "status": "uploaded",
+    "error": null,
+    "created_at": "2026-11-17T08:00:00Z",
+    "updated_at": "2026-11-17T08:00:00Z"
+  }
+}

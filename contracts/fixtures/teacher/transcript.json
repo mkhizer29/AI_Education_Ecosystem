@@ -1,0 +1,29 @@
+{
+  "contract": "Transcript",
+  "description": "GET /api/v1/teacher/recordings/{recording_id}/transcript",
+  "example": {
+    "recording_id": "rec_9e8d7c6b5a493827",
+    "language": "en",
+    "segments": [
+      {
+        "segment_id": "seg_rec_9e8d7c6b5a493827_0000",
+        "recording_id": "rec_9e8d7c6b5a493827",
+        "index": 0,
+        "start_ms": 0,
+        "end_ms": 14500,
+        "speaker": null,
+        "text": "Today we're solving two equations at the same time using elimination."
+      },
+      {
+        "segment_id": "seg_rec_9e8d7c6b5a493827_0001",
+        "recording_id": "rec_9e8d7c6b5a493827",
+        "index": 1,
+        "start_ms": 14500,
+        "end_ms": 41000,
+        "speaker": null,
+        "text": "If one equation has plus y and the other has minus y, adding them makes the y disappear."
+      }
+    ],
+    "created_at": "2026-11-17T08:02:00Z"
+  }
+}

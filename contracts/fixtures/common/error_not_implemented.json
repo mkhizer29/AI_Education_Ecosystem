@@ -1,0 +1,11 @@
+{
+  "contract": "ErrorResponse",
+  "description": "Returned by every placeholder endpoint until its Linear issue is implemented.",
+  "example": {
+    "error": {
+      "code": "not_implemented",
+      "message": "Not implemented yet. This endpoint's contract is fixed; behaviour is delivered by P13 (Implement typed mathematical step checking).",
+      "details": { "issue": "P13", "owner": "Aiman" }
+    }
+  }
+}
