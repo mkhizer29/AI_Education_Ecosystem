@@ -24,6 +24,13 @@ classroom/            building blocks shared by the screens
                         (GET /curriculum/lessons/{id}); P04 adds whiteboard actions + annotations
   conversation-panel.tsx AI instructor chat on /instructor/* (P02) with voice in and out (P03)
   practice-list.tsx     topic questions linking into practice (GET /curriculum/topics/{id}/questions)
+whiteboard/           P04 — AI board + student annotations (reusable in P05)
+  board-model.ts        whiteboard_actions -> ordered ops -> board state (message-scoped IDs)
+  ai-board.tsx          renders the AI working with Previous / Next / Show all
+  annotations.ts        pure stroke model: add, erase, undo, clear, sessionStorage helpers
+  use-annotations.ts    annotation state for one surface, saved per storage key
+  annotation-layer.tsx  SVG drawing layer (Pointer Events, board units 1000 wide)
+  board-toolbar.tsx     Read / Pen / Highlighter / Eraser, colours, Undo, Clear my notes
 voice/                P03 — browser speech, no API keys
   speech-recognition.ts Web Speech API wrapper: one push-to-talk question -> one final transcript
   speech-synthesis.ts   speechSynthesis player: one message at a time, English voice, chunking
@@ -48,6 +55,25 @@ student.css           theme tokens, wide layout, board dot-grid, motion
 
 Unfinished backends are shown honestly: a `501 not_implemented` or `503 ai_not_configured`
 renders as a "not built yet" / "not configured" notice, never as fake content.
+
+## Whiteboard (P04)
+
+- **One session, two views:** `LessonWorkspace` (lesson room) owns the single
+  `useLessonSession`; the conversation and the whiteboard read the same messages.
+- **AI board:** each instructor message's `whiteboard_actions` (`write_math`, `write_text`,
+  `highlight`, `clear`) become ordered operations keyed `message_id:action_id`, because action
+  IDs repeat between replies. Highlights only target items from their own reply; `clear` wipes
+  AI content only. Replaying the same history gives the same board, so a restored session
+  rebuilds exactly. A new reply's steps appear one at a time (first one straight away).
+- **Views:** "Live board" (AI working of this session) and "Worked example" (curriculum,
+  works with no AI key). A new reply switches to the live board.
+- **Annotations:** separate SVG layer; strokes stored in board units (1000 wide, y in the same
+  units) so they stay aligned on resize. Read mode lets clicks and scrolling pass through;
+  drawing modes disable touch scrolling on the board only. Eraser removes only student
+  strokes; one drag is one undo step.
+- **Storage:** `sessionStorage` (survives refresh in the same tab), keyed by student, lesson,
+  view and — for the live board — the instructor session, so "Start over" gives a clean live
+  board. Nothing is sent to the server.
 
 ## Voice (P03)
 

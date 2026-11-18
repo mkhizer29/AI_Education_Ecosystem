@@ -5,104 +5,190 @@ import { useState } from "react";
 import type { Lesson } from "@/lib/api/types";
 
 import { MathExpr } from "../ui/math";
-import { ComingIn, EmptyState } from "../ui/states";
+import { EmptyState } from "../ui/states";
+import { AIBoard } from "../whiteboard/ai-board";
+import { AnnotationLayer } from "../whiteboard/annotation-layer";
+import { annotationStorageKey, PEN_COLORS, HIGHLIGHTER_COLORS, type Tool } from "../whiteboard/annotations";
+import type { BoardOp } from "../whiteboard/board-model";
+import { BoardToolbar } from "../whiteboard/board-toolbar";
+import { useAnnotations } from "../whiteboard/use-annotations";
 
 type WorkedExample = Lesson["worked_examples"][number];
-
-const BOARD_TOOLS = [
-  { id: "pen", label: "Pen", icon: "M4 20l4-1 10-10-3-3L5 16l-1 4z" },
-  { id: "highlighter", label: "Highlighter", icon: "M9 15l-4 4h6l1-1M14 4l6 6-8 8-6-6 8-8z" },
-  { id: "eraser", label: "Eraser", icon: "M8 20h12M4 15l9-9 6 6-6 6H8l-4-3z" },
-];
+type View = "live" | "example";
 
 /**
- * Central teaching area. In P01 it presents the lesson's real curriculum content (summary and
- * step-by-step worked examples). Rendering instructor whiteboard actions and student
- * annotations is P04; the toolbar shows where those tools will live.
+ * Teaching whiteboard (P04). Two views:
+ * - "Live board": the AI instructor's working, built from the current session's real
+ *   whiteboard actions (`timeline`). Student notes here belong to that session.
+ * - "Worked example": the lesson's curriculum example (works without any AI key). Student
+ *   notes here belong to the lesson.
+ * Student annotations are drawn on a separate layer and never change the AI's content.
  */
-export function TeachingBoard({ lesson }: { lesson: Lesson }) {
-  const [exampleIndex, setExampleIndex] = useState(0);
-  const example = lesson.worked_examples[exampleIndex];
+export function TeachingBoard({
+  lesson,
+  timeline = [],
+  studentId = "",
+  sessionId = null,
+  sessionActive = false,
+  stepNewReplies = false,
+}: {
+  lesson: Lesson;
+  timeline?: readonly BoardOp[];
+  studentId?: string;
+  sessionId?: string | null;
+  sessionActive?: boolean;
+  /** True when the latest change was a new reply: reveal its steps one at a time. */
+  stepNewReplies?: boolean;
+}) {
+  const [view, setView] = useState<{ value: View; ops: number }>({
+    value: timeline.length > 0 ? "live" : "example",
+    ops: timeline.length,
+  });
+  const [reveal, setReveal] = useState({ upTo: timeline.length, known: timeline.length });
+
+  // The working changed (a new reply, a restored session, or a fresh start): adjust during
+  // render. A new reply shows its first step and brings the live board into view.
+  let current = view.value;
+  let upTo = reveal.upTo;
+  if (timeline.length !== reveal.known) {
+    const grew = timeline.length > reveal.known;
+    upTo = grew && stepNewReplies ? reveal.known + 1 : timeline.length;
+    setReveal({ upTo, known: timeline.length });
+  }
+  if (timeline.length !== view.ops) {
+    current = timeline.length > view.ops ? "live" : current;
+    setView({ value: current, ops: timeline.length });
+  }
+
+  const [tool, setTool] = useState<Tool>("read");
+  const [penColor, setPenColor] = useState<string>(PEN_COLORS[0]);
+  const [markerColor, setMarkerColor] = useState<string>(HIGHLIGHTER_COLORS[0]);
+
+  const liveNotes = useAnnotations(
+    annotationStorageKey({ studentId, lessonId: lesson.lesson_id, surface: "live", sessionId: sessionId ?? "none" }),
+  );
+  const exampleNotes = useAnnotations(
+    annotationStorageKey({ studentId, lessonId: lesson.lesson_id, surface: "example" }),
+  );
+  const notes = current === "live" ? liveNotes : exampleNotes;
+  const color = tool === "highlighter" ? markerColor : penColor;
+
+  const tab = (value: View, label: string) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={current === value}
+      onClick={() => setView({ value, ops: timeline.length })}
+      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+        current === value ? "bg-teal-700 text-white dark:bg-teal-400 dark:text-teal-950" : "text-muted hover:text-foreground"
+      }`}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <section
       aria-labelledby="board-title"
       className="flex min-h-[28rem] flex-col overflow-hidden rounded-3xl border border-border bg-surface paper lg:min-h-[max(32rem,calc(100dvh-9rem))]"
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-teal-700 dark:text-teal-300">Teaching board</p>
-          <h2 id="board-title" className="truncate text-base font-semibold">
-            {lesson.title}
-          </h2>
-        </div>
-        <div className="flex items-center gap-2">
-          <div
-            role="toolbar"
-            aria-label="Whiteboard tools (coming in P04)"
-            className="flex items-center gap-0.5 rounded-lg border border-border p-0.5"
-          >
-            {BOARD_TOOLS.map((tool) => (
-              <button
-                key={tool.id}
-                type="button"
-                disabled
-                title={`${tool.label} — coming in P04`}
-                aria-label={`${tool.label} (coming in P04)`}
-                className="grid size-8 place-items-center rounded-md text-muted disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d={tool.icon} />
-                </svg>
-              </button>
-            ))}
+      <header className="space-y-3 border-b border-border px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-teal-700 dark:text-teal-300">Whiteboard</p>
+            <h2 id="board-title" className="truncate text-base font-semibold">
+              {lesson.title}
+            </h2>
           </div>
-          <ComingIn issue="P04" className="hidden sm:inline-flex" />
+          <div role="tablist" aria-label="Board view" className="flex rounded-full border border-border bg-background p-0.5">
+            {tab("live", "Live board")}
+            {tab("example", "Worked example")}
+          </div>
         </div>
+        <BoardToolbar
+          tool={tool}
+          onToolChange={setTool}
+          color={color}
+          onColorChange={tool === "highlighter" ? setMarkerColor : setPenColor}
+          canUndo={notes.canUndo}
+          onUndo={notes.undo}
+          hasMarks={notes.strokes.length > 0}
+          onClear={notes.clear}
+        />
       </header>
 
-      <div className="board-surface flex-1 space-y-6 px-5 py-6 sm:px-8">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">In this lesson</p>
-          <p className="mt-1.5 text-[15px] leading-relaxed text-foreground/90">{lesson.summary}</p>
-        </div>
-
-        {lesson.worked_examples.length === 0 || !example ? (
-          <EmptyState title="No worked examples yet">
-            This lesson doesn&apos;t include a worked example in the curriculum.
-          </EmptyState>
+      <div className="board-surface flex-1 overflow-y-auto">
+        {current === "live" ? (
+          <AnnotationLayer annotations={liveNotes} tool={tool} color={color} label="Live board notes">
+            <div className="min-h-[24rem] px-5 py-6 sm:px-8">
+              {timeline.length > 0 ? (
+                <AIBoard timeline={timeline} upTo={upTo} onUpToChange={(n) => setReveal({ upTo: n, known: timeline.length })} />
+              ) : (
+                <div className="mx-auto max-w-sm py-10 text-center">
+                  <p className="font-medium">The instructor&apos;s working will appear here</p>
+                  <p className="mt-1 text-sm text-muted">
+                    {sessionActive
+                      ? "Ask for a step-by-step explanation and the equations and highlights show up on this board."
+                      : "Start the lesson with the AI instructor, then ask for a step-by-step explanation."}
+                  </p>
+                  <p className="mt-3 text-xs text-muted">You can draw on the board at any time with the tools above.</p>
+                </div>
+              )}
+            </div>
+          </AnnotationLayer>
         ) : (
-          <div className="space-y-4">
-            {lesson.worked_examples.length > 1 && (
-              <div role="tablist" aria-label="Worked examples" className="flex flex-wrap gap-1.5">
-                {lesson.worked_examples.map((ex, i) => (
-                  <button
-                    key={ex.title}
-                    type="button"
-                    role="tab"
-                    aria-selected={i === exampleIndex}
-                    onClick={() => setExampleIndex(i)}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                      i === exampleIndex
-                        ? "bg-teal-600 text-white dark:bg-teal-500"
-                        : "border border-border text-muted hover:text-foreground"
-                    }`}
-                  >
-                    Example {i + 1}
-                  </button>
-                ))}
-              </div>
-            )}
-            <WorkedExampleSteps key={`${lesson.lesson_id}:${exampleIndex}`} example={example} />
-          </div>
+          <AnnotationLayer annotations={exampleNotes} tool={tool} color={color} label="Worked example notes">
+            <WorkedExampleView lesson={lesson} />
+          </AnnotationLayer>
         )}
       </div>
 
       <footer className="border-t border-border bg-background/60 px-5 py-2.5 text-xs text-muted">
-        Worked example from the curriculum. The AI instructor&apos;s board steps appear here in
-        P04.
+        {current === "live"
+          ? "Built from the AI instructor's replies in this session. Your marks are kept for this session in this browser tab."
+          : "Worked example from the curriculum. Your marks are kept for this lesson in this browser tab."}
       </footer>
     </section>
+  );
+}
+
+function WorkedExampleView({ lesson }: { lesson: Lesson }) {
+  const [exampleIndex, setExampleIndex] = useState(0);
+  const example = lesson.worked_examples[exampleIndex];
+  return (
+    <div className="space-y-6 px-5 py-6 sm:px-8">
+      <div className="max-w-2xl">
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted">In this lesson</p>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-foreground/90">{lesson.summary}</p>
+      </div>
+      {lesson.worked_examples.length === 0 || !example ? (
+        <EmptyState title="No worked examples yet">
+          This lesson doesn&apos;t include a worked example in the curriculum.
+        </EmptyState>
+      ) : (
+        <div className="space-y-4">
+          {lesson.worked_examples.length > 1 && (
+            <div role="tablist" aria-label="Worked examples" className="flex flex-wrap gap-1.5">
+              {lesson.worked_examples.map((ex, i) => (
+                <button
+                  key={ex.title}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === exampleIndex}
+                  onClick={() => setExampleIndex(i)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    i === exampleIndex ? "bg-teal-600 text-white dark:bg-teal-500" : "border border-border text-muted hover:text-foreground"
+                  }`}
+                >
+                  Example {i + 1}
+                </button>
+              ))}
+            </div>
+          )}
+          <WorkedExampleSteps key={`${lesson.lesson_id}:${exampleIndex}`} example={example} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -114,9 +200,7 @@ function WorkedExampleSteps({ example }: { example: WorkedExample }) {
   return (
     <div>
       <div className="rounded-xl border border-yellow-200/80 bg-yellow-50/70 px-4 py-3 dark:border-yellow-900/50 dark:bg-yellow-950/30">
-        <p className="text-xs font-semibold text-yellow-800 dark:text-yellow-200">
-          Worked example · {example.title}
-        </p>
+        <p className="text-xs font-semibold text-yellow-800 dark:text-yellow-200">Worked example · {example.title}</p>
         <div className="mt-1.5 text-[15px]">
           {example.problem_latex ? (
             <MathExpr latex={example.problem_latex} display className="!my-1 !text-left" />
@@ -135,9 +219,7 @@ function WorkedExampleSteps({ example }: { example: WorkedExample }) {
             <span className="grid size-7 place-items-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800 dark:bg-teal-950 dark:text-teal-200">
               {i + 1}
             </span>
-            <span className="text-lg">
-              {step.latex ? <MathExpr latex={step.latex} /> : <code>{step.expression}</code>}
-            </span>
+            <span className="text-lg">{step.latex ? <MathExpr latex={step.latex} /> : <code>{step.expression}</code>}</span>
             <span className="col-start-2 text-sm text-muted sm:col-start-3">{step.explanation}</span>
           </li>
         ))}
@@ -156,16 +238,12 @@ function WorkedExampleSteps({ example }: { example: WorkedExample }) {
           type="button"
           onClick={() => setShown((n) => Math.min(total, n + 1))}
           disabled={done}
-          className="rounded-lg bg-teal-600 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-teal-500 dark:hover:bg-teal-400"
+          className="rounded-lg bg-teal-700 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-teal-400 dark:text-teal-950"
         >
           Next step
         </button>
         {!done && (
-          <button
-            type="button"
-            onClick={() => setShown(total)}
-            className="px-2 py-1.5 text-sm font-medium text-muted hover:text-foreground"
-          >
+          <button type="button" onClick={() => setShown(total)} className="px-2 py-1.5 text-sm font-medium text-muted hover:text-foreground">
             Show all
           </button>
         )}

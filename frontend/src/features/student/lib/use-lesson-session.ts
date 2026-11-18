@@ -55,6 +55,8 @@ export function useLessonSession(studentId: string, context: LessonContext) {
   const [state, setState] = useState<SessionState>({ status: "idle" });
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pendingText, setPendingText] = useState<string | null>(null);
+  // What last changed the messages: a restored history (show all of it) or a new reply.
+  const [lastUpdate, setLastUpdate] = useState<"none" | "restored" | "reply">("none");
   const [sendError, setSendError] = useState<ApiError | null>(null);
   // Synchronous guard: state updates are async, so two quick calls could both pass a state check.
   const inFlight = useRef(false);
@@ -79,6 +81,7 @@ export function useLessonSession(studentId: string, context: LessonContext) {
           return;
         }
         setMessages(session.messages ?? []);
+        setLastUpdate("restored");
         setState({ status: "active", session });
       } catch (err) {
         if (cancelled) return;
@@ -136,6 +139,7 @@ export function useLessonSession(studentId: string, context: LessonContext) {
         }),
       );
       setMessages((prev) => [...prev, reply.student_message, reply.instructor_message]);
+      setLastUpdate("reply");
       return reply.instructor_message;
     } catch (err) {
       setSendError(toApiError(err));
@@ -147,6 +151,7 @@ export function useLessonSession(studentId: string, context: LessonContext) {
   }
 
   return {
+    lastUpdate,
     state,
     messages,
     pendingText,

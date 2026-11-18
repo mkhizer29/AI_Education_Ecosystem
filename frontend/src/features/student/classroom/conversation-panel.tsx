@@ -24,11 +24,9 @@ import { SpeakerIcon, VoiceControls, VoiceStatus } from "../voice/voice-controls
 /** Pause before a spoken question is sent, so the student can stop or edit it. */
 export const AUTO_SEND_MS = 3000;
 
-/**
- * AI instructor conversation: session start, history, the composer, and voice (P03).
- * Typed and spoken questions go through the same P02 endpoint; spoken ones are sent with
- * `input_mode: "voice"`. Replies can be read aloud from their `speech_text`.
- */
+export type LessonSessionApi = ReturnType<typeof useLessonSession>;
+
+/** Standalone panel that owns its own lesson session. */
 export function ConversationPanel({
   studentId,
   context,
@@ -38,8 +36,27 @@ export function ConversationPanel({
   context: LessonContext;
   lessonTitle: string | null;
 }) {
-  const { state, messages, pendingText, sending, sendError, start, send, reset } =
-    useLessonSession(studentId, context);
+  const session = useLessonSession(studentId, context);
+  return <ConversationView session={session} lessonTitle={lessonTitle} />;
+}
+
+/**
+ * AI instructor conversation: session start, history, the composer, and voice (P03).
+ * Typed and spoken questions go through the same P02 endpoint; spoken ones are sent with
+ * `input_mode: "voice"`. Replies can be read aloud from their `speech_text`.
+ * The session is passed in, so the lesson room can share it with the whiteboard (P04).
+ */
+export function ConversationView({
+  session,
+  lessonTitle,
+  onShowBoard,
+}: {
+  session: LessonSessionApi;
+  lessonTitle: string | null;
+  /** Offered on replies with board steps (e.g. to switch to the Board tab on phones). */
+  onShowBoard?: () => void;
+}) {
+  const { state, messages, pendingText, sending, sendError, start, send, reset } = session;
   const [draft, setDraft] = useState("");
   const [draftMode, setDraftMode] = useState<InputMode>("text");
   const [autoSending, setAutoSending] = useState(false);
@@ -217,6 +234,7 @@ export function ConversationPanel({
                 canSpeak={synthesis.supported}
                 speaking={synthesis.speakingId === m.message_id}
                 onSpeak={() => onSpeakMessage(m)}
+                onShowBoard={onShowBoard}
               />
             ))}
             {pendingText !== null && (
@@ -324,11 +342,13 @@ function MessageBubble({
   canSpeak,
   speaking,
   onSpeak,
+  onShowBoard,
 }: {
   message: ChatMessage;
   canSpeak: boolean;
   speaking: boolean;
   onSpeak: () => void;
+  onShowBoard?: () => void;
 }) {
   const mine = message.role === "student";
   return (
@@ -363,12 +383,22 @@ function MessageBubble({
                 {speaking ? "Stop" : "Listen"}
               </button>
             )}
-            {(message.whiteboard_actions?.length ?? 0) > 0 && (
-              <span>
-                Includes {message.whiteboard_actions!.length} board step(s) — shown on the board in
-                P04.
-              </span>
-            )}
+            {(message.whiteboard_actions?.length ?? 0) > 0 &&
+              (onShowBoard ? (
+                <button
+                  type="button"
+                  onClick={onShowBoard}
+                  className="inline-flex items-center gap-1 font-medium hover:text-teal-700 dark:hover:text-teal-300"
+                >
+                  <span aria-hidden>▦</span> {message.whiteboard_actions!.length} step
+                  {message.whiteboard_actions!.length === 1 ? "" : "s"} on the board
+                </button>
+              ) : (
+                <span>
+                  {message.whiteboard_actions!.length} step
+                  {message.whiteboard_actions!.length === 1 ? "" : "s"} on the board
+                </span>
+              ))}
           </div>
         )}
       </div>

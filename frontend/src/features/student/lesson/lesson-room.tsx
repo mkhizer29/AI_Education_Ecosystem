@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { CSSProperties } from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
+import type { Lesson } from "@/lib/api/types";
 import { DEMO } from "@/lib/demo";
 
-import { ConversationPanel } from "../classroom/conversation-panel";
+import { ConversationView } from "../classroom/conversation-panel";
 import { TeachingBoard } from "../classroom/teaching-board";
 import { useLesson, useTopic } from "../lib/curriculum";
+import { useLessonSession } from "../lib/use-lesson-session";
+import { buildTimeline } from "../whiteboard/board-model";
 import { ErrorNotice, LoadingBlock } from "../ui/states";
 import { Sticker } from "../ui/stickers";
 
@@ -91,19 +94,12 @@ export function LessonRoom({ lessonId }: { lessonId: string }) {
         {tabButton("board", "Board")}
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_25rem]">
-        <div className={`rise-in min-w-0 ${tab === "board" ? "" : "hidden"} lg:block`} style={{ "--delay": "80ms" } as CSSProperties}>
-          <TeachingBoard lesson={lesson.data} />
-        </div>
-        <div className={`rise-in min-w-0 lg:sticky lg:top-4 ${tab === "instructor" ? "" : "hidden"} lg:block`} style={{ "--delay": "140ms" } as CSSProperties}>
-          <ConversationPanel
-            key={`${topicId}:${lessonId}`}
-            studentId={DEMO.studentId}
-            context={{ topic_id: topicId, lesson_id: lessonId }}
-            lessonTitle={lesson.data.title}
-          />
-        </div>
-      </div>
+      <LessonWorkspace
+        key={`${topicId}:${lessonId}`}
+        lesson={lesson.data}
+        tab={tab}
+        onShowBoard={() => setTab("board")}
+      />
 
       <Link
         href={`/student/practice?topic=${topicId}`}
@@ -116,6 +112,48 @@ export function LessonRoom({ lessonId }: { lessonId: string }) {
         </span>
         <span aria-hidden className="text-xl transition-transform group-hover:translate-x-1">→</span>
       </Link>
+    </div>
+  );
+}
+
+/**
+ * Board + instructor for one lesson, sharing ONE lesson session: the whiteboard reads the same
+ * messages the conversation shows, so new replies, restored sessions and "Start over" all
+ * update both. Both stay mounted on phones (only hidden), so switching tabs keeps the
+ * conversation, drawings and voice state.
+ */
+export function LessonWorkspace({
+  lesson,
+  tab,
+  onShowBoard,
+}: {
+  lesson: Lesson;
+  tab: Tab;
+  onShowBoard: () => void;
+}) {
+  const session = useLessonSession(DEMO.studentId, {
+    topic_id: lesson.topic_id,
+    lesson_id: lesson.lesson_id,
+  });
+  const timeline = useMemo(() => buildTimeline(session.messages), [session.messages]);
+  const active = session.state.status === "active";
+  const sessionId = active && session.state.status === "active" ? session.state.session.session_id : null;
+
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className={`rise-in min-w-0 ${tab === "board" ? "" : "hidden"} lg:block`} style={{ "--delay": "80ms" } as CSSProperties}>
+        <TeachingBoard
+          lesson={lesson}
+          timeline={timeline}
+          studentId={DEMO.studentId}
+          sessionId={sessionId}
+          sessionActive={active}
+          stepNewReplies={session.lastUpdate === "reply"}
+        />
+      </div>
+      <div className={`rise-in min-w-0 lg:sticky lg:top-4 ${tab === "instructor" ? "" : "hidden"} lg:block`} style={{ "--delay": "140ms" } as CSSProperties}>
+        <ConversationView session={session} lessonTitle={lesson.title} onShowBoard={onShowBoard} />
+      </div>
     </div>
   );
 }

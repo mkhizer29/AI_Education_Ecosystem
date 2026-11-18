@@ -9,4 +9,5 @@ if (!Element.prototype.scrollTo) {
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  window.sessionStorage.clear();
 });
