@@ -11,6 +11,8 @@
  */
 import type { ChatMessage, WhiteboardAction } from "@/lib/api/types";
 
+import { isVisualType, parseVisual, type VisualSpec } from "./visuals/registry";
+
 export type HighlightColor = "yellow" | "green" | "red" | "blue";
 const COLORS: readonly HighlightColor[] = ["yellow", "green", "red", "blue"];
 
@@ -18,12 +20,15 @@ export type BoardOp =
   | { kind: "math"; key: string; messageId: string; latex: string; label: string | null }
   | { kind: "text"; key: string; messageId: string; text: string }
   | { kind: "highlight"; key: string; messageId: string; targetKey: string; color: HighlightColor; note: string | null }
-  | { kind: "clear"; key: string; messageId: string };
+  | { kind: "clear"; key: string; messageId: string }
+  /** PROPOSED contract extension (plot_function, draw_geometry): see docs/proposals. */
+  | { kind: "visual"; key: string; messageId: string; spec: VisualSpec };
 
 export type BoardItem = {
   key: string;
   messageId: string;
-  kind: "math" | "text";
+  kind: "math" | "text" | "visual";
+  spec?: VisualSpec;
   latex?: string;
   label?: string | null;
   text?: string;
@@ -58,8 +63,13 @@ export function toOp(messageId: string, action: unknown): BoardOp | null {
       };
     case "clear":
       return { kind: "clear", key, messageId };
-    default:
-      return null; // e.g. future L03 action types: ignored, never crash
+    default: {
+      // Registered visual types (proposed extension) are validated by their renderer;
+      // anything else is ignored, never rendered or executed.
+      if (!isVisualType(a.type)) return null;
+      const spec = parseVisual(a);
+      return spec ? { kind: "visual", key, messageId, spec } : null;
+    }
   }
 }
 
@@ -96,6 +106,9 @@ export function boardAt(timeline: readonly BoardOp[], upTo: number = timeline.le
         items = items.map((item) =>
           item.key === op.targetKey ? { ...item, highlight: { color: op.color, note: op.note } } : item,
         );
+        break;
+      case "visual":
+        items.push({ key: op.key, messageId: op.messageId, kind: "visual", spec: op.spec, highlight: null });
         break;
       case "clear":
         items = []; // AI content only — student annotations live elsewhere

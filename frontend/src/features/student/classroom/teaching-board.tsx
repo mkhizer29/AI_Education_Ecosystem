@@ -11,10 +11,11 @@ import { AnnotationLayer } from "../whiteboard/annotation-layer";
 import { annotationStorageKey, PEN_COLORS, HIGHLIGHTER_COLORS, type Tool } from "../whiteboard/annotations";
 import type { BoardOp } from "../whiteboard/board-model";
 import { BoardToolbar } from "../whiteboard/board-toolbar";
+import { GraphLab } from "../whiteboard/graph-lab";
 import { useAnnotations } from "../whiteboard/use-annotations";
 
 type WorkedExample = Lesson["worked_examples"][number];
-type View = "live" | "example";
+type View = "live" | "example" | "graph";
 
 /**
  * Teaching whiteboard (P04). Two views:
@@ -70,7 +71,10 @@ export function TeachingBoard({
   const exampleNotes = useAnnotations(
     annotationStorageKey({ studentId, lessonId: lesson.lesson_id, surface: "example" }),
   );
-  const notes = current === "live" ? liveNotes : exampleNotes;
+  const graphNotes = useAnnotations(
+    annotationStorageKey({ studentId, lessonId: lesson.lesson_id, surface: "graph" }),
+  );
+  const notes = current === "live" ? liveNotes : current === "graph" ? graphNotes : exampleNotes;
   const color = tool === "highlighter" ? markerColor : penColor;
 
   const tab = (value: View, label: string) => (
@@ -103,6 +107,7 @@ export function TeachingBoard({
           <div role="tablist" aria-label="Board view" className="flex rounded-full border border-border bg-background p-0.5">
             {tab("live", "Live board")}
             {tab("example", "Worked example")}
+            {tab("graph", "Graph")}
           </div>
         </div>
         <BoardToolbar
@@ -136,6 +141,10 @@ export function TeachingBoard({
               )}
             </div>
           </AnnotationLayer>
+        ) : current === "graph" ? (
+          <AnnotationLayer annotations={graphNotes} tool={tool} color={color} label="Graph notes">
+            <GraphLab />
+          </AnnotationLayer>
         ) : (
           <AnnotationLayer annotations={exampleNotes} tool={tool} color={color} label="Worked example notes">
             <WorkedExampleView lesson={lesson} />
@@ -146,7 +155,9 @@ export function TeachingBoard({
       <footer className="border-t border-border bg-background/60 px-5 py-2.5 text-xs text-muted">
         {current === "live"
           ? "Built from the AI instructor's replies in this session. Your marks are kept for this session in this browser tab."
-          : "Worked example from the curriculum. Your marks are kept for this lesson in this browser tab."}
+          : current === "graph"
+            ? "Your own graphs. Switch to Read mode to type or use the sliders; your marks are kept for this lesson in this tab."
+            : "Worked example from the curriculum. Your marks are kept for this lesson in this browser tab."}
       </footer>
     </section>
   );

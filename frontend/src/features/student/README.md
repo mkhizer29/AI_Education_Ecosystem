@@ -31,6 +31,13 @@ whiteboard/           P04 — AI board + student annotations (reusable in P05)
   use-annotations.ts    annotation state for one surface, saved per storage key
   annotation-layer.tsx  SVG drawing layer (Pointer Events, board units 1000 wide)
   board-toolbar.tsx     Read / Pen / Highlighter / Eraser, colours, Undo, Clear my notes
+  graph-lab.tsx         "Graph" board view: student types functions, sliders, animate
+  visuals/              renderer registry for structured visuals (add new types here)
+    expression.ts       safe maths parser/evaluator (syntax tree; no eval / Function)
+    graph.tsx           SVG function plot (grid, axes, asymptote-safe sampling)
+    plot-card.tsx       plot + parameter sliders + "Animate a" (reduced-motion aware)
+    geometry.tsx        points, segments, polygons, circles, right-angle markers
+    registry.tsx        plot_function / draw_geometry: validate spec -> render
 voice/                P03 — browser speech, no API keys
   speech-recognition.ts Web Speech API wrapper: one push-to-talk question -> one final transcript
   speech-synthesis.ts   speechSynthesis player: one message at a time, English voice, chunking
@@ -74,6 +81,14 @@ renders as a "not built yet" / "not configured" notice, never as fake content.
 - **Storage:** `sessionStorage` (survives refresh in the same tab), keyed by student, lesson,
   view and — for the live board — the instructor session, so "Start over" gives a clean live
   board. Nothing is sent to the server.
+- **Graphs and diagrams:** the **Graph** view lets the student plot up to three functions,
+  drag parameter sliders and animate a parameter. The AI board can already render
+  `plot_function` and `draw_geometry` actions through `visuals/registry.tsx`, but the backend
+  can't send them until the team approves
+  [the contract proposal](../../../../docs/proposals/whiteboard-visual-actions.md).
+- **Implemented vs planned:** full-duplex voice, speech-synchronised board actions and AI
+  interpretation of student drawings are **not implemented** — see
+  [the live instructor roadmap](../../../../docs/proposals/live-instructor-roadmap.md).
 
 ## Voice (P03)
 

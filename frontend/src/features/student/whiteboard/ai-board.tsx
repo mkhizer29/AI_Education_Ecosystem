@@ -2,6 +2,7 @@
 
 import { MathExpr } from "../ui/math";
 import { boardAt, type BoardItem, type BoardOp, type HighlightColor } from "./board-model";
+import { VisualRenderer } from "./visuals/registry";
 
 const HIGHLIGHT: Record<HighlightColor, string> = {
   yellow: "bg-yellow-100/90 ring-yellow-400 dark:bg-yellow-500/20 dark:ring-yellow-500/60",
@@ -92,7 +93,9 @@ function BoardRow({ item, index, newGroup }: { item: BoardItem; index: number; n
           {index + 1}
         </span>
         <div className="min-w-0">
-          {item.kind === "math" ? (
+          {item.kind === "visual" && item.spec ? (
+            <VisualRenderer spec={item.spec} />
+          ) : item.kind === "math" ? (
             <>
               {item.label && <p className="text-xs font-semibold uppercase tracking-wide text-muted">{item.label}</p>}
               <div className="overflow-x-auto text-lg">
