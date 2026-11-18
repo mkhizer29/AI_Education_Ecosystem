@@ -3,7 +3,7 @@
 Pages live in `src/app/student/`; everything else for the student area lives here. Call the
 backend only through `@/lib/api/client` and use types from `@/lib/api/types`.
 
-Three screens (Learn / Practice nav in `app/student/layout.tsx`):
+Three screens inside the app frame (`ui/student-shell.tsx`, used by `app/student/layout.tsx`):
 
 | Route | Screen |
 |---|---|
@@ -42,7 +42,7 @@ ui/
   math.tsx              KaTeX rendering: <MathExpr latex> and <MathText text> (inline $...$)
   states.tsx            loading skeletons, error/501 notices, empty states, "Coming in Pxx" tag
   stickers.tsx          decorative tilted sticker badges (aria-hidden)
-  student-nav.tsx       Learn / Practice nav and the signed-in demo student
+  student-shell.tsx     app frame: dark-teal sidebar (Home, AI Tutor, Practice), top bar on phones
 student.css           theme tokens, wide layout, board dot-grid, motion
 ```
 

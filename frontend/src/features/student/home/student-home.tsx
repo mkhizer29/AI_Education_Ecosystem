@@ -46,25 +46,43 @@ export function StudentHome() {
       ? identities.data.students.find((s) => s.user_id === DEMO.studentId)?.display_name
       : undefined;
   const firstName = displayName?.split(/[\s(]/)[0];
+  const firstLessonId =
+    topic.status === "success" ? (topic.data.lessons[0]?.lesson_id ?? null) : null;
 
   return (
     <div className="space-y-8">
       {/* Greeting */}
-      <section className="rise-in relative overflow-hidden rounded-[2rem] border border-border bg-surface px-6 py-8 paper sm:px-10 sm:py-10">
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-yellow-200/60 blur-3xl dark:bg-yellow-500/10" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-24 right-40 size-64 rounded-full bg-teal-200/50 blur-3xl dark:bg-teal-500/10" />
+      <header className="rise-in">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          {greeting()}
+          {firstName ? `, ${firstName}` : ""}
+        </h1>
+        <p className="mt-1 text-sm text-muted">Your AI-powered learning space.</p>
+      </header>
+
+      {/* Banner */}
+      <section className="rise-in relative overflow-hidden rounded-3xl bg-[#0f3b38] px-6 py-8 text-teal-50 sm:px-10" style={{ "--delay": "60ms" } as CSSProperties}>
+        <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 size-64 rounded-full bg-yellow-300/25 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-20 right-48 size-56 rounded-full bg-teal-400/25 blur-3xl" />
         <div className="relative flex flex-wrap items-center justify-between gap-8">
-          <div className="max-w-xl">
-            <p className="text-sm font-medium text-teal-700 dark:text-teal-300">
-              {firstName ? `Hi ${firstName}!` : "Welcome back!"}
+          <div className="max-w-md">
+            <p className="text-xs font-medium uppercase tracking-wider text-yellow-300">
+              {topic.status === "success" ? topic.data.name : "Your lesson"}
             </p>
-            <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-              What would you like to learn today?
-            </h1>
-            <p className="mt-3 text-[15px] leading-relaxed text-muted">
-              Pick your course, open a lesson with your AI instructor, then try exam-style
-              questions when you feel ready.
+            <h2 className="mt-2 text-3xl font-semibold leading-tight tracking-tight">
+              Learn smarter with AI
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-teal-50/75">
+              Talk it through with your AI tutor, watch the steps on the whiteboard, then practise.
             </p>
+            {firstLessonId && (
+              <Link
+                href={`/student/lesson/${firstLessonId}`}
+                className="mt-5 inline-flex items-center gap-2 rounded-full bg-yellow-300 px-5 py-2.5 text-sm font-semibold text-teal-950 transition-colors hover:bg-yellow-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300"
+              >
+                Continue learning <span aria-hidden>→</span>
+              </Link>
+            )}
           </div>
           <div className="relative hidden h-40 w-64 sm:block" aria-hidden>
             <Sticker kind="bulb" size={72} tilt={-8} className="absolute left-2 top-0" />
@@ -73,6 +91,28 @@ export function StudentHome() {
             <Sticker kind="star" size={44} tilt={-12} delay={2600} className="absolute bottom-6 right-0" />
           </div>
         </div>
+      </section>
+
+      {/* Quick actions */}
+      <section aria-label="Quick actions" className="grid gap-3 sm:grid-cols-3">
+        {[
+          { kind: "chat" as const, title: "AI Tutor", text: "Ask questions by text or voice", href: firstLessonId ? `/student/lesson/${firstLessonId}` : "/student" },
+          { kind: "pencil" as const, title: "Whiteboard", text: "See the steps and add your notes", href: firstLessonId ? `/student/lesson/${firstLessonId}` : "/student" },
+          { kind: "target" as const, title: "Practice", text: "Exam-style questions", href: topicId ? `/student/practice?topic=${topicId}` : "/student/practice" },
+        ].map((tile, i) => (
+          <Link
+            key={tile.title}
+            href={tile.href}
+            className="rise-in lift paper flex items-center gap-4 rounded-2xl border border-border bg-surface p-4 hover:border-teal-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+            style={{ "--delay": `${100 + i * 50}ms` } as CSSProperties}
+          >
+            <Sticker kind={tile.kind} size={44} tilt={i % 2 ? 6 : -6} float={false} />
+            <span className="min-w-0">
+              <span className="block font-semibold">{tile.title}</span>
+              <span className="block text-xs text-muted">{tile.text}</span>
+            </span>
+          </Link>
+        ))}
       </section>
 
       {/* Step 1: course */}
@@ -189,6 +229,11 @@ export function StudentHome() {
       )}
     </div>
   );
+}
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
 function StepHeading({ step, title }: { step: number; title: string }) {
