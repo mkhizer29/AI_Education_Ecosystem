@@ -33,8 +33,26 @@
   }
 }
 
+/* Countdown bar before a spoken question is sent (duration matches AUTO_SEND_MS). */
+.voice-countdown {
+  transform-origin: left;
+  animation: voice-countdown 3s linear forwards;
+}
+
+@keyframes voice-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .board-step {
+    animation: none;
+  }
+  .voice-countdown {
     animation: none;
   }
 }

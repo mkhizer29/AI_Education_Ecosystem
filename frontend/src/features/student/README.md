@@ -10,8 +10,15 @@ classroom/            P01 — the /student classroom
   lesson-sidebar.tsx    lessons, objectives and key ideas (GET /curriculum/topics/{id})
   teaching-board.tsx    central board: lesson summary + step-by-step worked examples
                         (GET /curriculum/lessons/{id}); P04 adds whiteboard actions + annotations
-  conversation-panel.tsx AI instructor chat on /instructor/* (P02 backend); voice slots for P03
+  conversation-panel.tsx AI instructor chat on /instructor/* (P02) with voice in and out (P03)
   practice-list.tsx     topic questions linking into practice (GET /curriculum/topics/{id}/questions)
+voice/                P03 — browser speech, no API keys
+  speech-recognition.ts Web Speech API wrapper: one push-to-talk question -> one final transcript
+  speech-synthesis.ts   speechSynthesis player: one message at a time, English voice, chunking
+  spoken-text.ts        what to read aloud: the reply's speech_text (LaTeX is never read out)
+  use-speech-*.ts       React hooks; cancel listening/playback on unmount (lesson change)
+  voice-controls.tsx    Speak button, read-aloud switch, status line for every voice state
+  read-aloud-preference.ts  per-browser on/off setting (off by default)
 practice/
   practice-entry.tsx    /student/practice/[questionId] — question view; workspace is P05
 lib/
@@ -26,3 +33,21 @@ student.css           wide classroom layout, board dot-grid, step animation
 
 Unfinished backends are shown honestly: a `501 not_implemented` or `503 ai_not_configured`
 renders as a "not built yet" / "not configured" notice, never as fake content.
+
+## Voice (P03)
+
+- **Speech-to-text:** the browser's Web Speech API (`SpeechRecognition`, or
+  `webkitSpeechRecognition` in Chromium/Safari). Expected to work in Chrome and Edge (desktop and
+  Android) and Safari (macOS/iOS). Firefox doesn't support it: the Speak button is disabled with
+  an explanation and typing keeps working. The page must be on `localhost` or HTTPS.
+- **Text-to-speech:** the browser's `speechSynthesis`, reading the reply's `speech_text`.
+  Available in all current major browsers; the voices depend on the device.
+- **Flow:** Speak → words appear live → the final transcript goes into the message box → it is
+  sent after 3 seconds with `input_mode: "voice"` (editing it or pressing Cancel lets the
+  student review it first) → same P02 endpoint and history as typed questions.
+- **Privacy:** recognition is done by the browser's speech service, not this app. Chrome and
+  Edge typically send the audio to Google / Microsoft servers; Safari may use Apple's servers or
+  the device. This app never records or stores audio; only the final text reaches our backend.
+  The microphone is open only from pressing Speak until that one question ends.
+- **Tests:** `npm test` (Vitest + jsdom; browser speech APIs are faked in
+  `voice/__tests__/fakes.ts`). Real microphone/voice behaviour still needs a manual browser check.

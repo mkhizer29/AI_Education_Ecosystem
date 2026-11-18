@@ -8,12 +8,19 @@
  * is the source of truth for the messages; storage only holds the ID. Errors such as
  * `503 ai_not_configured` are surfaced as-is — no replies are ever invented on the client.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { api, ApiError, unwrap } from "@/lib/api/client";
-import type { ChatMessage, LessonContext, LessonSession } from "@/lib/api/types";
+import type {
+  ChatMessage,
+  LessonContext,
+  LessonSession,
+  StudentMessageRequest,
+} from "@/lib/api/types";
 
 import { toApiError } from "./use-api-query";
+
+export type InputMode = NonNullable<StudentMessageRequest["input_mode"]>;
 
 export type SessionState =
   | { status: "idle" }
@@ -49,6 +56,8 @@ export function useLessonSession(studentId: string, context: LessonContext) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pendingText, setPendingText] = useState<string | null>(null);
   const [sendError, setSendError] = useState<ApiError | null>(null);
+  // Synchronous guard: state updates are async, so two quick calls could both pass a state check.
+  const inFlight = useRef(false);
 
   // Reopen a remembered session after a refresh. The panel is re-mounted per topic/lesson.
   useEffect(() => {
@@ -109,24 +118,30 @@ export function useLessonSession(studentId: string, context: LessonContext) {
     setState({ status: "idle" });
   }
 
-  /** Sends a typed message. Returns false if it was not delivered (the draft should be kept). */
-  async function send(text: string): Promise<boolean> {
-    if (state.status !== "active" || pendingText !== null) return false;
+  /**
+   * Sends a message typed (`"text"`) or spoken and transcribed (`"voice"`) through the same
+   * P02 endpoint. Returns the instructor's reply, or null if it was not delivered (keep the
+   * draft). A second call while one is in flight is ignored, so nothing is sent twice.
+   */
+  async function send(text: string, inputMode: InputMode = "text"): Promise<ChatMessage | null> {
+    if (state.status !== "active" || inFlight.current) return null;
+    inFlight.current = true;
     setPendingText(text);
     setSendError(null);
     try {
       const reply = await unwrap(
         api.POST("/api/v1/instructor/sessions/{session_id}/messages", {
           params: { path: { session_id: state.session.session_id } },
-          body: { student_id: studentId, text, input_mode: "text" },
+          body: { student_id: studentId, text, input_mode: inputMode },
         }),
       );
       setMessages((prev) => [...prev, reply.student_message, reply.instructor_message]);
-      return true;
+      return reply.instructor_message;
     } catch (err) {
       setSendError(toApiError(err));
-      return false;
+      return null;
     } finally {
+      inFlight.current = false;
       setPendingText(null);
     }
   }

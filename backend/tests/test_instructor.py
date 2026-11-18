@@ -288,6 +288,30 @@ def test_history_window_is_bounded(ai_client: TestClient, fake: FakeModel) -> No
     assert last_call[0]["role"] == "user"
 
 
+def test_voice_and_text_messages_share_one_history(ai_client: TestClient, fake: FakeModel) -> None:
+    """P03: transcribed speech uses the same endpoint with input_mode 'voice'."""
+    session_id = start(ai_client)["session_id"]
+    fake.outputs += [reply("Typed answer."), reply("Spoken answer.")]
+    typed = send(ai_client, session_id, "Typed question")
+    spoken = ai_client.post(
+        f"/api/v1/instructor/sessions/{session_id}/messages",
+        json={"student_id": STUDENT, "text": "Spoken question", "input_mode": "voice"},
+    )
+    assert typed.status_code == 200 and spoken.status_code == 200
+    assert spoken.json()["student_message"]["input_mode"] == "voice"
+    assert spoken.json()["instructor_message"]["speech_text"] == "Spoken answer."
+
+    history = ai_client.get(f"/api/v1/instructor/sessions/{session_id}").json()["messages"]
+    assert [(m["role"], m["input_mode"]) for m in history] == [
+        ("student", "text"),
+        ("instructor", None),
+        ("student", "voice"),
+        ("instructor", None),
+    ]
+    # The model sees the spoken question as ordinary text in the same conversation.
+    assert fake.calls[1]["messages"][-1] == {"role": "user", "content": "Spoken question"}
+
+
 def test_other_student_cannot_post_to_session(ai_client: TestClient, fake: FakeModel) -> None:
     session_id = start(ai_client)["session_id"]
     response = send(ai_client, session_id, "Hello", student=OTHER_STUDENT)

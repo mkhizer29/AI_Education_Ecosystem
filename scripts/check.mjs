@@ -21,6 +21,7 @@ const steps = [
   ["frontend: generated API types up to date", ...npm("contracts:check")],
   ["frontend: eslint", ...npm("lint")],
   ["frontend: typecheck", ...npm("typecheck")],
+  ["frontend: unit tests (vitest)", ...npm("test")],
   ...(quick ? [] : [["frontend: production build", ...npm("build")]]),
 ];
 

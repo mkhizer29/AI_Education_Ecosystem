@@ -1,16 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 
 import type { ChatMessage, LessonContext } from "@/lib/api/types";
 
-import { useLessonSession } from "../lib/use-lesson-session";
+import { useLessonSession, type InputMode } from "../lib/use-lesson-session";
 import { MathText } from "../ui/math";
-import { ComingIn, ErrorNotice } from "../ui/states";
+import { ErrorNotice } from "../ui/states";
+import { useReadAloudPreference } from "../voice/read-aloud-preference";
+import { spokenTextFor } from "../voice/spoken-text";
+import { useSpeechRecognition } from "../voice/use-speech-recognition";
+import { useSpeechSynthesis } from "../voice/use-speech-synthesis";
+import { SpeakerIcon, VoiceControls, VoiceStatus } from "../voice/voice-controls";
+
+/** Pause before a spoken question is sent, so the student can stop or edit it. */
+export const AUTO_SEND_MS = 3000;
 
 /**
- * AI instructor conversation: session start, message history and the student composer.
- * Talks to the real `/instructor/*` endpoints (P02). Voice controls are placeholders for P03.
+ * AI instructor conversation: session start, history, the composer, and voice (P03).
+ * Typed and spoken questions go through the same P02 endpoint; spoken ones are sent with
+ * `input_mode: "voice"`. Replies can be read aloud from their `speech_text`.
  */
 export function ConversationPanel({
   studentId,
@@ -24,27 +40,96 @@ export function ConversationPanel({
   const { state, messages, pendingText, sending, sendError, start, send, reset } =
     useLessonSession(studentId, context);
   const [draft, setDraft] = useState("");
+  const [draftMode, setDraftMode] = useState<InputMode>("text");
+  const [autoSending, setAutoSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const active = state.status === "active";
   const showConversation = messages.length > 0 || pendingText !== null;
+
+  const synthesis = useSpeechSynthesis();
+  const [autoSpeak, setAutoSpeak] = useReadAloudPreference();
+  const recognition = useSpeechRecognition({
+    onTranscript: (text) => {
+      const existing = draft.trim();
+      setDraftMode("voice");
+      if (existing) {
+        // Keep what the student had typed; let them review the combined text themselves.
+        setDraft(`${existing} ${text}`);
+      } else {
+        setDraft(text);
+        setAutoSending(true);
+      }
+    },
+  });
+  const listening = recognition.status === "listening" || recognition.status === "processing";
 
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); // only the chat scrolls
   }, [messages.length, sending]);
 
-  async function submit(e?: FormEvent) {
-    e?.preventDefault();
-    const text = draft.trim();
-    if (!text || !active || sending) return;
-    if (await send(text)) setDraft("");
+  async function submitText(text: string, mode: InputMode) {
+    const trimmed = text.trim();
+    setAutoSending(false);
+    if (!trimmed || !active || sending) return;
+    synthesis.stop(); // never talk over a new question
+    const reply = await send(trimmed, mode);
+    if (!reply) return; // keep the draft so it can be resent
+    setDraft("");
+    setDraftMode("text");
+    if (autoSpeak) synthesis.speak(reply.message_id, spokenTextFor(reply));
+  }
+
+  const sendSpokenDraft = useEffectEvent(() => {
+    void submitText(draft, draftMode);
+  });
+
+  // Countdown for a spoken question: send after AUTO_SEND_MS unless edited or cancelled.
+  useEffect(() => {
+    if (!autoSending) return;
+    const id = window.setTimeout(() => sendSpokenDraft(), AUTO_SEND_MS);
+    return () => window.clearTimeout(id);
+  }, [autoSending]);
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    void submitText(draft, draftMode);
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      void submit();
+      void submitText(draft, draftMode);
     }
+  }
+
+  function onMicPress() {
+    if (recognition.status === "listening") {
+      recognition.stop();
+      return;
+    }
+    synthesis.stop(); // no playback while the microphone is open (avoids feedback)
+    synthesis.clearError();
+    setAutoSending(false);
+    recognition.start();
+  }
+
+  function onSpeakMessage(message: ChatMessage) {
+    if (synthesis.speakingId === message.message_id) {
+      synthesis.stop();
+      return;
+    }
+    recognition.cancel();
+    synthesis.speak(message.message_id, spokenTextFor(message));
+  }
+
+  function onReset() {
+    recognition.cancel();
+    synthesis.stop();
+    setAutoSending(false);
+    setDraft("");
+    setDraftMode("text");
+    reset();
   }
 
   return (
@@ -71,7 +156,7 @@ export function ConversationPanel({
           {active && (
             <button
               type="button"
-              onClick={reset}
+              onClick={onReset}
               disabled={sending}
               title="Start a new conversation for this lesson"
               className="rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-border/50 hover:text-foreground disabled:opacity-40"
@@ -100,7 +185,8 @@ export function ConversationPanel({
               </div>
             ) : active ? (
               <p className="max-w-xs text-sm text-muted">
-                Your session has started. Ask anything about {lessonTitle ?? "this lesson"}.
+                Your session has started. Type or speak a question about{" "}
+                {lessonTitle ?? "this lesson"}.
               </p>
             ) : (
               <div className="max-w-xs">
@@ -123,7 +209,13 @@ export function ConversationPanel({
         ) : (
           <ol className="space-y-3" aria-live="polite">
             {messages.map((m) => (
-              <MessageBubble key={m.message_id} message={m} />
+              <MessageBubble
+                key={m.message_id}
+                message={m}
+                canSpeak={synthesis.supported}
+                speaking={synthesis.speakingId === m.message_id}
+                onSpeak={() => onSpeakMessage(m)}
+              />
             ))}
             {pendingText !== null && (
               <li className="flex justify-end">
@@ -144,7 +236,7 @@ export function ConversationPanel({
         )}
       </div>
 
-      <form onSubmit={submit} className="space-y-2 border-t border-border bg-background/50 p-3">
+      <form onSubmit={onSubmit} className="space-y-2 border-t border-border bg-background/50 p-3">
         {sendError && <ErrorNotice error={sendError} compact />}
         <label htmlFor="student-message" className="sr-only">
           Message the AI instructor
@@ -153,50 +245,59 @@ export function ConversationPanel({
           id="student-message"
           rows={2}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setAutoSending(false); // editing means the student wants to review first
+            if (e.target.value.trim() === "") setDraftMode("text");
+          }}
           onKeyDown={onKeyDown}
           maxLength={4000}
-          disabled={!active}
-          placeholder={active ? "Ask a question… (Enter to send)" : "Start the lesson to ask questions"}
+          disabled={!active || listening}
+          placeholder={
+            listening
+              ? "Listening…"
+              : active
+                ? "Ask a question… (Enter to send)"
+                : "Start the lesson to ask questions"
+          }
           className="block w-full resize-none rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus-visible:border-violet-500 focus-visible:ring-2 focus-visible:ring-violet-500/30 disabled:cursor-not-allowed disabled:opacity-60"
         />
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled
-            aria-label="Hold to talk (coming in P03)"
-            title="Push-to-talk — coming in P03"
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-border px-3 py-2 text-xs font-medium text-muted disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-              <rect x="9" y="3" width="6" height="11" rx="3" />
-              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-            </svg>
-            Hold to talk
-          </button>
-          <button
-            type="button"
-            disabled
-            aria-label="Read replies aloud (coming in P03)"
-            title="Spoken replies — coming in P03"
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-border px-3 py-2 text-xs font-medium text-muted disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M4 10v4h4l5 4V6L8 10H4zM16 9a4 4 0 0 1 0 6" />
-            </svg>
-            Read aloud
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <VoiceControls
+            recognitionSupported={recognition.supported}
+            recognitionStatus={recognition.status}
+            micDisabled={!active || sending}
+            onMicPress={onMicPress}
+            synthesisSupported={synthesis.supported}
+            autoSpeak={autoSpeak}
+            onAutoSpeakChange={(on) => {
+              setAutoSpeak(on);
+              if (!on) synthesis.stop();
+            }}
+          />
           <button
             type="submit"
-            disabled={!active || sending || draft.trim() === ""}
+            disabled={!active || sending || listening || draft.trim() === ""}
             className="ml-auto rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-violet-500 dark:hover:bg-violet-400"
           >
             Send
           </button>
         </div>
-        <p className="flex items-center gap-1.5 text-[11px] text-muted">
-          <ComingIn issue="P03" /> Push-to-talk and spoken replies
-        </p>
+        <VoiceStatus
+          recognitionSupported={recognition.supported}
+          recognitionStatus={recognition.status}
+          interim={recognition.interim}
+          recognitionError={recognition.error}
+          onCancelListening={recognition.cancel}
+          onDismissRecognitionError={recognition.clearError}
+          autoSending={autoSending}
+          onSendNow={() => void submitText(draft, draftMode)}
+          onCancelAutoSend={() => setAutoSending(false)}
+          speaking={synthesis.speakingId !== null}
+          onStopSpeaking={synthesis.stop}
+          synthesisError={synthesis.error}
+          onDismissSynthesisError={synthesis.clearError}
+        />
       </form>
     </section>
   );
@@ -216,7 +317,17 @@ function SessionBadge({ status }: { status: string }) {
   );
 }
 
-function MessageBubble({ message }: { message: ChatMessage }) {
+function MessageBubble({
+  message,
+  canSpeak,
+  speaking,
+  onSpeak,
+}: {
+  message: ChatMessage;
+  canSpeak: boolean;
+  speaking: boolean;
+  onSpeak: () => void;
+}) {
   const mine = message.role === "student";
   return (
     <li className={`flex ${mine ? "justify-end" : "justify-start"}`}>
@@ -224,14 +335,39 @@ function MessageBubble({ message }: { message: ChatMessage }) {
         className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
           mine
             ? "rounded-br-md bg-violet-600 text-white dark:bg-violet-500"
-            : "rounded-bl-md border border-border bg-background"
+            : `rounded-bl-md border bg-background ${
+                speaking ? "border-violet-400 ring-2 ring-violet-400/30" : "border-border"
+              }`
         }`}
       >
+        {mine && message.input_mode === "voice" && (
+          <span className="mb-0.5 block text-[10px] font-medium uppercase tracking-wide text-white/75">
+            Spoken
+          </span>
+        )}
         <MathText text={message.text} />
-        {!mine && (message.whiteboard_actions?.length ?? 0) > 0 && (
-          <p className="mt-1.5 text-[11px] text-muted">
-            Includes {message.whiteboard_actions!.length} board step(s) — shown on the board in P04.
-          </p>
+        {!mine && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+            {canSpeak && (
+              <button
+                type="button"
+                onClick={onSpeak}
+                aria-label={speaking ? "Stop reading this reply" : "Read this reply aloud"}
+                className={`inline-flex items-center gap-1 font-medium hover:text-violet-700 dark:hover:text-violet-300 ${
+                  speaking ? "text-violet-700 dark:text-violet-300" : ""
+                }`}
+              >
+                <SpeakerIcon off={speaking} />
+                {speaking ? "Stop" : "Listen"}
+              </button>
+            )}
+            {(message.whiteboard_actions?.length ?? 0) > 0 && (
+              <span>
+                Includes {message.whiteboard_actions!.length} board step(s) — shown on the board in
+                P04.
+              </span>
+            )}
+          </div>
         )}
       </div>
     </li>
