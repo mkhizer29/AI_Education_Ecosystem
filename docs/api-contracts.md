@@ -123,7 +123,8 @@ Those live in `QuestionReference` (server-side only), available to backend code 
   A student posting to another student's session gets `404`. The student message and the reply
   are stored together, in order; `GET` returns the full history.
 - `StudentMessageRequest.input_mode` is `"text"` or `"voice"`. Voice is transcribed **before**
-  sending (in the browser, or by a future speech endpoint).
+  sending: P03 uses the browser's Web Speech API, so there is no server speech endpoint and no
+  STT/TTS key. Spoken replies are read from `speech_text` with the browser's `speechSynthesis`.
 - Instructor `ChatMessage` carries `text` (may contain inline LaTeX `$...$`), `speech_text`
   (plain wording for TTS) and `whiteboard_actions[]`.
 - **Whiteboard actions** (discriminated by `type`, rendered in order):

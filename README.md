@@ -80,6 +80,7 @@ cd frontend && npm ci && npm run dev
 | `npm run test:backend` | Backend tests (API, placeholders, contract fixtures, OpenAPI snapshot) |
 | `npm run lint:backend` / `npm run format:backend` | Ruff lint/format check / auto-fix |
 | `npm run contracts:sync` | After changing a Pydantic contract: regenerate OpenAPI + TS types |
+| `npm --prefix frontend test` | Frontend unit tests (Vitest) |
 | `npm run check` | Everything CI runs (`-- --quick` skips the production build) |
 
 ## Repository layout
@@ -92,7 +93,7 @@ backend/
     core/           settings, error envelope, logging, AI-config checks
     db/             SQLAlchemy models (per domain), session, seed loader
     domains/
-      instructor/   Aiman   (P02)       — 501 placeholders
+      instructor/   Aiman   (P02)       — lesson sessions + AI conversation ✅
       teacher/      Khizer  (P07–P10)   — 501 placeholders
       learning/     Kabeer  (P12–P15)   — curriculum ✅, practice/progress 501
       dev/          seeded identities (development only)
@@ -124,5 +125,5 @@ keys — those come from the provider's developer console.
 | Health, curriculum read API, dev identities | ✅ implemented |
 | Instructor endpoints (P02) | ✅ implemented — Claude via `LLM_PROVIDER=anthropic` (see `.env.example`) |
 | Practice, learning progress, teacher endpoints | 🚧 contract fixed, returns `501` with the owning Linear issue |
-| Student classroom UI (P01) + AI conversation (P02) | ✅ implemented — voice, whiteboard and practice still 🚧 (P03–P05) |
+| Student classroom (P01), AI conversation (P02), voice (P03) | ✅ implemented — whiteboard and practice still 🚧 (P04–P05) |
 | Teacher page | 🚧 placeholder showing live backend connectivity |
