@@ -69,8 +69,10 @@ export function StudentShell({ children }: { children: ReactNode }) {
   const initials = name ? name.replace(/\(.*\)/, "").trim().slice(0, 2).toUpperCase() : "··";
 
   return (
-    <div className="paper flex min-h-[calc(100dvh-9rem)] flex-col overflow-hidden rounded-[28px] border border-border bg-[var(--background)] md:flex-row">
-      <aside className="flex shrink-0 flex-col bg-[#0f3b38] text-teal-50 md:w-60">
+    // Desktop: the window fills the screen and only the page area scrolls, so the sidebar never
+    // moves. Phones: normal page scrolling with the top bar pinned.
+    <div className="paper flex min-h-[calc(100dvh-11rem)] flex-col rounded-[28px] border border-border bg-[var(--background)] md:h-[calc(100dvh-11rem)] md:min-h-[34rem] md:flex-row">
+      <aside className="sticky top-0 z-30 shrink-0 rounded-t-[27px] bg-[#0f3b38] text-teal-50 md:static md:flex md:w-60 md:flex-col md:rounded-l-[27px] md:rounded-tr-none">
         <div className="flex items-center justify-between gap-3 px-4 py-4 md:block md:px-5 md:py-6">
           <Logo />
           <nav aria-label="Student area" className="flex gap-1 md:mt-8 md:flex-col">
@@ -102,7 +104,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
           </span>
         </div>
       </aside>
-      <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</div>
+      <div className="min-w-0 flex-1 p-4 sm:p-6 md:overflow-y-auto md:rounded-r-[27px] lg:p-8">{children}</div>
     </div>
   );
 }
