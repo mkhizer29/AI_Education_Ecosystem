@@ -1,17 +1,18 @@
 "use client";
 
-import { AudioLines, CloudUpload, Search, SearchX } from "lucide-react";
+import { AudioLines, CloudUpload, FileVideo, RefreshCw, Search, SearchX } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import type { Recording, RecordingStatus } from "@/lib/api/types";
-import { RecordingStatusBadge, SampleBadge } from "../components/badge";
+import { RecordingStatusBadge } from "../components/badge";
 import { Button, ButtonLink } from "../components/button";
 import { Card } from "../components/card";
 import { EmptyState } from "../components/empty-state";
 import { inputClass } from "../components/field";
 import { PageHeader } from "../components/page-header";
 import { QueryView } from "../components/query-view";
-import { formatDate, RECORDING_STATUS_LABEL, RECORDING_STATUSES } from "../lib/format";
+import { formatBytes, formatDate, RECORDING_STATUS_LABEL, RECORDING_STATUSES } from "../lib/format";
 import { useTeacherWorkspace } from "../lib/teacher-context";
 import { RecordingDetail } from "./recording-detail";
 import { useRecordings } from "./use-recordings";
@@ -19,10 +20,22 @@ import { useRecordings } from "./use-recordings";
 type StatusFilter = RecordingStatus | "all";
 
 function RecordingsBrowser({ recordings, isSample }: { recordings: Recording[]; isSample: boolean }) {
-  const { topicName } = useTeacherWorkspace();
+  const { topicName, identities } = useTeacherWorkspace();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The URL is the source of truth, so `?recording=<id>` deep-links and survives a refresh.
+  const selectedId = params.get("recording");
+  const selectRecording = (id: string) => {
+    const next = new URLSearchParams(params.toString());
+    next.set("recording", id);
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
+  const classNameOf = (classId: string) =>
+    (identities.status === "success" && identities.data.classes.find((c) => c.class_id === classId)?.name) ||
+    classId;
 
   const term = search.trim().toLowerCase();
   const filtered = recordings.filter(
@@ -107,8 +120,9 @@ function RecordingsBrowser({ recordings, isSample }: { recordings: Recording[]; 
                   <li key={r.recording_id}>
                     <button
                       type="button"
-                      onClick={() => setSelectedId(r.recording_id)}
+                      onClick={() => selectRecording(r.recording_id)}
                       aria-current={active ? "true" : undefined}
+                      data-recording-id={r.recording_id}
                       className={`flex w-full items-center gap-3 rounded-[20px] p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lilac-500 ${
                         active ? "bg-lilac-50 ring-1 ring-lilac-200" : "hover:bg-lilac-50/60"
                       }`}
@@ -118,12 +132,19 @@ function RecordingsBrowser({ recordings, isSample }: { recordings: Recording[]; 
                           active ? "bg-white text-lilac-600 shadow-soft" : "bg-lilac-50 text-lilac-500"
                         }`}
                       >
-                        <AudioLines className="size-5" aria-hidden />
+                        {r.content_type.startsWith("video/") ? (
+                          <FileVideo className="size-5" aria-hidden />
+                        ) : (
+                          <AudioLines className="size-5" aria-hidden />
+                        )}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-medium text-ink">{r.title}</span>
                         <span className="block truncate text-[13px] text-ink-muted">
-                          {topicName(r.topic_id)} · {formatDate(r.created_at)}
+                          {r.original_filename} · {formatBytes(r.size_bytes)}
+                        </span>
+                        <span className="block truncate text-xs text-ink-soft">
+                          {classNameOf(r.class_id)} · {topicName(r.topic_id)} · {formatDate(r.created_at)}
                         </span>
                       </span>
                       <RecordingStatusBadge status={r.status} />
@@ -157,7 +178,14 @@ export function RecordingsView() {
         description="Upload lessons, follow their processing, and open the analysis when they are ready."
         actions={
           <>
-            {recordings.status === "success" && recordings.isSample && <SampleBadge className="self-center" />}
+            <Button
+              variant="ghost"
+              icon={<RefreshCw className="size-4" aria-hidden />}
+              onClick={recordings.reload}
+              disabled={recordings.status === "loading"}
+            >
+              Refresh
+            </Button>
             <ButtonLink href="/teacher/recordings/new" icon={<CloudUpload className="size-4" aria-hidden />}>
               Upload lesson
             </ButtonLink>
@@ -167,7 +195,6 @@ export function RecordingsView() {
       <QueryView
         query={recordings}
         subject="Lesson recordings"
-        allowPreview
         loading={
           <Card className="p-6">
             <div className="space-y-3">

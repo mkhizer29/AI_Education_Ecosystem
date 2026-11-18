@@ -1,24 +1,14 @@
 "use client";
 
-import type { Recording } from "@/lib/api/types";
-import { SAMPLE_RECORDINGS } from "../demo/sample-data";
 import { listRecordings } from "../lib/teacher-api";
 import { useTeacherWorkspace } from "../lib/teacher-context";
 import { useApiQuery } from "../lib/use-api-query";
 
-/** The acting teacher's recordings (P07). Sample data only with preview on and a 501 response. */
+/**
+ * The acting teacher's recordings across all their classes (P07, real backend data).
+ * The API already returns them newest first. No sample fallback: this endpoint is implemented.
+ */
 export function useRecordings() {
-  const { teacherId, classId } = useTeacherWorkspace();
-  return useApiQuery(
-    `recordings:${teacherId}:${classId}`,
-    async () => {
-      const list = await listRecordings(teacherId, classId);
-      return { recordings: sortByNewest(list.recordings) };
-    },
-    { sample: SAMPLE_RECORDINGS },
-  );
-}
-
-export function sortByNewest(recordings: Recording[]): Recording[] {
-  return [...recordings].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const { teacherId } = useTeacherWorkspace();
+  return useApiQuery(`recordings:${teacherId}`, () => listRecordings(teacherId));
 }

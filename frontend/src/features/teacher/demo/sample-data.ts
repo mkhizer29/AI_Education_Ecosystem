@@ -4,14 +4,13 @@
  * Used exclusively when (a) the endpoint answers 501 because its Linear issue is not built yet AND
  * (b) the teacher has switched on "Preview with sample data". Every screen that renders these
  * values shows a "Sample data" label. Typed against the generated contracts, so the shapes are
- * exactly what P07–P10 / P15 will return; IDs reuse the seeded teacher/class/students/topic.
+ * exactly what P08–P10 / P15 will return; IDs reuse the seeded teacher/class/students/topic.
+ * P07 recordings are real (upload/list/get), so they have no sample entry.
  * Delete an entry once its endpoint is implemented.
  */
 import type {
   ClassTopicInsights,
   LessonSummary,
-  Recording,
-  RecordingList,
   RevisionAssignmentList,
   StudentAttemptHistory,
   StudentTopicEvidence,
@@ -23,55 +22,6 @@ import type {
 const TEACHER = "tch_demo_khan";
 const CLASS = "cls_demo_grade10";
 const TOPIC = "topic_simultaneous_linear_equations";
-
-const recording = (r: Partial<Recording> & Pick<Recording, "recording_id" | "title" | "status">) =>
-  ({
-    teacher_id: TEACHER,
-    class_id: CLASS,
-    topic_id: TOPIC,
-    original_filename: `${r.recording_id.replace("rec_sample_", "")}.mp3`,
-    content_type: "audio/mpeg",
-    size_bytes: 18_400_000,
-    duration_ms: 1_512_000,
-    error: null,
-    created_at: "2026-11-14T09:10:00Z",
-    updated_at: "2026-11-14T09:40:00Z",
-    ...r,
-  }) satisfies Recording;
-
-export const SAMPLE_RECORDINGS: RecordingList = {
-  recordings: [
-    recording({
-      recording_id: "rec_sample_week7",
-      title: "Week 7 · Scaling equations before eliminating",
-      status: "summarizing",
-      original_filename: "week7-scaling.mp4",
-      content_type: "video/mp4",
-      size_bytes: 96_200_000,
-      duration_ms: 1_745_000,
-      created_at: "2026-11-16T10:05:00Z",
-      updated_at: "2026-11-16T10:21:00Z",
-    }),
-    recording({
-      recording_id: "rec_sample_week6",
-      title: "Week 6 · Solving simultaneous equations by elimination",
-      status: "ready",
-      created_at: "2026-11-14T09:10:00Z",
-    }),
-    recording({
-      recording_id: "rec_sample_week5",
-      title: "Week 5 · Forming equations from word problems",
-      status: "failed",
-      duration_ms: null,
-      error: {
-        code: "transcription_failed",
-        message: "Speech-to-text provider timed out. You can retry processing.",
-      },
-      created_at: "2026-11-10T08:30:00Z",
-      updated_at: "2026-11-10T08:36:00Z",
-    }),
-  ],
-};
 
 const LINES: Array<[number, number, string]> = [
   [0, 18_000, "Good morning, everyone. Today we're solving two equations at the same time using elimination."],

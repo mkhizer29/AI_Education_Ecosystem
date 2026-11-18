@@ -1,6 +1,7 @@
 """Every not-yet-built endpoint must answer 501 with the owning Linear issue.
 
 When you implement an endpoint, delete its row here and add real tests in your domain.
+P07 (recording upload/list/get) is implemented: see test_recordings.py.
 """
 
 import pytest
@@ -48,8 +49,6 @@ PLACEHOLDERS = [
     ("get", f"/api/v1/classes/cls_demo_grade10/topics/{TOPIC}/insights", None, "P15"),
     ("get", "/api/v1/assignments?student_id=stu_demo_ali", None, "P15"),
     ("patch", "/api/v1/assignments/asg_4a5b6c7d8e9f0a1b", {"status": "completed"}, "P15"),
-    ("get", "/api/v1/teacher/recordings", None, "P07"),
-    ("get", f"/api/v1/teacher/recordings/{REC}", None, "P07"),
     ("post", f"/api/v1/teacher/recordings/{REC}/process", None, "P08"),
     ("get", f"/api/v1/teacher/recordings/{REC}/transcript", None, "P08"),
     ("get", f"/api/v1/teacher/recordings/{REC}/summary", None, "P08"),
@@ -70,16 +69,6 @@ def test_placeholder_returns_501(client: TestClient, method, path, body, issue) 
     error = response.json()["error"]
     assert error["code"] == "not_implemented"
     assert error["details"]["issue"] == issue
-
-
-def test_upload_placeholder_accepts_multipart(client: TestClient) -> None:
-    response = client.post(
-        "/api/v1/teacher/recordings",
-        data={"teacher_id": "tch_demo_khan", "class_id": "cls_demo_grade10", "title": "Demo"},
-        files={"file": ("lesson.mp3", b"fake-bytes", "audio/mpeg")},
-    )
-    assert response.status_code == 501
-    assert response.json()["error"]["details"]["issue"] == "P07"
 
 
 def test_placeholder_still_validates_request_body(client: TestClient) -> None:
