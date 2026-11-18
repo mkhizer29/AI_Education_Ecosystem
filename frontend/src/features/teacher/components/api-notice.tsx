@@ -1,6 +1,6 @@
 "use client";
 
-import { Construction, FlaskConical, KeyRound, RefreshCw, TriangleAlert, WifiOff } from "lucide-react";
+import { Clock, Construction, FlaskConical, KeyRound, RefreshCw, TriangleAlert, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { type ApiProblem, pendingLabel } from "../lib/api-problem";
@@ -28,6 +28,8 @@ export function ApiNotice({
 }) {
   const [preview, setPreview] = useSamplePreview();
   const isPending = problem.kind === "not_implemented";
+  // Informational (not an error): "coming soon" and "not ready yet".
+  const isCalm = isPending || problem.kind === "conflict";
 
   let icon: ReactNode;
   let title: string;
@@ -77,18 +79,23 @@ export function ApiNotice({
         </ul>
       );
       break;
+    case "conflict":
+      icon = <Clock className="size-5" aria-hidden />;
+      title = problem.title;
+      body = problem.message;
+      break;
     default:
       icon = <TriangleAlert className="size-5" aria-hidden />;
       title = problem.title;
       body = problem.message;
   }
 
-  const palette = isPending
+  const palette = isCalm
     ? "border-lilac-200 bg-gradient-to-br from-lilac-50 to-white text-ink"
     : problem.kind === "ai_not_configured"
       ? "border-amber-200 bg-amber-50/70 text-ink"
       : "border-rose-200 bg-rose-50/70 text-ink";
-  const iconPalette = isPending
+  const iconPalette = isCalm
     ? "bg-lilac-100 text-lilac-600"
     : problem.kind === "ai_not_configured"
       ? "bg-amber-100 text-amber-700"
@@ -96,7 +103,7 @@ export function ApiNotice({
 
   return (
     <div
-      role={isPending ? "status" : "alert"}
+      role={isCalm ? "status" : "alert"}
       className={`flex gap-3 rounded-2xl border ${palette} ${compact ? "p-3" : "p-4 sm:p-5"}`}
     >
       <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${iconPalette}`}>

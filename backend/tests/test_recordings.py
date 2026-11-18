@@ -492,16 +492,15 @@ def test_recording_survives_app_restart(tmp_path: Path) -> None:
     ).is_file()
 
 
-def test_processing_endpoints_remain_placeholders(client: TestClient) -> None:
+def test_upload_never_starts_processing(client: TestClient) -> None:
     rec = upload(client).json()
-    for method, suffix, issue in [
-        ("post", "process", "P08"),
-        ("get", "transcript", "P08"),
-        ("get", "summary", "P08"),
-        ("get", "feedback", "P10"),
-    ]:
-        response = client.request(method.upper(), f"{URL}/{rec['recording_id']}/{suffix}")
-        assert response.status_code == 501
-        assert response.json()["error"]["details"]["issue"] == issue
-    # Uploading never starts processing.
-    assert client.get(f"{URL}/{rec['recording_id']}").json()["status"] == "uploaded"
+    url = f"{URL}/{rec['recording_id']}"
+    # P10 is still a placeholder.
+    feedback = client.get(f"{url}/feedback")
+    assert feedback.status_code == 501
+    assert feedback.json()["error"]["details"]["issue"] == "P10"
+    # P08 needs AI keys; without them nothing starts and the status is untouched.
+    process = client.post(f"{url}/process")
+    assert process.status_code == 503
+    assert process.json()["error"]["code"] == "ai_not_configured"
+    assert client.get(url).json()["status"] == "uploaded"

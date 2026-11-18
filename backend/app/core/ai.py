@@ -1,8 +1,9 @@
 """AI provider configuration checks.
 
-No provider SDK is installed yet: the team has not chosen LLM / speech providers.
-Feature owners call the `require_*` helpers at the top of AI-dependent endpoints so a
-missing key produces a clear 503 `ai_not_configured` error instead of a crash.
+Provider SDKs live with the features that use them (e.g. the Groq adapters for P08 in
+`app/domains/teacher/providers.py`). Feature owners call the `require_*` helpers at the top of
+AI-dependent endpoints so a missing key produces a clear 503 `ai_not_configured` error
+instead of a crash.
 """
 
 from app.contracts.common import AIConfigurationStatus, ProviderStatus

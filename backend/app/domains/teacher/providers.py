@@ -1,0 +1,290 @@
+"""AI provider adapters for recording processing (P08). Owner: Khizer.
+
+The rest of P08 depends only on two small interfaces:
+
+- `SpeechToText.transcribe(path, ...)` -> `TranscriptionResult` with real, chunk-relative segment
+  timestamps (seconds), as returned by the provider.
+- `JsonLLM.complete_json(...)` -> a dict that matches the given JSON Schema.
+
+`ProcessingProviders` builds them from settings. Only `groq` is implemented today
+(speech: `whisper-large-v3-turbo`, summaries: `openai/gpt-oss-20b`, both on the free tier). Adding
+another provider means adding one adapter class and one branch in `ProcessingProviders`.
+
+Provider failures are converted to `ProviderError(kind=...)` so callers never see SDK types,
+API keys or raw provider responses. There is deliberately no automatic fallback to a paid provider.
+"""
+
+import json
+import logging
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal, Protocol
+
+from app.core.ai import require_llm, require_speech_to_text
+from app.core.config import Settings
+from app.core.errors import AppError
+
+logger = logging.getLogger("app.teacher.providers")
+
+SUPPORTED_PROVIDERS = ("groq",)
+DEFAULT_MODELS = {
+    "groq": {"stt": "whisper-large-v3-turbo", "llm": "openai/gpt-oss-20b"},
+}
+# Bounded provider calls: the SDK retries connection errors, 408/409/429 and 5xx with backoff,
+# honouring `retry-after` on 429 (free-tier per-minute limits).
+REQUEST_TIMEOUT_SECONDS = 120.0
+MAX_RETRIES = 3
+
+ProviderErrorKind = Literal["rate_limited", "unavailable", "auth", "bad_request", "bad_response"]
+
+
+class ProviderError(Exception):
+    def __init__(self, kind: ProviderErrorKind, message: str) -> None:
+        super().__init__(message)
+        self.kind = kind
+        self.message = message
+
+
+@dataclass(frozen=True)
+class RawSegment:
+    """One provider segment; times are seconds relative to the submitted audio chunk."""
+
+    start: float
+    end: float
+    text: str
+    no_speech_prob: float | None = None
+    avg_logprob: float | None = None
+
+
+@dataclass(frozen=True)
+class TranscriptionResult:
+    segments: list[RawSegment]
+    language: str | None = None
+
+
+class SpeechToText(Protocol):
+    name: str
+
+    def transcribe(
+        self, path: Path, *, duration_seconds: float, language: str | None
+    ) -> TranscriptionResult: ...
+
+
+class JsonLLM(Protocol):
+    name: str
+
+    def complete_json(
+        self,
+        *,
+        system: str,
+        user: str,
+        schema_name: str,
+        schema: dict[str, Any],
+        max_output_tokens: int,
+    ) -> dict[str, Any]: ...
+
+
+# --- Groq ------------------------------------------------------------------------------------
+
+
+def _to_dict(obj: Any) -> dict[str, Any]:
+    if isinstance(obj, dict):
+        return obj
+    for method in ("to_dict", "model_dump"):
+        if hasattr(obj, method):
+            return getattr(obj, method)()
+    return dict(obj)
+
+
+def _float_or_none(value: Any) -> float | None:
+    try:
+        return None if value is None else float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _translate_groq_error(exc: Exception, what: str) -> ProviderError:
+    import groq
+
+    if isinstance(exc, groq.RateLimitError):
+        return ProviderError(
+            "rate_limited",
+            f"The {what} provider's rate limit was reached (Groq free tier). "
+            "Wait a minute, then retry processing.",
+        )
+    if isinstance(exc, groq.AuthenticationError | groq.PermissionDeniedError):
+        return ProviderError(
+            "auth", f"The {what} provider rejected the configured API key. Check it in .env."
+        )
+    if isinstance(exc, groq.APIConnectionError):  # includes APITimeoutError
+        return ProviderError(
+            "unavailable", f"Could not reach the {what} provider (network error or timeout)."
+        )
+    if isinstance(exc, groq.APIStatusError):
+        if exc.status_code >= 500 or exc.status_code == 498:
+            return ProviderError(
+                "unavailable", f"The {what} provider is temporarily unavailable. Try again later."
+            )
+        return ProviderError(
+            "bad_request", f"The {what} provider rejected the request (HTTP {exc.status_code})."
+        )
+    return ProviderError("unavailable", f"The {what} provider call failed.")
+
+
+def _groq_client(api_key: str):
+    import groq
+
+    return groq.Groq(api_key=api_key, timeout=REQUEST_TIMEOUT_SECONDS, max_retries=MAX_RETRIES)
+
+
+@dataclass
+class GroqSpeechToText:
+    api_key: str
+    model: str
+    name: str = "groq"
+    client: Any = field(default=None, repr=False)
+
+    def __post_init__(self) -> None:
+        if self.client is None:
+            self.client = _groq_client(self.api_key)
+
+    def transcribe(
+        self, path: Path, *, duration_seconds: float, language: str | None
+    ) -> TranscriptionResult:
+        import groq
+
+        params: dict[str, Any] = {
+            "model": self.model,
+            "response_format": "verbose_json",
+            "timestamp_granularities": ["segment"],
+            "temperature": 0.0,
+        }
+        if language:
+            params["language"] = language
+        try:
+            with path.open("rb") as audio:
+                response = self.client.audio.transcriptions.create(
+                    file=(path.name, audio, "audio/flac"), **params
+                )
+        except groq.APIError as exc:
+            raise _translate_groq_error(exc, "speech-to-text") from exc
+        return parse_verbose_transcription(_to_dict(response), language)
+
+
+def parse_verbose_transcription(data: dict[str, Any], language: str | None) -> TranscriptionResult:
+    """Map a `verbose_json` transcription to provider-neutral segments (times unchanged)."""
+    raw_segments = data.get("segments")
+    if raw_segments is None:
+        if (data.get("text") or "").strip():
+            raise ProviderError(
+                "bad_response", "The speech-to-text response did not include segment timestamps."
+            )
+        raw_segments = []
+    segments = []
+    for item in raw_segments:
+        item = _to_dict(item)
+        start, end = _float_or_none(item.get("start")), _float_or_none(item.get("end"))
+        if start is None or end is None:
+            continue
+        segments.append(
+            RawSegment(
+                start=start,
+                end=end,
+                text=str(item.get("text") or ""),
+                no_speech_prob=_float_or_none(item.get("no_speech_prob")),
+                avg_logprob=_float_or_none(item.get("avg_logprob")),
+            )
+        )
+    detected = data.get("language")
+    return TranscriptionResult(
+        segments=segments,
+        language=(language or (str(detected).strip().lower() if detected else None)) or None,
+    )
+
+
+@dataclass
+class GroqJsonLLM:
+    api_key: str
+    model: str
+    name: str = "groq"
+    client: Any = field(default=None, repr=False)
+
+    def __post_init__(self) -> None:
+        if self.client is None:
+            self.client = _groq_client(self.api_key)
+
+    def complete_json(
+        self,
+        *,
+        system: str,
+        user: str,
+        schema_name: str,
+        schema: dict[str, Any],
+        max_output_tokens: int,
+    ) -> dict[str, Any]:
+        import groq
+
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {"name": schema_name, "strict": True, "schema": schema},
+                },
+                # GPT-OSS reasoning: keep it short and out of the response to save tokens/TPM.
+                reasoning_effort="low",
+                include_reasoning=False,
+                max_completion_tokens=max_output_tokens,
+            )
+        except groq.APIError as exc:
+            raise _translate_groq_error(exc, "summarisation") from exc
+        choice = response.choices[0]
+        if choice.finish_reason == "length":
+            raise ProviderError("bad_response", "The summary was cut off by the output limit.")
+        try:
+            return json.loads(choice.message.content or "")
+        except json.JSONDecodeError as exc:
+            raise ProviderError("bad_response", "The summary response was not valid JSON.") from exc
+
+
+# --- Factory ---------------------------------------------------------------------------------
+
+
+def _unsupported(capability: str, provider: str, variable: str) -> AppError:
+    return AppError(
+        503,
+        "ai_not_configured",
+        f"{capability} provider '{provider}' is not supported yet. "
+        f"Set {variable} to one of: {', '.join(SUPPORTED_PROVIDERS)}.",
+        {"capability": capability, "variables": [variable]},
+    )
+
+
+class ProcessingProviders:
+    """Builds the configured adapters on demand; raises 503 `ai_not_configured` when unusable."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+
+    def check_speech_to_text(self) -> None:
+        require_speech_to_text(self.settings)
+        provider = self.settings.stt_provider.strip().lower()
+        if provider not in SUPPORTED_PROVIDERS:
+            raise _unsupported("Speech-to-text", provider, "STT_PROVIDER")
+
+    def check_llm(self) -> None:
+        require_llm(self.settings)
+        provider = self.settings.llm_provider.strip().lower()
+        if provider not in SUPPORTED_PROVIDERS:
+            raise _unsupported("LLM", provider, "LLM_PROVIDER")
+
+    def speech_to_text(self) -> SpeechToText:
+        self.check_speech_to_text()
+        model = self.settings.stt_model or DEFAULT_MODELS["groq"]["stt"]
+        return GroqSpeechToText(api_key=self.settings.stt_api_key, model=model)
+
+    def llm(self) -> JsonLLM:
+        self.check_llm()
+        model = self.settings.llm_model or DEFAULT_MODELS["groq"]["llm"]
+        return GroqJsonLLM(api_key=self.settings.llm_api_key, model=model)

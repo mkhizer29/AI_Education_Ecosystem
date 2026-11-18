@@ -200,9 +200,9 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
 | POST | `/teacher/recordings` | multipart: `file`, `teacher_id`, `class_id`, `title`, `topic_id?` | `Recording` (201) | ✅ P07 |
 | GET | `/teacher/recordings?teacher_id=&class_id=` | – | `RecordingList` (newest first) | ✅ P07 |
 | GET | `/teacher/recordings/{recording_id}` | – | `Recording` | ✅ P07 |
-| POST | `/teacher/recordings/{recording_id}/process` | – | `Recording` (202) | 🚧 P08 |
-| GET | `/teacher/recordings/{recording_id}/transcript` | – | `Transcript` | 🚧 P08 |
-| GET | `/teacher/recordings/{recording_id}/summary` | – | `LessonSummary` | 🚧 P08 |
+| POST | `/teacher/recordings/{recording_id}/process` | – | `Recording` (202) | ✅ P08 |
+| GET | `/teacher/recordings/{recording_id}/transcript` | – | `Transcript` | ✅ P08 |
+| GET | `/teacher/recordings/{recording_id}/summary` | – | `LessonSummary` | ✅ P08 |
 | POST | `/teacher/recordings/{recording_id}/questions` | `TeacherQuestionRequest` | `TeacherAnswer` | 🚧 P09 |
 | GET | `/teacher/recordings/{recording_id}/feedback` | – | `TeachingFeedback` | 🚧 P10 |
 
@@ -220,6 +220,13 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
   leaves no file and no row behind.
 - **No auth yet:** `teacher_id` is a demo identifier, not a credential. The ownership check
   prevents mistakes, not deliberate misuse.
+- **Processing (P08):** `POST .../process` returns 202 with `transcribing` (or `summarizing` when
+  retrying a summary failure, which reuses the stored transcript). It returns 409 `conflict`
+  (`details.reason`: `already_processing` / `already_ready` / `file_missing`), 503
+  `ai_not_configured`, or 503 `service_unavailable` (FFmpeg missing). Transcript and summary reads
+  return stored results only, or 409 `conflict` with `details.status` until they exist.
+  Timestamps are segment-level from the speech model; `speaker` is null. Details:
+  [teacher-processing.md](teacher-processing.md).
 - **Status flow:** `uploaded` → `transcribing` → `summarizing` → `ready`; any stage may become
   `failed` with `error: {code, message}`. The file is kept; `POST .../process` retries. The UI
   polls `GET /teacher/recordings/{id}` while processing.

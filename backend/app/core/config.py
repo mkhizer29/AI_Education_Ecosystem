@@ -44,8 +44,18 @@ class Settings(BaseSettings):
     llm_model: str = ""
     stt_provider: str = ""
     stt_api_key: str = ""
+    # Speech-to-text model; blank = the provider's default (groq: whisper-large-v3-turbo).
+    stt_model: str = ""
+    # Optional ISO-639-1 hint for transcription (e.g. "en"); blank = auto-detect.
+    stt_language: str = ""
     tts_provider: str = ""
     tts_api_key: str = ""
+
+    # --- Media processing (P08) ---
+    # Path to an ffmpeg executable; blank = `ffmpeg` on PATH, then the bundled imageio-ffmpeg.
+    ffmpeg_binary: str = ""
+    # Longest audio chunk sent in one transcription request (also capped by the 25 MB limit).
+    stt_chunk_seconds: int = Field(default=600, ge=30, le=1200)
 
     @property
     def cors_origin_list(self) -> list[str]:

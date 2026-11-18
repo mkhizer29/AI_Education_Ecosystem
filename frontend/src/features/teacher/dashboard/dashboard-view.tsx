@@ -22,7 +22,7 @@ import { EmptyState } from "../components/empty-state";
 import { HeroScene } from "../components/illustrations";
 import { QueryView } from "../components/query-view";
 import { StatCard } from "../components/stat-card";
-import { SAMPLE_ASSIGNMENTS, SAMPLE_CLASS_INSIGHTS, sampleSummary } from "../demo/sample-data";
+import { SAMPLE_ASSIGNMENTS, SAMPLE_CLASS_INSIGHTS } from "../demo/sample-data";
 import { pendingLabel } from "../lib/api-problem";
 import { formatDate, shortName } from "../lib/format";
 import {
@@ -69,10 +69,8 @@ export function DashboardView() {
 
   const recordingList = recordings.status === "success" ? recordings.data.recordings : null;
   const latestReady = recordingList?.find((r) => r.status === "ready") ?? null;
-  const summary = useApiQuery(
-    latestReady ? `summary:${latestReady.recording_id}` : null,
-    () => getSummary(latestReady!.recording_id),
-    { sample: latestReady ? sampleSummary(latestReady.recording_id) : undefined },
+  const summary = useApiQuery(latestReady ? `summary:${latestReady.recording_id}` : null, () =>
+    getSummary(latestReady!.recording_id),
   );
 
   const processed = recordingList?.filter((r) => r.status === "ready").length ?? null;

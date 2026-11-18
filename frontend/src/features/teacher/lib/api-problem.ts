@@ -7,6 +7,7 @@ export type ApiProblemKind =
   | "network" // backend unreachable
   | "validation" // 422: invalid input
   | "not_found" // 404
+  | "conflict" // 409: e.g. results not ready yet, or already processing
   | "unavailable" // 503 service_unavailable / other temporary failures
   | "server"; // anything else
 
@@ -85,6 +86,8 @@ export function toProblem(error: unknown): ApiProblem {
       };
     case "not_found":
       return { kind: "not_found", status: error.status, title: "Not found", message: error.message };
+    case "conflict":
+      return { kind: "conflict", status: error.status, title: "Not available yet", message: error.message };
     case "service_unavailable":
       return {
         kind: "unavailable",

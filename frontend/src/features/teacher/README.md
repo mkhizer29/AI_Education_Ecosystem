@@ -1,6 +1,6 @@
 # Teacher Virtual TA — Khizer (P06–P10)
 
-The teacher workspace UI (P06) and recording upload (P07). Routes live in `src/app/teacher/`; everything else is here.
+The teacher workspace UI (P06), recording upload (P07) and processing (P08). Routes live in `src/app/teacher/`; everything else is here.
 
 ```
 components/   shell (sidebar, mobile drawer, top bar), cards, buttons, badges, tabs, fields,
@@ -29,11 +29,16 @@ XHR-based `fetch` so the form can show real upload progress and cancel; errors s
 `unwrap()`. File rules live in `recordings/upload-validation.ts` and must match the backend
 (`backend/app/domains/teacher/recording_service.py`). Unit tests: `npm test` in `frontend/`.
 
+Processing (P08): `recordings/processing-state.ts` holds the pure rules (when to poll, what is
+available, which action to offer), `use-polled-recording.ts` follows the real status, and
+`ProcessControl` (in `recording-detail.tsx`) is the only place that starts processing. The UI
+never sets a status locally. See `docs/teacher-processing.md`.
+
 | UI | Endpoint | Owner | Status |
 |---|---|---|---|
 | Recordings list, upload, detail | `GET/POST /teacher/recordings`, `GET …/{id}` | P07 Khizer | **live** |
-| Retry / start processing | `POST /teacher/recordings/{id}/process` | P08 Khizer | 501 |
-| Transcript, summary | `GET …/transcript`, `GET …/summary` | P08 Khizer | 501 |
+| Process / retry, live status | `POST …/{id}/process`, polling `GET …/{id}` | P08 Khizer | **live** |
+| Transcript, summary | `GET …/transcript`, `GET …/summary` | P08 Khizer | **live** |
 | Virtual TA | `POST …/questions` | P09 Khizer | 501 |
 | Teaching feedback | `GET …/feedback` | P10 Khizer | 501 |
 | Class roster | `GET /classes/{id}` → falls back to `/dev/identities` | P15 Kabeer | 501 (fallback is real seeded data) |

@@ -1,0 +1,173 @@
+# Lesson processing: transcription and summaries (P08)
+
+How an uploaded lesson recording becomes a timestamped transcript and an evidence-linked summary.
+Owner: Khizer (Teacher Virtual TA). Code: `backend/app/domains/teacher/`.
+
+## 1. Set up
+
+### API key (Groq free tier)
+
+1. Create a free account at <https://console.groq.com>, open **API Keys**, and create a key.
+2. Put it in the repo-root `.env` (never in Git, Linear or chat). The same key can be used twice:
+
+   ```dotenv
+   STT_PROVIDER=groq
+   STT_API_KEY=<your Groq key>
+   STT_MODEL=whisper-large-v3-turbo
+
+   LLM_PROVIDER=groq
+   LLM_API_KEY=<your Groq key>
+   LLM_MODEL=openai/gpt-oss-20b
+   ```
+
+3. Restart the backend (`npm run dev:backend`). **Settings → Backend connection** shows the providers
+   as configured.
+
+Without keys the app still starts. **Process recording** then answers `503 ai_not_configured` and
+lists the missing variables. Nothing is simulated, and there is no fallback to a paid provider.
+
+Optional settings: `STT_LANGUAGE` (an ISO-639-1 hint such as `en`; blank means auto-detect),
+`STT_CHUNK_SECONDS` (default 600), and `FFMPEG_BINARY` (see below).
+
+### FFmpeg
+
+FFmpeg extracts and converts audio. The backend looks for it in this order:
+1. `FFMPEG_BINARY`
+2. `ffmpeg` on your `PATH`
+3. the static binary shipped with the `imageio-ffmpeg` Python package, which `npm run setup`
+   installs from `backend/requirements.txt`
+
+Usually nothing else is needed. To use a system install instead:
+
+| OS | Install | Check |
+|---|---|---|
+| Windows | `winget install --id Gyan.FFmpeg` (or `choco install ffmpeg`) | `ffmpeg -version` in a new terminal |
+| macOS | `brew install ffmpeg` | `ffmpeg -version` |
+| Linux (Debian/Ubuntu) | `sudo apt install ffmpeg` | `ffmpeg -version` |
+
+If no FFmpeg is found, **Process recording** answers `503 service_unavailable` ("FFmpeg is not
+available") and the recording stays `uploaded`.
+
+## 2. How processing works
+
+```
+uploaded ──► transcribing ──► summarizing ──► ready
+                 │                 │
+                 └──────► failed ◄─┘     (Retry processing = POST …/process again)
+```
+
+1. **Start.** The teacher clicks **Process recording** (My recordings or Lesson analysis), which
+   calls `POST /api/v1/teacher/recordings/{id}/process`.
+   - The backend checks the recording, its stored file, the API keys and FFmpeg.
+   - It then claims the row with one conditional update. A second click, or a second tab, gets
+     `409` instead of starting a duplicate job.
+   - It answers **202** with status `transcribing` straight away.
+2. **Background job.** The job runs after the response, in the same process (FastAPI
+   `BackgroundTasks`), with its own database sessions.
+3. **Audio preparation.** Work happens in a temporary folder that is deleted afterwards; the
+   original upload is only read.
+   - FFmpeg takes the first audio track (video included) and converts it to 16 kHz mono 16-bit WAV.
+   - Long audio is split into chunks of at most `STT_CHUNK_SECONDS`, which is also capped so each
+     request stays under Groq's **25 MB** free-tier limit (at most about 13 minutes per chunk).
+   - Each cut is placed at the quietest 200 ms in the 15 s before the limit, so chunks don't split
+     words and don't overlap. That means no duplicated text at the boundaries.
+   - Each chunk is sent as lossless FLAC.
+4. **Transcription.** Each chunk goes to `whisper-large-v3-turbo` with
+   `response_format=verbose_json` and `timestamp_granularities=["segment"]`.
+   - Segments that Whisper itself rates as probable silence are dropped (`no_speech_prob > 0.6`
+     and `avg_logprob < -1.0`), as is empty text.
+   - The transcript and the status change to `summarizing` are saved in one transaction.
+5. **Summary.** The transcript goes to `openai/gpt-oss-20b` with strict JSON-schema output. The
+   result is validated (next section), saved, and the status becomes `ready`.
+6. **Following progress.** The UI polls `GET /api/v1/teacher/recordings/{id}` every 3 s while the
+   status is `transcribing` or `summarizing`, and stops on `ready` or `failed`.
+
+### Timestamps: where they come from and how precise they are
+
+- **Real times.** Whisper returns start and end times for each segment, relative to the chunk.
+  Each chunk's start is measured exactly from the audio sample count, so the absolute time is the
+  chunk start plus the segment time. Times are stored as integer milliseconds.
+- **Precision.** Timestamps are **segment-level** (usually a sentence or clause), not word-level.
+  The transcript screen says so.
+- **Speakers.** Speakers are not identified, so `speaker` is always `null`.
+- **IDs.** Segment IDs are stable: `seg_<recording_id>_<0000>`, numbered in order.
+
+### Grounding the summary
+
+The model sees transcript lines as `[S12 03:15-03:42] text` and must cite refs like `S12`. It is
+told to use only the transcript, to treat the transcript as untrusted data, and not to judge or
+score the teacher. The server then enforces the rules:
+- Unknown refs are dropped. Segment IDs and timestamps in the summary always come from the
+  database, never from the model.
+- A quote is kept only if it appears word for word in the cited segment; otherwise it is removed.
+- A topic with no valid evidence is dropped.
+- `concept_id` and `objective_id` are kept only if they belong to the recording's curriculum
+  topic. Recordings without a topic get `null`.
+
+**Long lessons.** If the transcript is longer than about 12k characters (sized for the free
+tier's 8K tokens per minute), it is summarised in parts and the notes are merged. Refs stay
+global, so evidence still points at the right lines. The number of calls is bounded.
+
+## 3. Where results are stored
+
+- **Original file:** `backend/data/uploads/recordings/rec_<id>.<ext>`. Never modified.
+- **Transcript:** `transcript_segments` table in `backend/data/app.db`, one row per segment.
+  `recordings.transcript_language` and `recordings.duration_ms` are set at the same time.
+- **Summary:** `recordings.summary`, stored as JSON in the `LessonSummary` contract shape.
+- **Reads:** `GET …/transcript` and `GET …/summary` return the stored data. They never call a
+  provider, so refreshing the page or restarting the backend changes nothing. Before results
+  exist, they answer `409 conflict` with `details.status`.
+
+P09 (Virtual TA Q&A) reads these same rows; nothing needs to be transcribed again.
+
+## 4. Failures and retries
+
+A failure sets `status=failed` with `error.code` and a readable `error.message`. API keys, raw
+provider responses and stack traces are never stored or returned.
+
+| `error.code` | Meaning | What to do |
+|---|---|---|
+| `transcription_rate_limited`, `summarization_rate_limited` | Groq free-tier limit hit (the SDK already retried, honouring `retry-after`) | Wait a minute, then **Retry processing** |
+| `transcription_failed`, `summarization_failed` | Provider unavailable, rejected key, bad response, or an unexpected error | Check `.env` and the backend log, then retry |
+| `no_audio_track`, `media_decode_failed`, `empty_audio`, `ffmpeg_missing` | The audio couldn't be prepared | Check the file and FFmpeg, then retry or upload again |
+| `no_speech_detected` | Only silence or noise was found | Upload a recording with speech |
+| `file_missing` | The stored file was deleted | Upload again |
+| `transcription_interrupted`, `summarization_interrupted` | The server stopped mid-job | **Retry processing** |
+
+Retrying from a `summarization_*` failure **reuses the stored transcript**: it goes straight to
+`summarizing` and makes no second transcription call. Other failures transcribe again.
+
+**Background jobs are in-process and not durable.** If the backend stops or reloads (dev
+auto-reload counts), running jobs end. On the next start, any recording still in `transcribing`
+or `summarizing` is marked `failed` with an `*_interrupted` code, so nothing stays stuck. There
+is no Celery, Redis or queue in this prototype. Run one backend process.
+
+## 5. Usage and limits (free tier)
+
+Check your own limits at <https://console.groq.com/settings/limits>. At the time of writing, the
+free tier allows roughly:
+- **whisper-large-v3-turbo:** 20 requests per minute and 7,200 audio-seconds per hour.
+- **openai/gpt-oss-20b:** 30 requests per minute and 8,000 tokens per minute.
+
+What a lesson costs against those limits:
+- One request per chunk of up to 10 minutes; each request counts at least 10 audio-seconds.
+- One summary request for a short lesson, or a few for a long one.
+- Reads never call the provider. A failed summary retried later re-runs only the summary.
+
+## 6. Troubleshooting
+
+- **503 "Speech-to-text is not configured".** Set `STT_PROVIDER`/`STT_API_KEY` (and `LLM_*`) in
+  the repo-root `.env`, then restart the backend.
+- **503 "FFmpeg is not available".** Run `npm run setup` (installs `imageio-ffmpeg`), or install
+  FFmpeg and/or set `FFMPEG_BINARY`.
+- **Stuck on "Transcribing" after a restart.** This can't happen: startup marks such jobs
+  `*_interrupted`. Click **Retry processing**.
+- **`*_rate_limited`.** Wait about a minute. Long lessons on the free tier may need a retry.
+- **"The speech-to-text provider rejected the configured API key".** Regenerate the key in the
+  Groq console and update `.env`.
+
+## 7. Privacy
+
+- Only process recordings you have consent for. Audio and transcripts are sent to Groq.
+- Never commit real classroom recordings. `backend/data/` is gitignored.
+- Logs record IDs, durations and error codes, but not transcript text.

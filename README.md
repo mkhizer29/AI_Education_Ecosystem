@@ -11,6 +11,7 @@ features are delivered by the Linear issues P01–P16.
 | [docs/api-contracts.md](docs/api-contracts.md) | Every endpoint, payload, ID and error — the cross-team agreement |
 | [docs/architecture.md](docs/architecture.md) | Structure, technology decisions, integration loop |
 | [docs/team-workflow.md](docs/team-workflow.md) | Who works where, branches, contract changes, PRs |
+| [docs/teacher-processing.md](docs/teacher-processing.md) | Lesson transcription and summaries (P08): Groq keys, FFmpeg, limits, troubleshooting |
 
 ## Requirements
 

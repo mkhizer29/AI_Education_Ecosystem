@@ -64,13 +64,13 @@ student lesson (P01–P04) ─► practice attempt (P05 → P13 check → P14 hi
         │ assignment target: lesson/practice                                       ▼
 revision assignment (P15) ◄── teacher assigns (P10) ◄── class insights by misconception (P15)
                                             ▲
-recording upload (P07) ─► transcript + summary (P08) ─► TA Q&A (P09) / teaching feedback (P10)
+recording upload (P07) ─► transcript + summary (P08, Groq) ─► TA Q&A (P09) / teaching feedback (P10)
               (topic_id links the lesson to the same curriculum IDs as the student evidence)
 ```
 
 ## Deliberately not built yet
 
-LLM conversation, speech, transcription, step checking, hints, attempts/assignment storage,
+LLM conversation, voice I/O, step checking, hints, attempts/assignment storage,
 auth, migrations, background job queue, WebSockets, Docker. Each belongs to a
 Linear issue (see [team-workflow.md](team-workflow.md)).
 

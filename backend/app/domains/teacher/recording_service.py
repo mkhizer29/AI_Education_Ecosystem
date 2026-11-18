@@ -219,7 +219,7 @@ def _stream_to_disk(source: BinaryIO, destination: Path, max_bytes: int, max_mb:
 # --- Queries -------------------------------------------------------------------------------
 
 
-def _as_utc(value: datetime) -> datetime:
+def as_utc(value: datetime) -> datetime:
     """SQLite drops tzinfo; every stored timestamp is UTC (see `utcnow`)."""
     return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
 
@@ -240,8 +240,8 @@ def to_contract(row: RecordingRow) -> Recording:
         duration_ms=row.duration_ms,
         status=row.status,
         error=error,
-        created_at=_as_utc(row.created_at),
-        updated_at=_as_utc(row.updated_at),
+        created_at=as_utc(row.created_at),
+        updated_at=as_utc(row.updated_at),
     )
 
 

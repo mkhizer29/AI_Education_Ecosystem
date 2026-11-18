@@ -3,8 +3,8 @@
  *
  * Status today (see docs/api-contracts.md):
  *   real    — health, dev identities, curriculum (catalog/topic/questions),
- *             recordings upload/list/get (P07)
- *   501     — processing, transcript/summary/feedback/questions (P08–P10),
+ *             recordings upload/list/get (P07), process/transcript/summary (P08)
+ *   501     — Virtual TA questions (P09), teaching feedback (P10),
  *             class roster/insights, student evidence/attempts, assignments (P15)
  * When those issues ship, nothing here needs to change: the contracts are already final.
  */

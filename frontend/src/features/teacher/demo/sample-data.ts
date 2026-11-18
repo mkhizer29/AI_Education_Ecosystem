@@ -4,19 +4,16 @@
  * Used exclusively when (a) the endpoint answers 501 because its Linear issue is not built yet AND
  * (b) the teacher has switched on "Preview with sample data". Every screen that renders these
  * values shows a "Sample data" label. Typed against the generated contracts, so the shapes are
- * exactly what P08–P10 / P15 will return; IDs reuse the seeded teacher/class/students/topic.
- * P07 recordings are real (upload/list/get), so they have no sample entry.
+ * exactly what P09–P10 / P15 will return; IDs reuse the seeded teacher/class/students/topic.
+ * P07 recordings and P08 transcripts/summaries are real, so they have no sample entry.
  * Delete an entry once its endpoint is implemented.
  */
 import type {
   ClassTopicInsights,
-  LessonSummary,
   RevisionAssignmentList,
   StudentAttemptHistory,
   StudentTopicEvidence,
   TeachingFeedback,
-  Transcript,
-  TranscriptSegment,
 } from "@/lib/api/types";
 
 const TEACHER = "tch_demo_khan";
@@ -34,19 +31,6 @@ const LINES: Array<[number, number, string]> = [
   [189_000, 226_000, "For homework, try question three, where neither variable cancels straight away."],
 ];
 
-export function sampleTranscript(recordingId: string): Transcript {
-  const segments: TranscriptSegment[] = LINES.map(([start, end, text], index) => ({
-    segment_id: `seg_${recordingId}_${String(index).padStart(4, "0")}`,
-    recording_id: recordingId,
-    index,
-    start_ms: start,
-    end_ms: end,
-    speaker: "Teacher",
-    text,
-  }));
-  return { recording_id: recordingId, language: "en", segments, created_at: "2026-11-14T09:30:00Z" };
-}
-
 const evidence = (recordingId: string, index: number, quote: string) => ({
   recording_id: recordingId,
   segment_id: `seg_${recordingId}_${String(index).padStart(4, "0")}`,
@@ -54,34 +38,6 @@ const evidence = (recordingId: string, index: number, quote: string) => ({
   end_ms: LINES[index][1],
   quote,
 });
-
-export function sampleSummary(recordingId: string): LessonSummary {
-  return {
-    recording_id: recordingId,
-    summary:
-      "Introduced the elimination method for simultaneous linear equations using an example where the y coefficients have opposite signs, then back-substituted to find the second unknown and set homework on a case that needs scaling first.",
-    key_points: [
-      "Adding the equations eliminates y when its coefficients are opposites.",
-      "Solve for the remaining unknown, then substitute back into an original equation.",
-      "Check the solution in the other equation.",
-    ],
-    topics_covered: [
-      {
-        label: "Elimination by adding equations",
-        concept_id: "concept_sle_elimination",
-        objective_id: "obj_sle_solve_elimination",
-        evidence: [evidence(recordingId, 2, "If we add the equations, the y terms cancel.")],
-      },
-      {
-        label: "Back-substitution",
-        concept_id: "concept_sle_back_substitution",
-        objective_id: "obj_sle_verify_solution",
-        evidence: [evidence(recordingId, 4, "substitute x equals seven back into the first equation")],
-      },
-    ],
-    created_at: "2026-11-14T09:35:00Z",
-  };
-}
 
 export function sampleFeedback(recordingId: string): TeachingFeedback {
   return {

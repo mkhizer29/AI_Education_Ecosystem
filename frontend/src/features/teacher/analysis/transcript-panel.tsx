@@ -1,16 +1,17 @@
 "use client";
 
-import { FileText, Search } from "lucide-react";
+import { FileText, Info, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { SampleBadge } from "../components/badge";
+import type { Recording } from "@/lib/api/types";
 import { EmptyState } from "../components/empty-state";
-import { inputClass } from "../components/field";
+import { inputClass, selectClass } from "../components/field";
 import { QueryView } from "../components/query-view";
-import { sampleTranscript } from "../demo/sample-data";
-import { formatTimestamp } from "../lib/format";
+import { formatRange, formatTimestamp } from "../lib/format";
 import { getTranscript } from "../lib/teacher-api";
 import { useApiQuery } from "../lib/use-api-query";
+import { transcriptAvailable } from "../recordings/processing-state";
+import { NotReady } from "./not-ready";
 
 function highlight(text: string, term: string) {
   if (!term) return text;
@@ -26,28 +27,41 @@ function highlight(text: string, term: string) {
   );
 }
 
+function scrollToSegment(segmentId: string) {
+  document.getElementById(segmentId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
 export function TranscriptPanel({
-  recordingId,
+  recording,
   focusSegmentId,
+  onFocus,
+  onProcessStarted,
 }: {
-  recordingId: string;
-  /** Segment to scroll to and highlight (set when an evidence chip is clicked). */
+  recording: Recording;
+  /** Segment to scroll to and highlight (evidence chip or "jump to time"). */
   focusSegmentId: string | null;
+  onFocus: (segmentId: string) => void;
+  onProcessStarted: (recording: Recording) => void;
 }) {
-  const transcript = useApiQuery(`transcript:${recordingId}`, () => getTranscript(recordingId), {
-    sample: sampleTranscript(recordingId),
-  });
+  const available = transcriptAvailable(recording);
+  // Fetch only once the backend has stored a transcript; the key changes when it becomes available.
+  const transcript = useApiQuery(available ? `transcript:${recording.recording_id}` : null, () =>
+    getTranscript(recording.recording_id),
+  );
   const [search, setSearch] = useState("");
   const loaded = transcript.status === "success";
 
   useEffect(() => {
-    if (!focusSegmentId || !loaded) return;
-    document.getElementById(focusSegmentId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (focusSegmentId && loaded) scrollToSegment(focusSegmentId);
   }, [focusSegmentId, loaded]);
 
+  if (!available) {
+    return <NotReady recording={recording} what="transcript" onStarted={onProcessStarted} />;
+  }
+
   return (
-    <QueryView query={transcript} subject="Lesson transcripts" allowPreview>
-      {(data, isSample) => {
+    <QueryView query={transcript} subject="The lesson transcript">
+      {(data) => {
         const term = search.trim();
         const segments = term
           ? data.segments.filter((s) => s.text.toLowerCase().includes(term.toLowerCase()))
@@ -61,29 +75,64 @@ export function TranscriptPanel({
             />
           );
         }
+        // One "jump to" entry per minute of the lesson (first segment starting in that minute).
+        const minuteMarks = data.segments.filter(
+          (s, i, all) => i === 0 || Math.floor(s.start_ms / 60_000) > Math.floor(all[i - 1].start_ms / 60_000),
+        );
         return (
           <div className="space-y-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative w-full sm:max-w-xs">
-                <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
-                <label htmlFor="transcript-search" className="sr-only">
-                  Search transcript
-                </label>
-                <input
-                  id="transcript-search"
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search transcript"
-                  className={`${inputClass} rounded-full pl-11`}
-                />
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <div className="relative w-full sm:w-64">
+                  <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
+                  <label htmlFor="transcript-search" className="sr-only">
+                    Search transcript
+                  </label>
+                  <input
+                    id="transcript-search"
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search transcript"
+                    className={`${inputClass} rounded-full pl-11`}
+                  />
+                </div>
+                {minuteMarks.length > 1 && (
+                  <div className="w-full sm:w-44">
+                    <label htmlFor="transcript-jump" className="sr-only">
+                      Jump to time
+                    </label>
+                    <select
+                      id="transcript-jump"
+                      value=""
+                      onChange={(e) => {
+                        if (!e.target.value) return;
+                        setSearch("");
+                        onFocus(e.target.value);
+                        scrollToSegment(e.target.value);
+                      }}
+                      className={`${selectClass} rounded-full`}
+                    >
+                      <option value="">Jump to time…</option>
+                      {minuteMarks.map((s) => (
+                        <option key={s.segment_id} value={s.segment_id}>
+                          {formatTimestamp(s.start_ms)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-2 text-[13px] text-ink-muted">
-                {isSample && <SampleBadge />}
                 {data.segments.length} segments
                 {data.language ? ` · ${data.language.toUpperCase()}` : ""}
               </div>
             </div>
+            <p className="flex items-start gap-2 text-xs text-ink-soft">
+              <Info className="mt-px size-3.5 shrink-0" aria-hidden />
+              Times are segment-level, as reported by the speech-to-text model (not word-level). Speakers are not
+              identified.
+            </p>
             {segments.length === 0 ? (
               <p className="py-6 text-center text-sm text-ink-muted">No segments mention “{term}”.</p>
             ) : (
@@ -94,16 +143,20 @@ export function TranscriptPanel({
                     <li
                       key={s.segment_id}
                       id={s.segment_id}
-                      className={`grid scroll-mt-28 grid-cols-[64px_1fr] gap-4 rounded-2xl p-3.5 transition sm:grid-cols-[84px_1fr] ${
+                      className={`grid scroll-mt-28 grid-cols-[76px_1fr] gap-4 rounded-2xl p-3.5 transition sm:grid-cols-[96px_1fr] ${
                         focused ? "bg-lilac-100/80 ring-2 ring-lilac-300" : "hover:bg-lilac-50"
                       }`}
                     >
-                      <span className="pt-0.5 font-mono text-[12px] font-semibold text-lilac-600">
+                      <span
+                        className="pt-0.5 font-mono text-[12px] font-semibold text-lilac-600"
+                        title={formatRange(s.start_ms, s.end_ms)}
+                      >
                         {formatTimestamp(s.start_ms)}
+                        <span className="block text-[11px] font-normal text-ink-soft">to {formatTimestamp(s.end_ms)}</span>
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         {s.speaker && <p className="text-[11px] font-semibold tracking-wide text-ink-soft uppercase">{s.speaker}</p>}
-                        <p className="text-[15px] leading-relaxed text-ink">{highlight(s.text, term)}</p>
+                        <p className="text-[15px] leading-relaxed break-words text-ink">{highlight(s.text, term)}</p>
                       </div>
                     </li>
                   );

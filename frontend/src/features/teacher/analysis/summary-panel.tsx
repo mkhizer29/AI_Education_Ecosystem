@@ -1,39 +1,45 @@
 "use client";
 
-import { BookOpen, Target } from "lucide-react";
+import { BookOpen, Info, Target } from "lucide-react";
 
-import type { EvidenceRef } from "@/lib/api/types";
-import { Badge, SampleBadge } from "../components/badge";
+import type { EvidenceRef, Recording } from "@/lib/api/types";
+import { Badge } from "../components/badge";
 import { EvidenceChip } from "../components/evidence-chip";
 import { QueryView } from "../components/query-view";
-import { sampleSummary } from "../demo/sample-data";
+import { formatDateTime } from "../lib/format";
 import { getSummary } from "../lib/teacher-api";
 import { useTeacherWorkspace } from "../lib/teacher-context";
 import { useApiQuery } from "../lib/use-api-query";
+import { summaryAvailable } from "../recordings/processing-state";
+import { NotReady } from "./not-ready";
 
 export function SummaryPanel({
-  recordingId,
+  recording,
   onJump,
+  onProcessStarted,
 }: {
-  recordingId: string;
+  recording: Recording;
   onJump: (evidence: EvidenceRef) => void;
+  onProcessStarted: (recording: Recording) => void;
 }) {
   const { topic } = useTeacherWorkspace();
-  const summary = useApiQuery(`summary:${recordingId}`, () => getSummary(recordingId), {
-    sample: sampleSummary(recordingId),
-  });
+  const available = summaryAvailable(recording);
+  const summary = useApiQuery(available ? `summary:${recording.recording_id}` : null, () =>
+    getSummary(recording.recording_id),
+  );
   const concepts = topic.status === "success" ? topic.data.concepts : [];
   const objectives = topic.status === "success" ? topic.data.objectives : [];
 
+  if (!available) {
+    return <NotReady recording={recording} what="summary" onStarted={onProcessStarted} />;
+  }
+
   return (
-    <QueryView query={summary} subject="Lesson summaries" allowPreview>
-      {(data, isSample) => (
+    <QueryView query={summary} subject="The lesson summary">
+      {(data) => (
         <div className="space-y-7">
           <section>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold tracking-[0.12em] text-ink-soft uppercase">Lesson overview</h3>
-              {isSample && <SampleBadge />}
-            </div>
+            <h3 className="text-xs font-semibold tracking-[0.12em] text-ink-soft uppercase">Lesson overview</h3>
             <p className="mt-3 font-display text-[19px] leading-relaxed text-ink">{data.summary}</p>
           </section>
 
@@ -54,9 +60,10 @@ export function SummaryPanel({
           )}
 
           <section>
-            <h3 className="text-xs font-semibold tracking-[0.12em] text-ink-soft uppercase">Curriculum topics covered</h3>
+            <h3 className="text-xs font-semibold tracking-[0.12em] text-ink-soft uppercase">Topics covered</h3>
+            <p className="mt-1 text-xs text-ink-soft">Each topic links to the transcript lines that support it.</p>
             {data.topics_covered.length === 0 ? (
-              <p className="mt-3 text-sm text-ink-muted">No curriculum topics were identified in this recording.</p>
+              <p className="mt-3 text-sm text-ink-muted">No topics with transcript evidence were identified.</p>
             ) : (
               <ul className="mt-3 space-y-3">
                 {data.topics_covered.map((t) => {
@@ -88,6 +95,12 @@ export function SummaryPanel({
               </ul>
             )}
           </section>
+
+          <p className="flex items-start gap-2 border-t border-lilac-100 pt-4 text-xs text-ink-soft">
+            <Info className="mt-px size-3.5 shrink-0" aria-hidden />
+            AI-generated on {formatDateTime(data.created_at)} from this recording&apos;s transcript only. It describes
+            what was said; it does not rate the lesson.
+          </p>
         </div>
       )}
     </QueryView>

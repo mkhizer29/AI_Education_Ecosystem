@@ -1,7 +1,8 @@
 """Teacher virtual TA endpoints. Owner: Khizer (P07–P10).
 
 - P07 recording upload/list/get: implemented (see `recording_service.py`).
-- P08–P10 (processing, transcript, summary, Q&A, feedback): placeholders returning HTTP 501.
+- P08 processing, transcript, summary: implemented (see `processing_service.py`).
+- P09 Q&A and P10 feedback: placeholders returning HTTP 501.
 
 Stored files are opened with `recording_service.recording_file_path(settings, row)`.
 Transcription/LLM work should call `require_speech_to_text` / `require_llm` first so missing keys
@@ -10,7 +11,7 @@ give 503 `ai_not_configured`.
 
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, UploadFile
 
 from app.api.deps import PLACEHOLDER_RESPONSES, AppSettings, DbSession
 from app.contracts.common import ClassId, RecordingId, TeacherId, TopicId
@@ -24,9 +25,18 @@ from app.contracts.teacher import (
     Transcript,
 )
 from app.core.errors import not_implemented
-from app.domains.teacher import recording_service
+from app.domains.teacher import processing_service, recording_service
+from app.domains.teacher.providers import ProcessingProviders
 
 router = APIRouter(prefix="/teacher", tags=["teacher"], responses=PLACEHOLDER_RESPONSES)
+
+
+def get_processing_providers(settings: AppSettings) -> ProcessingProviders:
+    """Overridable in tests (app.dependency_overrides) so CI never calls a paid/remote API."""
+    return ProcessingProviders(settings)
+
+
+Providers = Annotated[ProcessingProviders, Depends(get_processing_providers)]
 
 
 @router.post(
@@ -83,8 +93,28 @@ def get_recording(recording_id: RecordingId, db: DbSession) -> Recording:
     status_code=202,
     summary="[P08] Start (or retry) transcription and summarisation",
 )
-def process_recording(recording_id: RecordingId, db: DbSession, settings: AppSettings) -> Recording:
-    raise not_implemented("P08")
+def process_recording(
+    recording_id: RecordingId,
+    db: DbSession,
+    settings: AppSettings,
+    providers: Providers,
+    background: BackgroundTasks,
+    request: Request,
+) -> Recording:
+    # 202 with the claimed status; the work runs after the response (in-process, not durable).
+    # 409 if already processing/ready or the file is missing; 503 if AI/FFmpeg is unavailable.
+    recording, reuse_transcript = processing_service.start_processing(
+        db, settings, providers, recording_id
+    )
+    background.add_task(
+        processing_service.run_processing,
+        request.app.state.session_factory,
+        settings,
+        providers,
+        recording_id,
+        reuse_transcript,
+    )
+    return recording
 
 
 @router.get(
@@ -93,7 +123,8 @@ def process_recording(recording_id: RecordingId, db: DbSession, settings: AppSet
     summary="[P08] Timestamped transcript",
 )
 def get_transcript(recording_id: RecordingId, db: DbSession) -> Transcript:
-    raise not_implemented("P08")
+    # Stored output only (never re-transcribed here). 409 until transcription has finished.
+    return processing_service.get_transcript(db, recording_id)
 
 
 @router.get(
@@ -102,7 +133,8 @@ def get_transcript(recording_id: RecordingId, db: DbSession) -> Transcript:
     summary="[P08] Lesson summary and topics covered",
 )
 def get_summary(recording_id: RecordingId, db: DbSession) -> LessonSummary:
-    raise not_implemented("P08")
+    # Stored output only (never regenerated here). 409 until the recording is ready.
+    return processing_service.get_summary(db, recording_id)
 
 
 @router.post(

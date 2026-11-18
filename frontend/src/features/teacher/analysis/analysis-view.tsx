@@ -14,8 +14,10 @@ import { PageHeader } from "../components/page-header";
 import { QueryView } from "../components/query-view";
 import { RecordingPicker } from "../components/recording-picker";
 import { type TabItem, TabPanel, Tabs } from "../components/tabs";
-import { formatDate, formatTimestamp, isProcessing } from "../lib/format";
+import { formatDate, formatTimestamp } from "../lib/format";
 import { useTeacherWorkspace } from "../lib/teacher-context";
+import { processingMessage } from "../recordings/processing-state";
+import { usePolledRecording } from "../recordings/use-polled-recording";
 import { useRecordings } from "../recordings/use-recordings";
 import { FeedbackPanel } from "./feedback-panel";
 import { SummaryPanel } from "./summary-panel";
@@ -43,10 +45,12 @@ function Workspace({ recordings, isSample }: { recordings: Recording[]; isSample
 
   // The URL is the source of truth so analyses can be linked and bookmarked.
   const requested = params.get("recording");
-  const recording =
+  const selected =
     recordings.find((r) => r.recording_id === requested) ??
     recordings.find((r) => r.status === "ready") ??
     recordings[0];
+  // Follow the real backend status (polls while transcribing/summarising).
+  const { recording, update: adoptRecording } = usePolledRecording(selected);
   const rawTab = params.get("tab");
   const tab: AnalysisTab = isTab(rawTab) ? rawTab : "summary";
 
@@ -72,7 +76,7 @@ function Workspace({ recordings, isSample }: { recordings: Recording[]; isSample
               <AudioLines className="size-6" aria-hidden />
             </span>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2" aria-live="polite">
                 <RecordingStatusBadge status={recording.status} />
                 {isSample && <SampleBadge />}
               </div>
@@ -94,12 +98,8 @@ function Workspace({ recordings, isSample }: { recordings: Recording[]; isSample
           />
         </div>
         {recording.status !== "ready" && (
-          <p className="relative mt-5 rounded-2xl bg-lilac-50 p-3 text-[13px] text-ink-muted">
-            {recording.status === "failed"
-              ? "Processing failed for this recording, so some analysis may be missing. You can retry it from My Recordings."
-              : isProcessing(recording.status)
-                ? "This recording is still being processed. Results appear here as each step finishes."
-                : "This recording hasn't been processed yet. Start processing from My Recordings."}
+          <p role="status" className="relative mt-5 rounded-2xl bg-lilac-50 p-3 text-[13px] text-ink-muted">
+            {processingMessage(recording)}
           </p>
         )}
       </Card>
@@ -115,9 +115,16 @@ function Workspace({ recordings, isSample }: { recordings: Recording[]; isSample
       <Card className="p-5 sm:p-7">
         <TabPanel idPrefix="analysis" id={tab}>
           {tab === "transcript" && (
-            <TranscriptPanel recordingId={recording.recording_id} focusSegmentId={focusSegmentId} />
+            <TranscriptPanel
+              recording={recording}
+              focusSegmentId={focusSegmentId}
+              onFocus={setFocusSegmentId}
+              onProcessStarted={adoptRecording}
+            />
           )}
-          {tab === "summary" && <SummaryPanel recordingId={recording.recording_id} onJump={jumpToEvidence} />}
+          {tab === "summary" && (
+            <SummaryPanel recording={recording} onJump={jumpToEvidence} onProcessStarted={adoptRecording} />
+          )}
           {tab === "feedback" && <FeedbackPanel recordingId={recording.recording_id} onJump={jumpToEvidence} />}
           {tab === "assistant" && (
             <AssistantPanel key={recording.recording_id} recording={recording} onJump={jumpToEvidence} />

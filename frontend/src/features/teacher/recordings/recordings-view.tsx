@@ -19,8 +19,14 @@ import { useRecordings } from "./use-recordings";
 
 type StatusFilter = RecordingStatus | "all";
 
-function RecordingsBrowser({ recordings, isSample }: { recordings: Recording[]; isSample: boolean }) {
+function RecordingsBrowser({ recordings: loaded, isSample }: { recordings: Recording[]; isSample: boolean }) {
   const { topicName, identities } = useTeacherWorkspace();
+  // Live status reported by the detail panel while it polls (keeps row badges and counts current).
+  const [live, setLive] = useState<Record<string, Recording>>({});
+  const recordings = loaded.map((r) => {
+    const latest = live[r.recording_id];
+    return latest && latest.updated_at >= r.updated_at ? latest : r;
+  });
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -158,7 +164,12 @@ function RecordingsBrowser({ recordings, isSample }: { recordings: Recording[]; 
 
         <Card className="p-6 lg:sticky lg:top-24 lg:self-start">
           {selected ? (
-            <RecordingDetail key={selected.recording_id} recording={selected} isSample={isSample} />
+            <RecordingDetail
+              key={selected.recording_id}
+              recording={selected}
+              isSample={isSample}
+              onChange={(r) => setLive((prev) => ({ ...prev, [r.recording_id]: r }))}
+            />
           ) : (
             <p className="text-sm text-ink-muted">Select a recording to see its details.</p>
           )}
