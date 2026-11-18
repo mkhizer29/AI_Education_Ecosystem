@@ -16,6 +16,11 @@ API keys or raw provider responses. There is deliberately no automatic fallback 
 
 import json
 import logging
+import math
+import threading
+import time
+from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Protocol
@@ -28,7 +33,8 @@ logger = logging.getLogger("app.teacher.providers")
 
 SUPPORTED_PROVIDERS = ("groq",)
 DEFAULT_MODELS = {
-    "groq": {"stt": "whisper-large-v3-turbo", "llm": "openai/gpt-oss-20b"},
+    # whisper-large-v3 (not -turbo): better on mixed English/Urdu (code-switched) speech.
+    "groq": {"stt": "whisper-large-v3", "llm": "openai/gpt-oss-20b"},
 }
 # Bounded provider calls: the SDK retries connection errors, 408/409/429 and 5xx with backoff,
 # honouring `retry-after` on 429 (free-tier per-minute limits).
@@ -54,6 +60,7 @@ class RawSegment:
     text: str
     no_speech_prob: float | None = None
     avg_logprob: float | None = None
+    compression_ratio: float | None = None
 
 
 @dataclass(frozen=True)
@@ -66,7 +73,12 @@ class SpeechToText(Protocol):
     name: str
 
     def transcribe(
-        self, path: Path, *, duration_seconds: float, language: str | None
+        self,
+        path: Path,
+        *,
+        duration_seconds: float,
+        language: str | None,
+        prompt: str | None = None,
     ) -> TranscriptionResult: ...
 
 
@@ -82,6 +94,64 @@ class JsonLLM(Protocol):
         schema: dict[str, Any],
         max_output_tokens: int,
     ) -> dict[str, Any]: ...
+
+
+# --- Pacing ----------------------------------------------------------------------------------
+
+
+class Pacer:
+    """Sliding-window limiter (requests and optional tokens per minute), shared per process.
+
+    Keeps calls under the provider's free-tier limits proactively; the SDK's retry-on-429 stays
+    as the safety net. Blocking is fine: calls run in background jobs, never in a request.
+    """
+
+    def __init__(
+        self,
+        requests_per_minute: int,
+        tokens_per_minute: int | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.rpm, self.tpm = requests_per_minute, tokens_per_minute
+        self._clock, self._sleep = clock, sleep
+        self._events: deque[tuple[float, int]] = deque()
+        self._lock = threading.Lock()
+
+    def acquire(self, tokens: int = 0) -> float:
+        """Block until a request of `tokens` fits the last 60 s window; return seconds waited."""
+        waited = 0.0
+        with self._lock:
+            while True:
+                now = self._clock()
+                while self._events and now - self._events[0][0] >= 60:
+                    self._events.popleft()
+                used = sum(t for _, t in self._events)
+                fits_tokens = self.tpm is None or not self._events or used + tokens <= self.tpm
+                if len(self._events) < self.rpm and fits_tokens:
+                    self._events.append((now, tokens))
+                    return waited
+                delay = max(0.05, self._events[0][0] + 60 - now)
+                self._sleep(delay)
+                waited += delay
+
+
+_PACERS: dict[tuple, Pacer] = {}
+_PACERS_LOCK = threading.Lock()
+
+
+def shared_pacer(key: tuple, requests_per_minute: int, tokens_per_minute: int | None = None):
+    """One pacer per (provider, capability, model) for the whole process."""
+    with _PACERS_LOCK:
+        pacer = _PACERS.get(key)
+        if pacer is None or (pacer.rpm, pacer.tpm) != (requests_per_minute, tokens_per_minute):
+            pacer = _PACERS[key] = Pacer(requests_per_minute, tokens_per_minute)
+        return pacer
+
+
+def estimate_tokens(*texts: str) -> int:
+    """Rough token estimate (UTF-8 bytes / 3): conservative for Urdu script, fine for English."""
+    return math.ceil(sum(len(t.encode("utf-8")) for t in texts) / 3)
 
 
 # --- Groq ------------------------------------------------------------------------------------
@@ -110,7 +180,7 @@ def _translate_groq_error(exc: Exception, what: str) -> ProviderError:
         return ProviderError(
             "rate_limited",
             f"The {what} provider's rate limit was reached (Groq free tier). "
-            "Wait a minute, then retry processing.",
+            "Wait a minute, then try again.",
         )
     if isinstance(exc, groq.AuthenticationError | groq.PermissionDeniedError):
         return ProviderError(
@@ -143,13 +213,19 @@ class GroqSpeechToText:
     model: str
     name: str = "groq"
     client: Any = field(default=None, repr=False)
+    pacer: Pacer | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if self.client is None:
             self.client = _groq_client(self.api_key)
 
     def transcribe(
-        self, path: Path, *, duration_seconds: float, language: str | None
+        self,
+        path: Path,
+        *,
+        duration_seconds: float,
+        language: str | None,
+        prompt: str | None = None,
     ) -> TranscriptionResult:
         import groq
 
@@ -159,8 +235,12 @@ class GroqSpeechToText:
             "timestamp_granularities": ["segment"],
             "temperature": 0.0,
         }
-        if language:
+        if language:  # blank = Whisper auto-detects the language of each chunk
             params["language"] = language
+        if prompt:
+            params["prompt"] = prompt
+        if self.pacer:
+            self.pacer.acquire()
         try:
             with path.open("rb") as audio:
                 response = self.client.audio.transcriptions.create(
@@ -193,6 +273,7 @@ def parse_verbose_transcription(data: dict[str, Any], language: str | None) -> T
                 text=str(item.get("text") or ""),
                 no_speech_prob=_float_or_none(item.get("no_speech_prob")),
                 avg_logprob=_float_or_none(item.get("avg_logprob")),
+                compression_ratio=_float_or_none(item.get("compression_ratio")),
             )
         )
     detected = data.get("language")
@@ -208,6 +289,7 @@ class GroqJsonLLM:
     model: str
     name: str = "groq"
     client: Any = field(default=None, repr=False)
+    pacer: Pacer | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if self.client is None:
@@ -224,6 +306,9 @@ class GroqJsonLLM:
     ) -> dict[str, Any]:
         import groq
 
+        if self.pacer:
+            prompt_tokens = estimate_tokens(system, user)
+            self.pacer.acquire(prompt_tokens + min(max_output_tokens, prompt_tokens + 300))
         try:
             response = self.client.chat.completions.create(
                 model=self.model,
@@ -238,14 +323,14 @@ class GroqJsonLLM:
                 max_completion_tokens=max_output_tokens,
             )
         except groq.APIError as exc:
-            raise _translate_groq_error(exc, "summarisation") from exc
+            raise _translate_groq_error(exc, "LLM") from exc
         choice = response.choices[0]
         if choice.finish_reason == "length":
-            raise ProviderError("bad_response", "The summary was cut off by the output limit.")
+            raise ProviderError("bad_response", "The LLM response was cut off by the output limit.")
         try:
             return json.loads(choice.message.content or "")
         except json.JSONDecodeError as exc:
-            raise ProviderError("bad_response", "The summary response was not valid JSON.") from exc
+            raise ProviderError("bad_response", "The LLM response was not valid JSON.") from exc
 
 
 # --- Factory ---------------------------------------------------------------------------------
@@ -282,9 +367,19 @@ class ProcessingProviders:
     def speech_to_text(self) -> SpeechToText:
         self.check_speech_to_text()
         model = self.settings.stt_model or DEFAULT_MODELS["groq"]["stt"]
-        return GroqSpeechToText(api_key=self.settings.stt_api_key, model=model)
+        pacer = shared_pacer(("groq", "stt", model), self.settings.stt_requests_per_minute)
+        return GroqSpeechToText(api_key=self.settings.stt_api_key, model=model, pacer=pacer)
 
     def llm(self) -> JsonLLM:
         self.check_llm()
-        model = self.settings.llm_model or DEFAULT_MODELS["groq"]["llm"]
-        return GroqJsonLLM(api_key=self.settings.llm_api_key, model=model)
+        model = self.llm_model
+        pacer = shared_pacer(
+            ("groq", "llm", model),
+            self.settings.llm_requests_per_minute,
+            self.settings.llm_tokens_per_minute,
+        )
+        return GroqJsonLLM(api_key=self.settings.llm_api_key, model=model, pacer=pacer)
+
+    @property
+    def llm_model(self) -> str:
+        return self.settings.llm_model or DEFAULT_MODELS["groq"]["llm"]

@@ -1,7 +1,9 @@
 """Teacher virtual TA endpoints. Owner: Khizer (P07–P10).
 
 - P07 recording upload/list/get: implemented (see `recording_service.py`).
-- P08 processing, transcript, summary: implemented (see `processing_service.py`).
+- P08 processing, transcript, summary: implemented (see `processing_service.py`), plus
+  bilingual transcript views (original / English + Roman Urdu / English only), see
+  `transcript_view_service.py`.
 - P09 Q&A and P10 feedback: placeholders returning HTTP 501.
 
 Stored files are opened with `recording_service.recording_file_path(settings, row)`.
@@ -9,9 +11,9 @@ Transcription/LLM work should call `require_speech_to_text` / `require_llm` firs
 give 503 `ai_not_configured`.
 """
 
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
 
 from app.api.deps import PLACEHOLDER_RESPONSES, AppSettings, DbSession
 from app.contracts.common import ClassId, RecordingId, TeacherId, TopicId
@@ -23,9 +25,11 @@ from app.contracts.teacher import (
     TeacherQuestionRequest,
     TeachingFeedback,
     Transcript,
+    TranscriptView,
+    TranscriptViewMode,
 )
 from app.core.errors import not_implemented
-from app.domains.teacher import processing_service, recording_service
+from app.domains.teacher import processing_service, recording_service, transcript_view_service
 from app.domains.teacher.providers import ProcessingProviders
 
 router = APIRouter(prefix="/teacher", tags=["teacher"], responses=PLACEHOLDER_RESPONSES)
@@ -125,6 +129,50 @@ def process_recording(
 def get_transcript(recording_id: RecordingId, db: DbSession) -> Transcript:
     # Stored output only (never re-transcribed here). 409 until transcription has finished.
     return processing_service.get_transcript(db, recording_id)
+
+
+@router.get(
+    "/recordings/{recording_id}/transcript/views/{mode}",
+    response_model=TranscriptView,
+    summary="[P08] Transcript in a display mode: original, mixed (English + Roman Urdu) or english",
+)
+def get_transcript_view(
+    recording_id: RecordingId, mode: TranscriptViewMode, db: DbSession
+) -> TranscriptView:
+    # Stored data only; never calls a provider. 'mixed'/'english' report not_generated until
+    # generated. Segment IDs/timestamps are always the original ones.
+    return transcript_view_service.get_view(db, recording_id, mode)
+
+
+@router.post(
+    "/recordings/{recording_id}/transcript/views/{mode}",
+    response_model=TranscriptView,
+    status_code=202,
+    responses={200: {"model": TranscriptView, "description": "Already generated (cached)."}},
+    summary="[P08] Generate a transcript display mode once (cached afterwards)",
+)
+def generate_transcript_view(
+    recording_id: RecordingId,
+    mode: Literal["mixed", "english"],
+    db: DbSession,
+    providers: Providers,
+    background: BackgroundTasks,
+    request: Request,
+    response: Response,
+) -> TranscriptView:
+    # 202 + status generating (background job), or 200 with the cached view (no provider call).
+    view, started = transcript_view_service.start_generation(db, providers, recording_id, mode)
+    if started:
+        background.add_task(
+            transcript_view_service.run_generation,
+            request.app.state.session_factory,
+            providers,
+            recording_id,
+            mode,
+        )
+    else:
+        response.status_code = 200
+    return view
 
 
 @router.get(

@@ -111,9 +111,12 @@ _RULES = """Rules you must follow:
   and do not say what should have been covered.
 - Every topic must cite 1-5 lines by their ref (for example "S3") where that topic is actually
   discussed. Only use refs that appear in the material.
-- "quote" must be a short excerpt (at most 15 words) copied exactly from the cited line, or null.
-- Use the transcript's language. If there is little teaching content, say so plainly and return
-  few or no topics."""
+- "quote" must be a short excerpt (at most 15 words) copied exactly from the cited line in its
+  original language and script, never translated or transliterated, or null.
+- Write the summary, key points and topic labels in English, even when the lesson is partly or
+  wholly in Urdu (Urdu script, Devanagari or Roman Urdu). Keep the technical meaning of Urdu
+  explanations and keep technical terms. If there is little teaching content, say so plainly and
+  return few or no topics."""
 
 SYSTEM_FINAL = (
     "You write a factual summary of a recorded classroom lesson for the teacher who taught it.\n"

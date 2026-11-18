@@ -27,7 +27,13 @@ from app.core.config import Settings
 from app.core.errors import AppError
 from app.db.base import utcnow
 from app.db.models import RecordingRow
-from app.domains.teacher import media, recording_service, summary_service, transcription_service
+from app.domains.teacher import (
+    media,
+    recording_service,
+    summary_service,
+    transcript_view_service,
+    transcription_service,
+)
 from app.domains.teacher.providers import ProcessingProviders, ProviderError
 
 logger = logging.getLogger("app.teacher.processing")
@@ -199,8 +205,11 @@ def recover_interrupted(session_factory: Callable[[], Session]) -> int:
                 )
             ).rowcount
         db.commit()
-    if recovered:
-        logger.warning("Marked %d interrupted recording job(s) as failed", recovered)
+        views = transcript_view_service.recover_interrupted(db)
+    if recovered or views:
+        logger.warning(
+            "Marked %d recording job(s) and %d view job(s) interrupted", recovered, views
+        )
     return recovered
 
 

@@ -13,6 +13,7 @@ import type {
   ClassRoster,
   CreateRevisionAssignmentRequest,
   TeacherQuestionRequest,
+  TranscriptViewMode,
 } from "@/lib/api/types";
 
 // ---- Platform / curriculum (implemented) ----
@@ -128,6 +129,20 @@ export const processRecording = (recordingId: string) =>
   unwrap(api.POST("/api/v1/teacher/recordings/{recording_id}/process", recordingPath(recordingId)));
 export const getTranscript = (recordingId: string) =>
   unwrap(api.GET("/api/v1/teacher/recordings/{recording_id}/transcript", recordingPath(recordingId)));
+/** A transcript display mode. Reads stored data only (never triggers an AI call). */
+export const getTranscriptView = (recordingId: string, mode: TranscriptViewMode) =>
+  unwrap(
+    api.GET("/api/v1/teacher/recordings/{recording_id}/transcript/views/{mode}", {
+      params: { path: { recording_id: recordingId, mode } },
+    }),
+  );
+/** Generate a mixed/english view once (202), or get the cached one (200). */
+export const generateTranscriptView = (recordingId: string, mode: Exclude<TranscriptViewMode, "original">) =>
+  unwrap(
+    api.POST("/api/v1/teacher/recordings/{recording_id}/transcript/views/{mode}", {
+      params: { path: { recording_id: recordingId, mode } },
+    }),
+  );
 export const getSummary = (recordingId: string) =>
   unwrap(api.GET("/api/v1/teacher/recordings/{recording_id}/summary", recordingPath(recordingId)));
 

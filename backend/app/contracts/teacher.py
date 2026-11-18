@@ -65,6 +65,47 @@ class Transcript(ContractModel):
     created_at: UtcDateTime
 
 
+TranscriptViewMode = Literal["original", "mixed", "english"]
+"""original = exactly as transcribed; mixed = English + Roman Urdu; english = English only."""
+
+TranscriptViewStatus = Literal["not_generated", "generating", "ready", "failed"]
+
+
+class TranscriptViewSegment(ContractModel):
+    """One transcript line in a display mode, aligned to the original segment (same ID/times)."""
+
+    segment_id: SegmentId
+    index: int = Field(ge=0)
+    start_ms: int = Field(ge=0)
+    end_ms: int = Field(ge=0)
+    text: str = Field(description="Display text for this mode.")
+    original_text: str = Field(
+        description="Verbatim speech-to-text output: the source of truth and the only text that "
+        "may be quoted as something said in the lesson."
+    )
+    transformation: Literal["none", "transliterated", "translated"] = Field(
+        description="How 'text' relates to 'original_text'. Transformed text is derived by "
+        "an LLM and is never a verbatim quote."
+    )
+    uncertain: bool = Field(
+        description="Low speech-recognition confidence or unclear meaning: check the audio."
+    )
+
+
+class TranscriptView(ContractModel):
+    """A display version of a transcript (P08 bilingual views); Transcript itself is unchanged."""
+
+    recording_id: RecordingId
+    mode: TranscriptViewMode
+    status: TranscriptViewStatus
+    error: ErrorInfo | None = None
+    model: str | None = Field(
+        default=None, description="LLM used for the conversion, or null if none was needed."
+    )
+    segments: list[TranscriptViewSegment] = Field(description="Empty unless status is 'ready'.")
+    generated_at: UtcDateTime | None = None
+
+
 class EvidenceRef(ContractModel):
     """Pointer to supporting evidence in a recording. Every teacher-facing claim cites these."""
 

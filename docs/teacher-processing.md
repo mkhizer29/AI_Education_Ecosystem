@@ -120,6 +120,56 @@ global, so evidence still points at the right lines. The number of calls is boun
 
 P09 (Virtual TA Q&A) reads these same rows; nothing needs to be transcribed again.
 
+Bilingual display modes add three new tables (existing tables are unchanged, and the new ones are
+created automatically on startup without a reset):
+- `transcript_segment_quality`: Whisper's confidence signals per segment.
+- `transcript_views`: generation status per mode.
+- `transcript_view_segments`: display text per segment and mode.
+
+## 3b. Mixed English–Urdu lectures
+
+**Recognition (from the audio).**
+- **Model.** `whisper-large-v3` is the default (more accurate than `-turbo` on code-switched speech).
+- **No forced language.** Leave `STT_LANGUAGE` blank so Whisper detects the language of each
+  chunk. Shorter chunks (`STT_CHUNK_SECONDS`, default 120 s; try 30–60 s for heavy switching) let
+  it re-detect more often.
+- **Continuity.** Each chunk is prompted with the end of the previous chunk, plus `STT_PROMPT` if
+  set (for example your course's technical terms).
+- **Detected languages** are recorded together, e.g. `english+urdu`.
+
+**Display modes (Transcript tab).** These are display transformations of the stored text, made
+with the configured LLM. They are not new transcriptions.
+
+| Mode | English parts | Urdu parts |
+|---|---|---|
+| **English + Roman Urdu** | kept exactly as spoken | Roman Urdu (*ab dekho, jab function apne aap ko call karta hai…*) |
+| **English only** | kept exactly as spoken | translated into natural English, technical terms kept |
+| **Original** | exactly as transcribed | exactly as transcribed (often Urdu script) |
+
+- **Generated once, then cached.** A mode is generated on an explicit click ("Generate …") and
+  stored. After that, switching modes or refreshing makes **no** Groq call.
+- **Only Urdu lines go to the LLM.** Lines already in English (and, for Roman Urdu mode, lines
+  already in Latin script) are copied unchanged without a provider call. Conversions run in small
+  batches, paced under the free-tier limits.
+- **Interrupted conversions resume.** If a rate limit interrupts generation, finished batches are
+  kept and **Try again** converts only the rest.
+- **Aligned to the original.** Every line keeps the original segment ID and timestamps. The
+  original is never modified, and converted lines have an **Original** disclosure.
+- **Uncertainty.** A line is marked **Uncertain** when Whisper reported low confidence for it
+  (low `avg_logprob`, a repetition signal, or likely non-speech), or when the LLM couldn't
+  interpret it. Missing or implausible LLM output falls back to the original text, flagged.
+  Nothing is filled in.
+- **Summaries** are written in English. Evidence quotes are always verbatim from the original
+  transcription; a translation is never shown as a quote. P09 must quote `original_text` only.
+
+**Accuracy limits.** Display modes can't fix words the recogniser misheard; they only convert
+what was transcribed.
+- Whisper sometimes labels Urdu speech as Hindi (Devanagari script), or renders an Urdu phrase
+  in English. Devanagari is handled, but an English rendering can't be told apart from real
+  English.
+- Roman Urdu spelling isn't standardised (*hai/hay*, *kehte/kehtay*).
+- Very fast switching inside one sentence may still be misheard.
+
 ## 4. Failures and retries
 
 A failure sets `status=failed` with `error.code` and a readable `error.message`. API keys, raw

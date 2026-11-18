@@ -4,7 +4,7 @@ import { AudioLines, CloudUpload, FileText, Lightbulb, ListChecks, Sparkles } fr
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import type { EvidenceRef, Recording } from "@/lib/api/types";
+import type { EvidenceRef, Recording, TranscriptViewMode } from "@/lib/api/types";
 import { AssistantPanel } from "../assistant/assistant-panel";
 import { RecordingStatusBadge, SampleBadge } from "../components/badge";
 import { ButtonLink } from "../components/button";
@@ -22,6 +22,7 @@ import { useRecordings } from "../recordings/use-recordings";
 import { FeedbackPanel } from "./feedback-panel";
 import { SummaryPanel } from "./summary-panel";
 import { TranscriptPanel } from "./transcript-panel";
+import { parseViewMode } from "./transcript-view-state";
 
 type AnalysisTab = "transcript" | "summary" | "feedback" | "assistant";
 
@@ -53,11 +54,14 @@ function Workspace({ recordings, isSample }: { recordings: Recording[]; isSample
   const { recording, update: adoptRecording } = usePolledRecording(selected);
   const rawTab = params.get("tab");
   const tab: AnalysisTab = isTab(rawTab) ? rawTab : "summary";
+  // Transcript language view (?view=mixed|english|original); kept in the URL so it survives refresh.
+  const viewMode = parseViewMode(params.get("view"));
 
-  function navigate(next: { recording?: string; tab?: AnalysisTab }) {
+  function navigate(next: { recording?: string; tab?: AnalysisTab; view?: TranscriptViewMode }) {
     const search = new URLSearchParams(params.toString());
     if (next.recording) search.set("recording", next.recording);
     if (next.tab) search.set("tab", next.tab);
+    if (next.view) search.set("view", next.view);
     router.replace(`${pathname}?${search.toString()}`, { scroll: false });
   }
 
@@ -117,6 +121,8 @@ function Workspace({ recordings, isSample }: { recordings: Recording[]; isSample
           {tab === "transcript" && (
             <TranscriptPanel
               recording={recording}
+              mode={viewMode}
+              onModeChange={(view) => navigate({ view })}
               focusSegmentId={focusSegmentId}
               onFocus={setFocusSegmentId}
               onProcessStarted={adoptRecording}

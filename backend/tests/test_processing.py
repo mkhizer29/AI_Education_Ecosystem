@@ -110,13 +110,19 @@ class FakeSTT:
     name: str = "fake"
     calls: list[dict[str, Any]] = field(default_factory=list)
 
-    def transcribe(self, path: Path, *, duration_seconds: float, language: str | None):
+    def transcribe(self, path: Path, *, duration_seconds: float, language: str | None, prompt=None):
         status = None
         if self.session_factory:
             with self.session_factory() as db:
                 status = db.scalars(select(RecordingRow.status)).all()
         self.calls.append(
-            {"path": path, "exists": path.exists(), "duration": duration_seconds, "status": status}
+            {
+                "path": path,
+                "exists": path.exists(),
+                "duration": duration_seconds,
+                "status": status,
+                "prompt": prompt,
+            }
         )
         if self.error:
             raise self.error

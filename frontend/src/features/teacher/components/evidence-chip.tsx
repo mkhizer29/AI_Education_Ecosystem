@@ -23,7 +23,9 @@ export function EvidenceChip({
         {label}
       </span>
       {showQuote && evidence.quote && (
-        <span className="truncate text-[13px] text-ink-muted italic">“{evidence.quote}”</span>
+        <span dir="auto" className="truncate text-[13px] text-ink-muted italic" title="Verbatim from the original transcription">
+          “{evidence.quote}”
+        </span>
       )}
     </>
   );

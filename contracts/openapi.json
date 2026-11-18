@@ -3659,6 +3659,160 @@
         "title": "TranscriptSegment",
         "type": "object"
       },
+      "TranscriptView": {
+        "additionalProperties": false,
+        "description": "A display version of a transcript (P08 bilingual views); Transcript itself is unchanged.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "mode": {
+            "enum": [
+              "original",
+              "mixed",
+              "english"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "LLM used for the conversion, or null if none was needed.",
+            "title": "Model"
+          },
+          "recording_id": {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "rec_9e8d7c6b5a493827"
+            ],
+            "maxLength": 80,
+            "pattern": "^rec_[a-z0-9_]+$",
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "segments": {
+            "description": "Empty unless status is 'ready'.",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptViewSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "not_generated",
+              "generating",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recording_id",
+          "mode",
+          "status",
+          "segments"
+        ],
+        "title": "TranscriptView",
+        "type": "object"
+      },
+      "TranscriptViewSegment": {
+        "additionalProperties": false,
+        "description": "One transcript line in a display mode, aligned to the original segment (same ID/times).",
+        "properties": {
+          "end_ms": {
+            "minimum": 0.0,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "original_text": {
+            "description": "Verbatim speech-to-text output: the source of truth and the only text that may be quoted as something said in the lesson.",
+            "title": "Original Text",
+            "type": "string"
+          },
+          "segment_id": {
+            "description": "Prefixed identifier: `seg_...` (lowercase letters, digits, _).",
+            "examples": [
+              "seg_rec_9e8d7c6b5a493827_0001"
+            ],
+            "maxLength": 80,
+            "pattern": "^seg_[a-z0-9_]+$",
+            "title": "Segment Id",
+            "type": "string"
+          },
+          "start_ms": {
+            "minimum": 0.0,
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "text": {
+            "description": "Display text for this mode.",
+            "title": "Text",
+            "type": "string"
+          },
+          "transformation": {
+            "description": "How 'text' relates to 'original_text'. Transformed text is derived by an LLM and is never a verbatim quote.",
+            "enum": [
+              "none",
+              "transliterated",
+              "translated"
+            ],
+            "title": "Transformation",
+            "type": "string"
+          },
+          "uncertain": {
+            "description": "Low speech-recognition confidence or unclear meaning: check the audio.",
+            "title": "Uncertain",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "segment_id",
+          "index",
+          "start_ms",
+          "end_ms",
+          "text",
+          "original_text",
+          "transformation",
+          "uncertain"
+        ],
+        "title": "TranscriptViewSegment",
+        "type": "object"
+      },
       "UpdateAssignmentStatusRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6544,6 +6698,219 @@
           }
         },
         "summary": "[P08] Timestamped transcript",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/recordings/{recording_id}/transcript/views/{mode}": {
+      "get": {
+        "operationId": "get_transcript_view_api_v1_teacher_recordings__recording_id__transcript_views__mode__get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "enum": [
+                "original",
+                "mixed",
+                "english"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P08] Transcript in a display mode: original, mixed (English + Roman Urdu) or english",
+        "tags": [
+          "teacher"
+        ]
+      },
+      "post": {
+        "operationId": "generate_transcript_view_api_v1_teacher_recordings__recording_id__transcript_views__mode__post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mixed",
+                "english"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptView"
+                }
+              }
+            },
+            "description": "Already generated (cached)."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P08] Generate a transcript display mode once (cached afterwards)",
         "tags": [
           "teacher"
         ]

@@ -203,6 +203,8 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
 | POST | `/teacher/recordings/{recording_id}/process` | – | `Recording` (202) | ✅ P08 |
 | GET | `/teacher/recordings/{recording_id}/transcript` | – | `Transcript` | ✅ P08 |
 | GET | `/teacher/recordings/{recording_id}/summary` | – | `LessonSummary` | ✅ P08 |
+| GET | `/teacher/recordings/{recording_id}/transcript/views/{mode}` | `mode`: `original` / `mixed` / `english` | `TranscriptView` | ✅ P08 (additive) |
+| POST | `/teacher/recordings/{recording_id}/transcript/views/{mode}` | `mode`: `mixed` / `english` | `TranscriptView` (202, or 200 if cached) | ✅ P08 (additive) |
 | POST | `/teacher/recordings/{recording_id}/questions` | `TeacherQuestionRequest` | `TeacherAnswer` | 🚧 P09 |
 | GET | `/teacher/recordings/{recording_id}/feedback` | – | `TeachingFeedback` | 🚧 P10 |
 
@@ -227,6 +229,12 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
   return stored results only, or 409 `conflict` with `details.status` until they exist.
   Timestamps are segment-level from the speech model; `speaker` is null. Details:
   [teacher-processing.md](teacher-processing.md).
+- **Bilingual views (additive, P08):** `TranscriptView` shows the transcript as `original`
+  (verbatim), `mixed` (English + Roman Urdu) or `english` (Urdu translated). Each segment keeps
+  the original `segment_id`/times plus `original_text`, `transformation`
+  (`none`/`transliterated`/`translated`) and `uncertain`. Views are generated once (POST) and
+  stored; GET never calls a provider. Only `original_text` may be quoted (`EvidenceRef.quote` is
+  always verbatim original text). `Transcript` and `LessonSummary` are unchanged.
 - **Status flow:** `uploaded` → `transcribing` → `summarizing` → `ready`; any stage may become
   `failed` with `error: {code, message}`. The file is kept; `POST .../process` retries. The UI
   polls `GET /teacher/recordings/{id}` while processing.

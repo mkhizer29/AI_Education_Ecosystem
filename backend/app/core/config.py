@@ -44,10 +44,19 @@ class Settings(BaseSettings):
     llm_model: str = ""
     stt_provider: str = ""
     stt_api_key: str = ""
-    # Speech-to-text model; blank = the provider's default (groq: whisper-large-v3-turbo).
+    # Speech-to-text model; blank = the provider's default (groq: whisper-large-v3, which is more
+    # accurate than -turbo for mixed English/Urdu speech).
     stt_model: str = ""
-    # Optional ISO-639-1 hint for transcription (e.g. "en"); blank = auto-detect.
+    # Optional ISO-639-1 hint for transcription (e.g. "en"); blank = auto-detect per chunk, which
+    # is what mixed English/Urdu lectures need.
     stt_language: str = ""
+    # Optional vocabulary/style hint sent with every chunk (max ~224 tokens, e.g. technical terms).
+    # The tail of the previous chunk's transcript is appended automatically for continuity.
+    stt_prompt: str = ""
+    # Client-side pacing below the Groq free-tier limits (20 RPM speech; 30 RPM / 8K TPM LLM).
+    stt_requests_per_minute: int = Field(default=18, ge=1)
+    llm_requests_per_minute: int = Field(default=25, ge=1)
+    llm_tokens_per_minute: int = Field(default=7_000, ge=500)
     tts_provider: str = ""
     tts_api_key: str = ""
 
@@ -55,7 +64,8 @@ class Settings(BaseSettings):
     # Path to an ffmpeg executable; blank = `ffmpeg` on PATH, then the bundled imageio-ffmpeg.
     ffmpeg_binary: str = ""
     # Longest audio chunk sent in one transcription request (also capped by the 25 MB limit).
-    stt_chunk_seconds: int = Field(default=600, ge=30, le=1200)
+    # Shorter chunks let Whisper re-detect the language more often in code-switched lectures.
+    stt_chunk_seconds: int = Field(default=120, ge=10, le=1200)
 
     @property
     def cors_origin_list(self) -> list[str]:
