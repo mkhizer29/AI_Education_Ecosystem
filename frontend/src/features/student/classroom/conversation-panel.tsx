@@ -10,8 +10,7 @@ import { ComingIn, ErrorNotice } from "../ui/states";
 
 /**
  * AI instructor conversation: session start, message history and the student composer.
- * Talks to the real `/instructor/*` contract; replies come from P02 once it is implemented.
- * Voice controls are placeholders for P03.
+ * Talks to the real `/instructor/*` endpoints (P02). Voice controls are placeholders for P03.
  */
 export function ConversationPanel({
   studentId,
@@ -22,13 +21,16 @@ export function ConversationPanel({
   context: LessonContext;
   lessonTitle: string | null;
 }) {
-  const { state, messages, sending, sendError, start, send } = useLessonSession(studentId, context);
+  const { state, messages, pendingText, sending, sendError, start, send, reset } =
+    useLessonSession(studentId, context);
   const [draft, setDraft] = useState("");
-  const listRef = useRef<HTMLOListElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const active = state.status === "active";
+  const showConversation = messages.length > 0 || pendingText !== null;
 
   useEffect(() => {
-    listRef.current?.lastElementChild?.scrollIntoView({ block: "end", behavior: "smooth" });
+    const el = scrollRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); // only the chat scrolls
   }, [messages.length, sending]);
 
   async function submit(e?: FormEvent) {
@@ -65,13 +67,30 @@ export function ConversationPanel({
             <p className="truncate text-xs text-muted">{lessonTitle ?? "Choose a lesson"}</p>
           </div>
         </div>
-        <SessionBadge status={state.status} />
+        <div className="flex shrink-0 items-center gap-2">
+          {active && (
+            <button
+              type="button"
+              onClick={reset}
+              disabled={sending}
+              title="Start a new conversation for this lesson"
+              className="rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-border/50 hover:text-foreground disabled:opacity-40"
+            >
+              Start over
+            </button>
+          )}
+          <SessionBadge status={state.status} />
+        </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4">
-        {messages.length === 0 ? (
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
+        {!showConversation ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
-            {state.status === "failed" ? (
+            {state.status === "restoring" ? (
+              <p role="status" className="text-sm text-muted">
+                Reopening your lesson…
+              </p>
+            ) : state.status === "failed" ? (
               <div className="w-full max-w-sm text-left">
                 <ErrorNotice error={state.error} onRetry={start} />
                 <p className="mt-3 text-xs text-muted">
@@ -102,10 +121,17 @@ export function ConversationPanel({
             )}
           </div>
         ) : (
-          <ol ref={listRef} className="space-y-3" aria-live="polite">
+          <ol className="space-y-3" aria-live="polite">
             {messages.map((m) => (
               <MessageBubble key={m.message_id} message={m} />
             ))}
+            {pendingText !== null && (
+              <li className="flex justify-end">
+                <div className="max-w-[88%] rounded-2xl rounded-br-md bg-violet-600/80 px-3.5 py-2.5 text-sm leading-relaxed text-white dark:bg-violet-500/80">
+                  <MathText text={pendingText} />
+                </div>
+              </li>
+            )}
             {sending && (
               <li className="flex items-center gap-1.5 px-1 text-xs text-muted">
                 <span className="size-1.5 animate-bounce rounded-full bg-violet-400" />
@@ -179,6 +205,7 @@ export function ConversationPanel({
 function SessionBadge({ status }: { status: string }) {
   const styles: Record<string, [string, string]> = {
     idle: ["Not started", "bg-border/70 text-muted"],
+    restoring: ["Reopening…", "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200"],
     starting: ["Connecting…", "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200"],
     active: ["Live", "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"],
     failed: ["Unavailable", "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"],

@@ -5,3 +5,5 @@ pydantic==2.14.3
 pydantic-settings==2.16.3
 SQLAlchemy==2.0.58
 python-multipart==0.0.34
+# LLM provider SDK for the student instructor (P02); only imported when LLM_PROVIDER=anthropic.
+anthropic==2.4.0

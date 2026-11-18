@@ -8,24 +8,10 @@ from fastapi.testclient import TestClient
 
 ATT = "att_5b7e2a9c1d3f4e60"
 REC = "rec_9e8d7c6b5a493827"
-SES = "ses_3f9a1c2b7d4e4b0a"
 TOPIC = "topic_simultaneous_linear_equations"
 
 PLACEHOLDERS = [
     # (method, path, json body, issue)
-    (
-        "post",
-        "/api/v1/instructor/sessions",
-        {"student_id": "stu_demo_ali", "context": {"topic_id": TOPIC}},
-        "P02",
-    ),
-    ("get", f"/api/v1/instructor/sessions/{SES}", None, "P02"),
-    (
-        "post",
-        f"/api/v1/instructor/sessions/{SES}/messages",
-        {"student_id": "stu_demo_ali", "text": "Hi"},
-        "P02",
-    ),
     (
         "post",
         "/api/v1/practice/attempts",

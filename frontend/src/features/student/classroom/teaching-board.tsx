@@ -99,7 +99,7 @@ export function TeachingBoard({ lesson }: { lesson: Lesson }) {
       </div>
 
       <footer className="border-t border-border bg-background/60 px-5 py-2.5 text-xs text-muted">
-        Worked example from the curriculum. Live AI teaching on this board arrives with P02 and
+        Worked example from the curriculum. The AI instructor&apos;s board steps appear here in
         P04.
       </footer>
     </section>

@@ -122,6 +122,7 @@ keys — those come from the provider's developer console.
 | Area | State |
 |---|---|
 | Health, curriculum read API, dev identities | ✅ implemented |
-| Instructor, practice, learning progress, teacher endpoints | 🚧 contract fixed, returns `501` with the owning Linear issue |
-| Student classroom UI (P01) | ✅ implemented — AI conversation, voice, whiteboard and practice still 🚧 (P02–P05) |
+| Instructor endpoints (P02) | ✅ implemented — Claude via `LLM_PROVIDER=anthropic` (see `.env.example`) |
+| Practice, learning progress, teacher endpoints | 🚧 contract fixed, returns `501` with the owning Linear issue |
+| Student classroom UI (P01) + AI conversation (P02) | ✅ implemented — voice, whiteboard and practice still 🚧 (P03–P05) |
 | Teacher page | 🚧 placeholder showing live backend connectivity |

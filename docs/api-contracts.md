@@ -109,12 +109,19 @@ Those live in `QuestionReference` (server-side only), available to backend code 
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|
-| POST | `/instructor/sessions` | `StartLessonSessionRequest` | `LessonSession` (201) | 🚧 P02 |
-| GET | `/instructor/sessions/{session_id}` | – | `LessonSession` with `messages[]` | 🚧 P02 |
-| POST | `/instructor/sessions/{session_id}/messages` | `StudentMessageRequest` | `StudentMessageResponse` | 🚧 P02 |
+| POST | `/instructor/sessions` | `StartLessonSessionRequest` | `LessonSession` (201) | ✅ |
+| GET | `/instructor/sessions/{session_id}` | – | `LessonSession` with `messages[]` | ✅ |
+| POST | `/instructor/sessions/{session_id}/messages` | `StudentMessageRequest` | `StudentMessageResponse` | ✅ |
 
 - `LessonContext` = `topic_id` + optional `lesson_id`, `question_id`, `assignment_id`,
   `focus_misconception_id`. A revision lesson opened from an assignment sets the last two.
+- **Behaviour (P02):** starting a session validates the student (404), topic/lesson/question/
+  misconception/assignment IDs (404) and that each belongs to the topic (422
+  `validation_error`, `loc` = the field); no AI key is needed to start. Sending a message needs
+  the LLM (`503 ai_not_configured` otherwise); provider failures or unreadable replies return
+  `503 service_unavailable` with `details.reason` and store nothing, so the student can resend.
+  A student posting to another student's session gets `404`. The student message and the reply
+  are stored together, in order; `GET` returns the full history.
 - `StudentMessageRequest.input_mode` is `"text"` or `"voice"`. Voice is transcribed **before**
   sending (in the browser, or by a future speech endpoint).
 - Instructor `ChatMessage` carries `text` (may contain inline LaTeX `$...$`), `speech_text`
@@ -228,9 +235,10 @@ domain in [`backend/app/db/models/`](../backend/app/db/models/):
 | `practice.py` | `attempts`, `attempt_steps` (step + checker result), `hints` |
 | `teacher.py` | `recordings` (incl. `summary`/`feedback` JSON), `transcript_segments` |
 | `assignments.py` | `revision_assignments` |
+| `instructor.py` | `instructor_sessions` (student + `LessonContext` + status), `instructor_messages` (role, text, speech text, whiteboard actions JSON, `position` for order) |
 
-Lesson sessions/messages have no table yet; P02 adds one if it needs persistence (a DB model
-change — see the workflow guide).
+The instructor tables (P02) are new tables only; the backend creates them on the next start, so
+existing local databases need no reseed.
 
 ## 5. Assumptions to confirm
 
