@@ -6,7 +6,7 @@ When you implement an endpoint, delete its row here and add real tests in your d
 import pytest
 from fastapi.testclient import TestClient
 
-ATT = "att_5b7e2a9c1d3f4e60"
+ATT = "att_5b7e2a9c1d3f4e60"  # validation runs before any lookup, so it need not exist
 REC = "rec_9e8d7c6b5a493827"
 SES = "ses_3f9a1c2b7d4e4b0a"
 TOPIC = "topic_simultaneous_linear_equations"
@@ -26,28 +26,6 @@ PLACEHOLDERS = [
         {"student_id": "stu_demo_ali", "text": "Hi"},
         "P02",
     ),
-    (
-        "post",
-        "/api/v1/practice/attempts",
-        {"student_id": "stu_demo_ali", "question_id": "q_sle_001"},
-        "P15",
-    ),
-    ("get", f"/api/v1/practice/attempts/{ATT}", None, "P15"),
-    (
-        "post",
-        f"/api/v1/practice/attempts/{ATT}/steps",
-        {"step_index": 0, "expression": "x=3"},
-        "P13",
-    ),
-    ("post", f"/api/v1/practice/attempts/{ATT}/hints", {}, "P14"),
-    ("put", f"/api/v1/practice/attempts/{ATT}/annotations", {"annotations": []}, "P15"),
-    ("post", f"/api/v1/practice/attempts/{ATT}/complete", None, "P15"),
-    ("get", "/api/v1/students/stu_demo_ali/attempts", None, "P15"),
-    ("get", f"/api/v1/students/stu_demo_ali/topics/{TOPIC}/evidence", None, "P15"),
-    ("get", "/api/v1/classes/cls_demo_grade10", None, "P15"),
-    ("get", f"/api/v1/classes/cls_demo_grade10/topics/{TOPIC}/insights", None, "P15"),
-    ("get", "/api/v1/assignments?student_id=stu_demo_ali", None, "P15"),
-    ("patch", "/api/v1/assignments/asg_4a5b6c7d8e9f0a1b", {"status": "completed"}, "P15"),
     ("get", "/api/v1/teacher/recordings", None, "P07"),
     ("get", f"/api/v1/teacher/recordings/{REC}", None, "P07"),
     ("post", f"/api/v1/teacher/recordings/{REC}/process", None, "P08"),
