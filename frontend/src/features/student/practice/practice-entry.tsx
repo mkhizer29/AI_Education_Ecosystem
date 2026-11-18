@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 
 import { useQuestion } from "../lib/curriculum";
 import { MathExpr } from "../ui/math";
@@ -24,7 +24,8 @@ export function PracticeEntry({ questionId }: { questionId: string }) {
     const value = searchParams.get(key);
     if (value && ID_PATTERN.test(value)) back.set(key, value);
   }
-  const backHref = back.size > 0 ? `/student?${back}` : "/student";
+  const topic = back.get("topic");
+  const backHref = topic ? `/student/practice?topic=${topic}` : "/student/practice";
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -32,13 +33,13 @@ export function PracticeEntry({ questionId }: { questionId: string }) {
         href={backHref}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-foreground"
       >
-        ← Back to lesson
+        ← All questions
       </Link>
 
       {question.status === "success" ? (
-        <article className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-          <header className="border-b border-border bg-gradient-to-r from-orange-50 to-violet-50 px-6 py-5 dark:from-orange-950/30 dark:to-violet-950/30">
-            <p className="text-xs font-semibold uppercase tracking-wider text-orange-800 dark:text-orange-200">
+        <article className="overflow-hidden rounded-3xl border border-border bg-surface paper">
+          <header className="border-b border-border bg-gradient-to-r from-yellow-50 to-teal-50 px-6 py-5 dark:from-yellow-950/30 dark:to-teal-950/30">
+            <p className="text-xs font-semibold uppercase tracking-wider text-yellow-800 dark:text-yellow-200">
               Exam-style practice
             </p>
             <h1 className="mt-1 text-xl font-semibold tracking-tight">{question.data.title}</h1>
@@ -69,7 +70,7 @@ export function PracticeEntry({ questionId }: { questionId: string }) {
         </div>
       )}
 
-      <section className="rounded-2xl border border-dashed border-orange-300 bg-orange-50/50 px-6 py-5 dark:border-orange-900 dark:bg-orange-950/20">
+      <section className="rounded-2xl border border-dashed border-yellow-300 bg-yellow-50/50 px-6 py-5 dark:border-yellow-900 dark:bg-yellow-950/20">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold">Practice workspace</h2>
           <ComingIn issue="P05" />
@@ -82,4 +83,10 @@ export function PracticeEntry({ questionId }: { questionId: string }) {
       </section>
     </div>
   );
+}
+
+/** Route entry: reads `[questionId]` from the URL. */
+export function PracticeEntryRoute() {
+  const { questionId } = useParams<{ questionId: string }>();
+  return <PracticeEntry questionId={questionId} />;
 }

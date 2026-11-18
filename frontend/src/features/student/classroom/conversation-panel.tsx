@@ -14,6 +14,7 @@ import type { ChatMessage, LessonContext } from "@/lib/api/types";
 import { useLessonSession, type InputMode } from "../lib/use-lesson-session";
 import { MathText } from "../ui/math";
 import { ErrorNotice } from "../ui/states";
+import { Sticker } from "../ui/stickers";
 import { useReadAloudPreference } from "../voice/read-aloud-preference";
 import { spokenTextFor } from "../voice/spoken-text";
 import { useSpeechRecognition } from "../voice/use-speech-recognition";
@@ -135,13 +136,13 @@ export function ConversationPanel({
   return (
     <section
       aria-labelledby="instructor-title"
-      className="flex h-[36rem] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm lg:h-[calc(100dvh-9rem)] lg:min-h-[32rem]"
+      className="flex h-[36rem] flex-col overflow-hidden rounded-3xl border border-border bg-surface paper lg:h-[calc(100dvh-9rem)] lg:min-h-[32rem]"
     >
       <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <span
             aria-hidden
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-orange-400 text-sm font-semibold text-white"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-teal-500 to-yellow-400 text-sm font-semibold text-white"
           >
             AI
           </span>
@@ -190,6 +191,7 @@ export function ConversationPanel({
               </p>
             ) : (
               <div className="max-w-xs">
+                <Sticker kind="chat" size={64} tilt={-6} className="mb-3" />
                 <p className="text-sm font-medium">Learn with your AI instructor</p>
                 <p className="mt-1 text-sm text-muted">
                   Start a session to get explanations and ask follow-up questions about this
@@ -199,7 +201,7 @@ export function ConversationPanel({
                   type="button"
                   onClick={start}
                   disabled={state.status === "starting"}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 disabled:opacity-60 dark:bg-violet-500 dark:hover:bg-violet-400"
+                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 disabled:opacity-60 dark:bg-teal-500 dark:hover:bg-teal-400"
                 >
                   {state.status === "starting" ? "Starting…" : "Start lesson"}
                 </button>
@@ -219,16 +221,16 @@ export function ConversationPanel({
             ))}
             {pendingText !== null && (
               <li className="flex justify-end">
-                <div className="max-w-[88%] rounded-2xl rounded-br-md bg-violet-600/80 px-3.5 py-2.5 text-sm leading-relaxed text-white dark:bg-violet-500/80">
+                <div className="max-w-[88%] rounded-2xl rounded-br-md bg-teal-600/80 px-3.5 py-2.5 text-sm leading-relaxed text-white dark:bg-teal-500/80">
                   <MathText text={pendingText} />
                 </div>
               </li>
             )}
             {sending && (
               <li className="flex items-center gap-1.5 px-1 text-xs text-muted">
-                <span className="size-1.5 animate-bounce rounded-full bg-violet-400" />
-                <span className="size-1.5 animate-bounce rounded-full bg-violet-400 [animation-delay:120ms]" />
-                <span className="size-1.5 animate-bounce rounded-full bg-violet-400 [animation-delay:240ms]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-teal-400" />
+                <span className="size-1.5 animate-bounce rounded-full bg-teal-400 [animation-delay:120ms]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-teal-400 [animation-delay:240ms]" />
                 <span className="sr-only">Instructor is replying</span>
               </li>
             )}
@@ -260,7 +262,7 @@ export function ConversationPanel({
                 ? "Ask a question… (Enter to send)"
                 : "Start the lesson to ask questions"
           }
-          className="block w-full resize-none rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus-visible:border-violet-500 focus-visible:ring-2 focus-visible:ring-violet-500/30 disabled:cursor-not-allowed disabled:opacity-60"
+          className="block w-full resize-none rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus-visible:border-teal-500 focus-visible:ring-2 focus-visible:ring-teal-500/30 disabled:cursor-not-allowed disabled:opacity-60"
         />
         <div className="flex flex-wrap items-center gap-2">
           <VoiceControls
@@ -278,7 +280,7 @@ export function ConversationPanel({
           <button
             type="submit"
             disabled={!active || sending || listening || draft.trim() === ""}
-            className="ml-auto rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-violet-500 dark:hover:bg-violet-400"
+            className="ml-auto rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-teal-500 dark:hover:bg-teal-400"
           >
             Send
           </button>
@@ -306,8 +308,8 @@ export function ConversationPanel({
 function SessionBadge({ status }: { status: string }) {
   const styles: Record<string, [string, string]> = {
     idle: ["Not started", "bg-border/70 text-muted"],
-    restoring: ["Reopening…", "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200"],
-    starting: ["Connecting…", "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200"],
+    restoring: ["Reopening…", "bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200"],
+    starting: ["Connecting…", "bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200"],
     active: ["Live", "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"],
     failed: ["Unavailable", "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"],
   };
@@ -330,13 +332,13 @@ function MessageBubble({
 }) {
   const mine = message.role === "student";
   return (
-    <li className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+    <li className={`pop-in flex ${mine ? "justify-end" : "justify-start"}`}>
       <div
         className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
           mine
-            ? "rounded-br-md bg-violet-600 text-white dark:bg-violet-500"
+            ? "rounded-br-md bg-teal-600 text-white dark:bg-teal-500"
             : `rounded-bl-md border bg-background ${
-                speaking ? "border-violet-400 ring-2 ring-violet-400/30" : "border-border"
+                speaking ? "border-teal-400 ring-2 ring-teal-400/30" : "border-border"
               }`
         }`}
       >
@@ -353,8 +355,8 @@ function MessageBubble({
                 type="button"
                 onClick={onSpeak}
                 aria-label={speaking ? "Stop reading this reply" : "Read this reply aloud"}
-                className={`inline-flex items-center gap-1 font-medium hover:text-violet-700 dark:hover:text-violet-300 ${
-                  speaking ? "text-violet-700 dark:text-violet-300" : ""
+                className={`inline-flex items-center gap-1 font-medium hover:text-teal-700 dark:hover:text-teal-300 ${
+                  speaking ? "text-teal-700 dark:text-teal-300" : ""
                 }`}
               >
                 <SpeakerIcon off={speaking} />

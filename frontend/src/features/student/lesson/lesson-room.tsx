@@ -1,0 +1,127 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import type { CSSProperties } from "react";
+import { useState } from "react";
+
+import { DEMO } from "@/lib/demo";
+
+import { ConversationPanel } from "../classroom/conversation-panel";
+import { TeachingBoard } from "../classroom/teaching-board";
+import { useLesson, useTopic } from "../lib/curriculum";
+import { ErrorNotice, LoadingBlock } from "../ui/states";
+import { Sticker } from "../ui/stickers";
+
+type Tab = "board" | "instructor";
+
+/**
+ * Lesson room (screen 2 of 3): one lesson, the teaching board and the AI instructor.
+ * On wide screens both are side by side; on phones the student switches between them.
+ */
+export function LessonRoom({ lessonId }: { lessonId: string }) {
+  const lesson = useLesson(lessonId);
+  const topicId = lesson.status === "success" ? lesson.data.topic_id : null;
+  const topic = useTopic(topicId);
+  const [tab, setTab] = useState<Tab>("instructor");
+
+  if (lesson.status === "error") {
+    return (
+      <div className="mx-auto max-w-xl space-y-4">
+        <ErrorNotice error={lesson.error} onRetry={lesson.reload} />
+        <Link href="/student" className="text-sm font-medium text-teal-700 hover:underline dark:text-teal-300">
+          ← Back to all lessons
+        </Link>
+      </div>
+    );
+  }
+  if (lesson.status !== "success" || topicId === null) {
+    return (
+      <div className="rounded-3xl border border-border bg-surface p-8">
+        <LoadingBlock label="Opening lesson" lines={5} />
+      </div>
+    );
+  }
+
+  const homeHref = `/student?topic=${topicId}`;
+  const tabButton = (value: Tab, label: string) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={tab === value}
+      onClick={() => setTab(value)}
+      className={`flex-1 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+        tab === value ? "bg-teal-700 text-white dark:bg-teal-400 dark:text-teal-950" : "text-muted"
+      }`}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <div className="space-y-5">
+      <header className="rise-in flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <Link href={homeHref} className="text-sm font-medium text-muted hover:text-foreground">
+            ← All lessons
+          </Link>
+          <p className="mt-3 text-xs font-medium uppercase tracking-wider text-teal-700 dark:text-teal-300">
+            {topic.status === "success" ? topic.data.name : "Lesson"}
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{lesson.data.title}</h1>
+        </div>
+        {topic.status === "success" && topic.data.objectives.length > 0 && (
+          <details className="group max-w-md rounded-2xl border border-border bg-surface px-4 py-2.5 text-sm paper">
+            <summary className="flex cursor-pointer list-none items-center gap-2 font-medium">
+              <Sticker kind="check" size={22} float={false} />
+              What you&apos;ll learn
+              <span aria-hidden className="ml-auto text-muted transition-transform group-open:rotate-180">⌄</span>
+            </summary>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
+              {topic.data.objectives.map((o) => (
+                <li key={o.objective_id}>{o.description}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </header>
+
+      <div role="tablist" aria-label="Lesson view" className="flex rounded-full border border-border bg-surface p-1 lg:hidden">
+        {tabButton("instructor", "AI instructor")}
+        {tabButton("board", "Board")}
+      </div>
+
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_25rem]">
+        <div className={`rise-in min-w-0 ${tab === "board" ? "" : "hidden"} lg:block`} style={{ "--delay": "80ms" } as CSSProperties}>
+          <TeachingBoard lesson={lesson.data} />
+        </div>
+        <div className={`rise-in min-w-0 lg:sticky lg:top-4 ${tab === "instructor" ? "" : "hidden"} lg:block`} style={{ "--delay": "140ms" } as CSSProperties}>
+          <ConversationPanel
+            key={`${topicId}:${lessonId}`}
+            studentId={DEMO.studentId}
+            context={{ topic_id: topicId, lesson_id: lessonId }}
+            lessonTitle={lesson.data.title}
+          />
+        </div>
+      </div>
+
+      <Link
+        href={`/student/practice?topic=${topicId}`}
+        className="lift group flex items-center gap-4 rounded-3xl border border-yellow-300/70 bg-yellow-50 p-5 hover:border-yellow-400 dark:border-yellow-500/30 dark:bg-yellow-500/10"
+      >
+        <Sticker kind="target" size={48} tilt={8} float={false} />
+        <span className="flex-1">
+          <span className="block font-semibold">Ready to try it yourself?</span>
+          <span className="block text-sm text-muted">Practise exam-style questions on this topic.</span>
+        </span>
+        <span aria-hidden className="text-xl transition-transform group-hover:translate-x-1">→</span>
+      </Link>
+    </div>
+  );
+}
+
+/** Route entry: reads `[lessonId]` from the URL. */
+export function LessonRoute() {
+  const { lessonId } = useParams<{ lessonId: string }>();
+  return <LessonRoom lessonId={lessonId} />;
+}

@@ -1,11 +1,53 @@
 /*
- * Student-area styles that Tailwind utilities can't express neatly. Imported only by the
- * student routes, so the shared layout and other areas are unaffected.
+ * Student-area theme and styles. Imported only by the student layout, so the shared layout,
+ * home page and teacher area are unaffected.
+ *
+ * Theme: deep teal for actions, sunny yellow for highlights and stickers, on a warm paper
+ * background. The shared design tokens (--surface, --border, --muted, ...) are redefined inside
+ * `.student-theme`, so every existing utility such as `bg-surface` picks up the new colours.
  */
 
+.student-theme {
+  --background: #f7f5ef;
+  --foreground: #12302b;
+  --surface: #ffffff;
+  --border: #e5e0d4;
+  --muted: #5f6f6a;
+  --accent: #0f766e;
+  --paper-shadow: 0 1px 2px rgb(18 48 43 / 0.05), 0 8px 24px -12px rgb(18 48 43 / 0.18);
+  color: var(--foreground);
+}
+
+@media (prefers-color-scheme: dark) {
+  .student-theme {
+    --background: #0d1513;
+    --foreground: #e6efea;
+    --surface: #14201d;
+    --border: #25352f;
+    --muted: #93a6a0;
+    --accent: #2dd4bf;
+    --paper-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -14px rgb(0 0 0 / 0.6);
+  }
+}
+
+/* The page background behind the student area (the shared <body> keeps its own elsewhere). */
+body:has(.student-theme) {
+  background: #f7f5ef;
+}
+@media (prefers-color-scheme: dark) {
+  body:has(.student-theme) {
+    background: #0d1513;
+  }
+}
+
+/* Soft card shadow used across the student screens. */
+.paper {
+  box-shadow: var(--paper-shadow);
+}
+
 /*
- * The shared layout centres pages in a 64rem column. The classroom needs a wider teaching
- * area, so it extends past that column (up to 88rem) while keeping a 1rem gutter.
+ * The shared layout centres pages in a 64rem column. Student screens need more room, so they
+ * extend past that column (up to 88rem) while keeping a 1rem gutter.
  */
 .student-bleed {
   margin-inline: calc(50% - min(44rem, 50vw - 1rem));
@@ -21,16 +63,61 @@
   background-position: -11px -11px;
 }
 
-/* Newly revealed worked-example steps fade in. */
-.board-step {
-  animation: board-step-in 260ms ease-out both;
-}
+/* --- Motion (all of it is switched off for prefers-reduced-motion) ------------------- */
 
-@keyframes board-step-in {
+/* Screens and cards rise in gently; `--delay` staggers lists. */
+.rise-in {
+  animation: rise-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(10px);
   }
+}
+
+/* Chat bubbles pop in. */
+.pop-in {
+  animation: pop-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+/* Stickers float slowly at their own tilt (`--tilt`). */
+.sticker {
+  transform: rotate(var(--tilt, 0deg));
+  animation: sticker-float 6s ease-in-out infinite;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes sticker-float {
+  0%,
+  100% {
+    transform: rotate(var(--tilt, 0deg)) translateY(0);
+  }
+  50% {
+    transform: rotate(calc(var(--tilt, 0deg) + 3deg)) translateY(-6px);
+  }
+}
+
+/* Lift on hover for clickable cards. */
+.lift {
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+.lift:hover {
+  transform: translateY(-2px);
+}
+
+/* Newly revealed worked-example steps fade in. */
+.board-step {
+  animation: rise-in 300ms ease-out both;
 }
 
 /* Countdown bar before a spoken question is sent (duration matches AUTO_SEND_MS). */
@@ -38,7 +125,6 @@
   transform-origin: left;
   animation: voice-countdown 3s linear forwards;
 }
-
 @keyframes voice-countdown {
   from {
     transform: scaleX(1);
@@ -49,10 +135,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .board-step {
-    animation: none;
-  }
+  .rise-in,
+  .pop-in,
+  .sticker,
+  .board-step,
   .voice-countdown {
     animation: none;
+  }
+  .lift:hover {
+    transform: none;
   }
 }

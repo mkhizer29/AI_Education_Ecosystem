@@ -27,11 +27,11 @@ export function TeachingBoard({ lesson }: { lesson: Lesson }) {
   return (
     <section
       aria-labelledby="board-title"
-      className="flex min-h-[28rem] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm lg:min-h-[max(32rem,calc(100dvh-9rem))]"
+      className="flex min-h-[28rem] flex-col overflow-hidden rounded-3xl border border-border bg-surface paper lg:min-h-[max(32rem,calc(100dvh-9rem))]"
     >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-violet-700 dark:text-violet-300">Teaching board</p>
+          <p className="text-xs font-medium text-teal-700 dark:text-teal-300">Teaching board</p>
           <h2 id="board-title" className="truncate text-base font-semibold">
             {lesson.title}
           </h2>
@@ -84,7 +84,7 @@ export function TeachingBoard({ lesson }: { lesson: Lesson }) {
                     onClick={() => setExampleIndex(i)}
                     className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                       i === exampleIndex
-                        ? "bg-violet-600 text-white dark:bg-violet-500"
+                        ? "bg-teal-600 text-white dark:bg-teal-500"
                         : "border border-border text-muted hover:text-foreground"
                     }`}
                   >
@@ -113,8 +113,8 @@ function WorkedExampleSteps({ example }: { example: WorkedExample }) {
 
   return (
     <div>
-      <div className="rounded-xl border border-orange-200/80 bg-orange-50/70 px-4 py-3 dark:border-orange-900/50 dark:bg-orange-950/30">
-        <p className="text-xs font-semibold text-orange-800 dark:text-orange-200">
+      <div className="rounded-xl border border-yellow-200/80 bg-yellow-50/70 px-4 py-3 dark:border-yellow-900/50 dark:bg-yellow-950/30">
+        <p className="text-xs font-semibold text-yellow-800 dark:text-yellow-200">
           Worked example · {example.title}
         </p>
         <div className="mt-1.5 text-[15px]">
@@ -132,7 +132,7 @@ function WorkedExampleSteps({ example }: { example: WorkedExample }) {
             key={step.index}
             className="board-step grid grid-cols-[2rem_1fr] items-start gap-3 rounded-xl px-2 py-2 sm:grid-cols-[2rem_minmax(8rem,auto)_1fr] sm:items-center"
           >
-            <span className="grid size-7 place-items-center rounded-full bg-violet-100 text-xs font-semibold text-violet-800 dark:bg-violet-950 dark:text-violet-200">
+            <span className="grid size-7 place-items-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800 dark:bg-teal-950 dark:text-teal-200">
               {i + 1}
             </span>
             <span className="text-lg">
@@ -156,7 +156,7 @@ function WorkedExampleSteps({ example }: { example: WorkedExample }) {
           type="button"
           onClick={() => setShown((n) => Math.min(total, n + 1))}
           disabled={done}
-          className="rounded-lg bg-violet-600 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-violet-500 dark:hover:bg-violet-400"
+          className="rounded-lg bg-teal-600 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-teal-500 dark:hover:bg-teal-400"
         >
           Next step
         </button>

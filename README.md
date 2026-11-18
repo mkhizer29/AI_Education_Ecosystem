@@ -37,7 +37,7 @@ Open:
 
 | URL | What you should see |
 |---|---|
-| <http://localhost:3000/student> | Student classroom (P01): topic picker, lesson board, AI instructor panel, practice entry |
+| <http://localhost:3000/student> | Student area: Learn (course + lessons), lesson room with AI instructor and voice, Practice |
 | <http://localhost:3000/teacher> | Teacher placeholder (P06–P10) + live backend connection panel |
 | <http://localhost:8000/api/v1/health> | `{"status": "ok", "database": "ok", ...}` |
 | <http://localhost:8000/api/v1/curriculum/topics/topic_simultaneous_linear_equations> | Seeded sample topic |

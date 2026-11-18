@@ -3,11 +3,23 @@
 Pages live in `src/app/student/`; everything else for the student area lives here. Call the
 backend only through `@/lib/api/client` and use types from `@/lib/api/types`.
 
+Three screens (Learn / Practice nav in `app/student/layout.tsx`):
+
+| Route | Screen |
+|---|---|
+| `/student?topic=` | Home — choose course and topic, see objectives, open a lesson or practice |
+| `/student/lesson/[lessonId]` | Lesson room — teaching board + AI instructor (tabs on phones) |
+| `/student/practice?topic=` → `/student/practice/[questionId]` | Practice list → question |
+
+Theme: teal + sunny yellow on warm paper, Lexend font, stickers and gentle motion
+(`student.css` redefines the shared tokens inside `.student-theme`; all motion respects
+`prefers-reduced-motion`).
+
 ```
-classroom/            P01 — the /student classroom
-  classroom.tsx         orchestrator: URL state (?topic=&lesson=), data loading, layout
+home/student-home.tsx  Home screen
+lesson/lesson-room.tsx Lesson room (+ LessonRoute reading the URL param)
+classroom/            building blocks shared by the screens
   curriculum-picker.tsx board → qualification → subject → topic selects (GET /curriculum/catalog)
-  lesson-sidebar.tsx    lessons, objectives and key ideas (GET /curriculum/topics/{id})
   teaching-board.tsx    central board: lesson summary + step-by-step worked examples
                         (GET /curriculum/lessons/{id}); P04 adds whiteboard actions + annotations
   conversation-panel.tsx AI instructor chat on /instructor/* (P02) with voice in and out (P03)
@@ -20,6 +32,7 @@ voice/                P03 — browser speech, no API keys
   voice-controls.tsx    Speak button, read-aloud switch, status line for every voice state
   read-aloud-preference.ts  per-browser on/off setting (off by default)
 practice/
+  practice-home.tsx     /student/practice — the topic's questions
   practice-entry.tsx    /student/practice/[questionId] — question view; workspace is P05
 lib/
   use-api-query.ts      tiny read hook: loading / success / error (ApiError) + reload
@@ -28,7 +41,9 @@ lib/
 ui/
   math.tsx              KaTeX rendering: <MathExpr latex> and <MathText text> (inline $...$)
   states.tsx            loading skeletons, error/501 notices, empty states, "Coming in Pxx" tag
-student.css           wide classroom layout, board dot-grid, step animation
+  stickers.tsx          decorative tilted sticker badges (aria-hidden)
+  student-nav.tsx       Learn / Practice nav and the signed-in demo student
+student.css           theme tokens, wide layout, board dot-grid, motion
 ```
 
 Unfinished backends are shown honestly: a `501 not_implemented` or `503 ai_not_configured`
