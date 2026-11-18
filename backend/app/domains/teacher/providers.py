@@ -40,15 +40,27 @@ DEFAULT_MODELS = {
 # honouring `retry-after` on 429 (free-tier per-minute limits).
 REQUEST_TIMEOUT_SECONDS = 120.0
 MAX_RETRIES = 3
+INTERACTIVE_MAX_WAIT_SECONDS = 12.0
 
 ProviderErrorKind = Literal["rate_limited", "unavailable", "auth", "bad_request", "bad_response"]
 
 
 class ProviderError(Exception):
-    def __init__(self, kind: ProviderErrorKind, message: str) -> None:
+    def __init__(
+        self, kind: ProviderErrorKind, message: str, retry_after: float | None = None
+    ) -> None:
         super().__init__(message)
         self.kind = kind
         self.message = message
+        self.retry_after = retry_after
+
+
+class PacerTimeout(Exception):
+    """Raised instead of waiting longer than an interactive caller allows."""
+
+    def __init__(self, retry_after: float) -> None:
+        super().__init__(f"retry after {retry_after:.0f}s")
+        self.retry_after = retry_after
 
 
 @dataclass(frozen=True)
@@ -118,8 +130,11 @@ class Pacer:
         self._events: deque[tuple[float, int]] = deque()
         self._lock = threading.Lock()
 
-    def acquire(self, tokens: int = 0) -> float:
-        """Block until a request of `tokens` fits the last 60 s window; return seconds waited."""
+    def acquire(self, tokens: int = 0, max_wait: float | None = None) -> float:
+        """Block until a request of `tokens` fits the last 60 s window; return seconds waited.
+
+        With `max_wait`, raise `PacerTimeout` instead of waiting longer (interactive calls).
+        """
         waited = 0.0
         with self._lock:
             while True:
@@ -132,6 +147,8 @@ class Pacer:
                     self._events.append((now, tokens))
                     return waited
                 delay = max(0.05, self._events[0][0] + 60 - now)
+                if max_wait is not None and waited + delay > max_wait:
+                    raise PacerTimeout(waited + delay)
                 self._sleep(delay)
                 waited += delay
 
@@ -290,6 +307,8 @@ class GroqJsonLLM:
     name: str = "groq"
     client: Any = field(default=None, repr=False)
     pacer: Pacer | None = field(default=None, repr=False)
+    # Interactive callers (Virtual TA) fail fast instead of waiting for the per-minute window.
+    max_wait: float | None = None
 
     def __post_init__(self) -> None:
         if self.client is None:
@@ -308,7 +327,19 @@ class GroqJsonLLM:
 
         if self.pacer:
             prompt_tokens = estimate_tokens(system, user)
-            self.pacer.acquire(prompt_tokens + min(max_output_tokens, prompt_tokens + 300))
+            try:
+                self.pacer.acquire(
+                    prompt_tokens + min(max_output_tokens, prompt_tokens + 300),
+                    max_wait=self.max_wait,
+                )
+            except PacerTimeout as exc:
+                seconds = max(1, round(exc.retry_after))
+                raise ProviderError(
+                    "rate_limited",
+                    f"The free-tier AI limit for this minute is used up. Try again in about "
+                    f"{seconds} seconds.",
+                    retry_after=seconds,
+                ) from exc
         try:
             response = self.client.chat.completions.create(
                 model=self.model,
@@ -370,7 +401,8 @@ class ProcessingProviders:
         pacer = shared_pacer(("groq", "stt", model), self.settings.stt_requests_per_minute)
         return GroqSpeechToText(api_key=self.settings.stt_api_key, model=model, pacer=pacer)
 
-    def llm(self) -> JsonLLM:
+    def llm(self, *, interactive: bool = False) -> JsonLLM:
+        """`interactive=True` (Virtual TA requests): never wait long for the rate-limit window."""
         self.check_llm()
         model = self.llm_model
         pacer = shared_pacer(
@@ -378,7 +410,12 @@ class ProcessingProviders:
             self.settings.llm_requests_per_minute,
             self.settings.llm_tokens_per_minute,
         )
-        return GroqJsonLLM(api_key=self.settings.llm_api_key, model=model, pacer=pacer)
+        return GroqJsonLLM(
+            api_key=self.settings.llm_api_key,
+            model=model,
+            pacer=pacer,
+            max_wait=INTERACTIVE_MAX_WAIT_SECONDS if interactive else None,
+        )
 
     @property
     def llm_model(self) -> str:

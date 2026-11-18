@@ -205,7 +205,7 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
 | GET | `/teacher/recordings/{recording_id}/summary` | – | `LessonSummary` | ✅ P08 |
 | GET | `/teacher/recordings/{recording_id}/transcript/views/{mode}` | `mode`: `original` / `mixed` / `english` | `TranscriptView` | ✅ P08 (additive) |
 | POST | `/teacher/recordings/{recording_id}/transcript/views/{mode}` | `mode`: `mixed` / `english` | `TranscriptView` (202, or 200 if cached) | ✅ P08 (additive) |
-| POST | `/teacher/recordings/{recording_id}/questions` | `TeacherQuestionRequest` | `TeacherAnswer` | 🚧 P09 |
+| POST | `/teacher/recordings/{recording_id}/questions` | `TeacherQuestionRequest` | `TeacherAnswer` | ✅ P09 |
 | GET | `/teacher/recordings/{recording_id}/feedback` | – | `TeachingFeedback` | 🚧 P10 |
 
 - **Upload rules (P07):** MP3, WAV, M4A, MP4 or WebM, up to `MAX_UPLOAD_MB` (default 200).
@@ -243,6 +243,13 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
 - **Evidence:** every summary topic, TA answer and observation cites `EvidenceRef`
   (`recording_id`, `segment_id`, `start_ms`, `end_ms`, `quote`).
 - `TeacherAnswer.answerable = false` when the recording doesn't contain the answer.
+- **Virtual TA (P09):** answers come only from stored P08 data. Every `evidence` item is a real
+  segment of that recording, with stored times; `quote` is verbatim original text (never a
+  translation). An answer without valid evidence is returned as `answerable=false`. Errors: 404
+  (unknown or not owned), 422 (unknown teacher, blank or too-long question), 409 (not ready),
+  503 `ai_not_configured` / `service_unavailable` (`details.reason`: `rate_limited`, `unavailable`,
+  `bad_response`, plus `retry_after_seconds`). The contract is stateless (one question per call).
+  Details: [teacher-processing.md](teacher-processing.md).
 - `TeachingObservation.kind` separates `observation` (evidenced) from `suggestion` (tentative).
   **No teacher-quality score** is ever returned.
 

@@ -39,7 +39,7 @@ never sets a status locally. See `docs/teacher-processing.md`.
 | Recordings list, upload, detail | `GET/POST /teacher/recordings`, `GET …/{id}` | P07 Khizer | **live** |
 | Process / retry, live status | `POST …/{id}/process`, polling `GET …/{id}` | P08 Khizer | **live** |
 | Transcript, summary | `GET …/transcript`, `GET …/summary` | P08 Khizer | **live** |
-| Virtual TA | `POST …/questions` | P09 Khizer | 501 |
+| Virtual TA (per-recording chat, evidence links) | `POST …/questions` | P09 Khizer | **live** |
 | Teaching feedback | `GET …/feedback` | P10 Khizer | 501 |
 | Class roster | `GET /classes/{id}` → falls back to `/dev/identities` | P15 Kabeer | 501 (fallback is real seeded data) |
 | Class insights, student evidence, attempts | `/classes/{id}/topics/{t}/insights`, `/students/…` | P15 Kabeer | 501 |

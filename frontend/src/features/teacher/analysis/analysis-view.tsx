@@ -42,7 +42,8 @@ function Workspace({ recordings, isSample }: { recordings: Recording[]; isSample
   const pathname = usePathname();
   const params = useSearchParams();
   const { topicName } = useTeacherWorkspace();
-  const [focusSegmentId, setFocusSegmentId] = useState<string | null>(null);
+  // ?segment= (e.g. an evidence link from the Virtual TA page) opens the transcript at that line.
+  const [focusSegmentId, setFocusSegmentId] = useState<string | null>(() => params.get("segment"));
 
   // The URL is the source of truth so analyses can be linked and bookmarked.
   const requested = params.get("recording");

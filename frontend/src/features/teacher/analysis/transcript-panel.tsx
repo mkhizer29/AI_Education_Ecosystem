@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, Info, Languages, LoaderCircle, RefreshCw, Search, TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import type { Recording, TranscriptView, TranscriptViewMode } from "@/lib/api/types";
 import { ApiNotice } from "../components/api-notice";
@@ -296,6 +296,14 @@ export function TranscriptPanel({
     original: useTranscriptView(recording.recording_id, "original", available),
   };
   const query = views[mode];
+
+  // Evidence always points at original segments. If the chosen view isn't generated yet, show the
+  // Original view so the cited line is visible (no AI call is made to generate anything).
+  const showOriginal = useEffectEvent(() => onModeChange("original"));
+  const viewNotReady = query.status === "success" && query.data?.status !== "ready";
+  useEffect(() => {
+    if (focusSegmentId && viewNotReady && mode !== "original") showOriginal();
+  }, [focusSegmentId, viewNotReady, mode]);
   // Detected languages (e.g. "english+urdu") come from the original transcript.
   const transcript = useApiQuery(available ? `transcript:${recording.recording_id}` : null, () =>
     getTranscript(recording.recording_id),

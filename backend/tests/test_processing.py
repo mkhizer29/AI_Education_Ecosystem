@@ -190,7 +190,8 @@ class FakeProviders(ProcessingProviders):
     def speech_to_text(self):
         return self.stt
 
-    def llm(self):
+    def llm(self, *, interactive: bool = False):
+        self.last_llm_interactive = interactive
         return self.fake_llm
 
 

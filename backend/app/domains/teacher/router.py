@@ -4,7 +4,8 @@
 - P08 processing, transcript, summary: implemented (see `processing_service.py`), plus
   bilingual transcript views (original / English + Roman Urdu / English only), see
   `transcript_view_service.py`.
-- P09 Q&A and P10 feedback: placeholders returning HTTP 501.
+- P09 Virtual TA Q&A: implemented (see `qa_service.py`, `retrieval_service.py`).
+- P10 feedback: placeholder returning HTTP 501.
 
 Stored files are opened with `recording_service.recording_file_path(settings, row)`.
 Transcription/LLM work should call `require_speech_to_text` / `require_llm` first so missing keys
@@ -29,7 +30,12 @@ from app.contracts.teacher import (
     TranscriptViewMode,
 )
 from app.core.errors import not_implemented
-from app.domains.teacher import processing_service, recording_service, transcript_view_service
+from app.domains.teacher import (
+    processing_service,
+    qa_service,
+    recording_service,
+    transcript_view_service,
+)
 from app.domains.teacher.providers import ProcessingProviders
 
 router = APIRouter(prefix="/teacher", tags=["teacher"], responses=PLACEHOLDER_RESPONSES)
@@ -191,9 +197,11 @@ def get_summary(recording_id: RecordingId, db: DbSession) -> LessonSummary:
     summary="[P09] Ask the virtual TA about this recording (grounded in the transcript)",
 )
 def ask_question(
-    recording_id: RecordingId, body: TeacherQuestionRequest, db: DbSession, settings: AppSettings
+    recording_id: RecordingId, body: TeacherQuestionRequest, db: DbSession, providers: Providers
 ) -> TeacherAnswer:
-    raise not_implemented("P09")
+    # Grounded in the stored P08 transcript/summary only (see qa_service.py). 404 unknown/not
+    # owned, 409 not ready, 422 invalid, 503 AI not configured / rate-limited / unavailable.
+    return qa_service.answer_question(db, providers, recording_id, body)
 
 
 @router.get(

@@ -14,6 +14,7 @@ import { QueryView } from "../components/query-view";
 import { formatDate } from "../lib/format";
 import { useRecordings } from "../recordings/use-recordings";
 import { AssistantPanel } from "./assistant-panel";
+import { evidenceHref } from "./ta-state";
 
 function Conversation({ recordings, isSample }: { recordings: Recording[]; isSample: boolean }) {
   const router = useRouter();
@@ -61,7 +62,8 @@ function Conversation({ recordings, isSample }: { recordings: Recording[]; isSam
           <ShieldCheck className="size-5 text-lilac-600" aria-hidden />
           <p className="mt-2 text-sm font-medium text-ink">Grounded, not guessed</p>
           <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
-            The assistant answers only from the selected lesson’s transcript and cites timestamps.
+            The assistant answers only from the selected lesson’s transcript, cites timestamps you can
+            open, and says when the recording doesn’t contain the answer.
           </p>
         </div>
       </div>
@@ -84,7 +86,13 @@ function Conversation({ recordings, isSample }: { recordings: Recording[]; isSam
             </ButtonLink>
           </div>
         </div>
-        <AssistantPanel key={recording.recording_id} recording={recording} />
+        <AssistantPanel
+          key={recording.recording_id}
+          recording={recording}
+          onJump={(evidence) =>
+            router.push(evidenceHref(recording.recording_id, evidence.segment_id ?? ""))
+          }
+        />
       </Card>
     </div>
   );

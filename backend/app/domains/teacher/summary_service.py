@@ -287,7 +287,7 @@ def generate_raw_summary(
 # --- Validation ------------------------------------------------------------------------------
 
 
-def _normalise(text: str) -> str:
+def normalise_for_match(text: str) -> str:
     return " ".join(re.sub(r"[^\w\s']", " ", text.lower()).split())
 
 
@@ -330,7 +330,7 @@ def build_summary(
             if seg is None or seg.id in evidence:
                 continue
             quote = _clean_text(ev.get("quote"), 300) or None
-            if quote and _normalise(quote) not in _normalise(seg.text):
+            if quote and normalise_for_match(quote) not in normalise_for_match(seg.text):
                 quote = None  # never present an unverifiable quote
             evidence[seg.id] = EvidenceRef(
                 recording_id=row.id,

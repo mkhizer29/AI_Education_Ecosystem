@@ -3,6 +3,7 @@
 When you implement an endpoint, delete its row here and add real tests in your domain.
 P07 (recording upload/list/get) is implemented: see test_recordings.py.
 P08 (process, transcript, summary) is implemented: see test_processing.py.
+P09 (Virtual TA questions) is implemented: see test_qa.py.
 """
 
 import pytest
@@ -50,12 +51,6 @@ PLACEHOLDERS = [
     ("get", f"/api/v1/classes/cls_demo_grade10/topics/{TOPIC}/insights", None, "P15"),
     ("get", "/api/v1/assignments?student_id=stu_demo_ali", None, "P15"),
     ("patch", "/api/v1/assignments/asg_4a5b6c7d8e9f0a1b", {"status": "completed"}, "P15"),
-    (
-        "post",
-        f"/api/v1/teacher/recordings/{REC}/questions",
-        {"teacher_id": "tch_demo_khan", "question": "What did I cover?"},
-        "P09",
-    ),
     ("get", f"/api/v1/teacher/recordings/{REC}/feedback", None, "P10"),
 ]
 
