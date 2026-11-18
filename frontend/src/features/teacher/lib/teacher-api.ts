@@ -2,8 +2,9 @@
  * Every backend call made by the teacher workspace, through the shared typed client.
  *
  * Status today (see docs/api-contracts.md):
- *   real    — health, dev identities, curriculum (catalog/topic/questions)
- *   501     — recordings + transcript/summary/feedback/questions (P07–P10),
+ *   real    — health, dev identities, curriculum (catalog/topic/questions),
+ *             recordings upload/list/get (P07)
+ *   501     — processing, transcript/summary/feedback/questions (P08–P10),
  *             class roster/insights, student evidence/attempts, assignments (P15)
  * When those issues ship, nothing here needs to change: the contracts are already final.
  */
@@ -35,36 +36,90 @@ export const listRecordings = (teacherId: string, classId?: string) =>
     }),
   );
 
+export const getRecording = (recordingId: string) =>
+  unwrap(
+    api.GET("/api/v1/teacher/recordings/{recording_id}", {
+      params: { path: { recording_id: recordingId } },
+    }),
+  );
+
+export type UploadProgress = { loaded: number; total: number };
+
 export type UploadRecordingInput = {
   file: File;
   teacherId: string;
   classId: string;
   title: string;
   topicId: string | null;
+  /** Called as bytes are sent (real browser upload progress). */
+  onProgress?: (progress: UploadProgress) => void;
+  /** Abort the upload. `unwrap` then rejects; callers check `signal.aborted` to tell it apart. */
+  signal?: AbortSignal;
 };
 
-export const uploadRecording = (input: UploadRecordingInput) =>
-  unwrap(
+/**
+ * A `fetch` replacement for one request that sends `body` with XMLHttpRequest, because `fetch`
+ * cannot report upload progress. Errors still flow through `unwrap` like any other call.
+ */
+function progressFetch(
+  body: FormData,
+  onProgress: UploadRecordingInput["onProgress"],
+  signal: AbortSignal | undefined,
+) {
+  return (request: Request) =>
+    new Promise<Response>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(request.method, request.url);
+      request.headers.forEach((value, key) => {
+        // The browser writes the multipart Content-Type (with boundary) for FormData bodies.
+        if (key.toLowerCase() !== "content-type") xhr.setRequestHeader(key, value);
+      });
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress?.({ loaded: event.loaded, total: event.total });
+      };
+      xhr.onload = () => {
+        const headers = new Headers();
+        for (const line of xhr.getAllResponseHeaders().trim().split(/\r?\n/)) {
+          const i = line.indexOf(":");
+          if (i > 0) headers.append(line.slice(0, i).trim(), line.slice(i + 1).trim());
+        }
+        resolve(new Response(xhr.responseText, { status: xhr.status, statusText: xhr.statusText, headers }));
+      };
+      // Status 0: connection refused/reset or CORS failure. `unwrap` reports it as a network error.
+      xhr.onerror = () => reject(new TypeError("Network request failed"));
+      xhr.ontimeout = () => reject(new TypeError("Network request timed out"));
+      const abort = () => xhr.abort();
+      xhr.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));
+      if (signal?.aborted) return reject(new DOMException("Upload cancelled", "AbortError"));
+      signal?.addEventListener("abort", abort, { once: true });
+      xhr.onloadend = () => signal?.removeEventListener("abort", abort);
+      xhr.send(body);
+    });
+}
+
+export const uploadRecording = (input: UploadRecordingInput) => {
+  const form = new FormData();
+  form.append("file", input.file, input.file.name);
+  form.append("teacher_id", input.teacherId);
+  form.append("class_id", input.classId);
+  form.append("title", input.title);
+  if (input.topicId) form.append("topic_id", input.topicId);
+
+  return unwrap(
     api.POST("/api/v1/teacher/recordings", {
+      // Typed against the contract; the generated schema types binary uploads as `string`.
       body: {
-        // The generated schema types binary uploads as `string`; the serializer sends the File.
         file: input.file as unknown as string,
         teacher_id: input.teacherId,
         class_id: input.classId,
         title: input.title,
         topic_id: input.topicId,
       },
-      bodySerializer(body) {
-        const form = new FormData();
-        form.append("file", input.file, input.file.name);
-        form.append("teacher_id", body.teacher_id);
-        form.append("class_id", body.class_id);
-        form.append("title", body.title);
-        if (body.topic_id) form.append("topic_id", body.topic_id);
-        return form;
-      },
+      bodySerializer: () => form,
+      fetch: progressFetch(form, input.onProgress, input.signal),
     }),
   );
+};
 
 // ---- Processing, transcript, summary (P08) ----
 const recordingPath = (recordingId: string) => ({ params: { path: { recording_id: recordingId } } });

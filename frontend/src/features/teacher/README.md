@@ -1,6 +1,6 @@
 # Teacher Virtual TA — Khizer (P06–P10)
 
-The teacher workspace UI (P06). Routes live in `src/app/teacher/`; everything else is here.
+The teacher workspace UI (P06) and recording upload (P07). Routes live in `src/app/teacher/`; everything else is here.
 
 ```
 components/   shell (sidebar, mobile drawer, top bar), cards, buttons, badges, tabs, fields,
@@ -9,7 +9,8 @@ lib/          teacher-api.ts (every backend call), use-api-query / use-api-mutat
               api-problem.ts (501/503/network/422 classification), sample-preview.ts,
               teacher-context.tsx (acting teacher, class, topic, catalog), format.ts
 dashboard/    overview: hero, stats, recent recordings, insights, quick actions
-recordings/   list + filters, detail + status timeline, upload form + validation
+recordings/   list + filters (?recording= deep link), detail + status timeline,
+              upload form (real progress, cancel) + validation
 analysis/     Summary · Transcript · Feedback panels (evidence chips jump to the transcript)
 assistant/    Virtual TA chat (per recording)
 insights/     class weaknesses, student table, student detail
@@ -23,9 +24,14 @@ demo/         SAMPLE data, typed against the contracts (preview only — see bel
 All calls go through `lib/teacher-api.ts`, which uses the shared typed client. When an endpoint
 ships, the UI lights up with no frontend change, because the contracts are already final.
 
+Uploads use `uploadRecording()`, which sends the multipart body through the typed client with an
+XHR-based `fetch` so the form can show real upload progress and cancel; errors still go through
+`unwrap()`. File rules live in `recordings/upload-validation.ts` and must match the backend
+(`backend/app/domains/teacher/recording_service.py`). Unit tests: `npm test` in `frontend/`.
+
 | UI | Endpoint | Owner | Status |
 |---|---|---|---|
-| Recordings list, upload | `GET/POST /teacher/recordings` | P07 Khizer | 501 |
+| Recordings list, upload, detail | `GET/POST /teacher/recordings`, `GET …/{id}` | P07 Khizer | **live** |
 | Retry / start processing | `POST /teacher/recordings/{id}/process` | P08 Khizer | 501 |
 | Transcript, summary | `GET …/transcript`, `GET …/summary` | P08 Khizer | 501 |
 | Virtual TA | `POST …/questions` | P09 Khizer | 501 |

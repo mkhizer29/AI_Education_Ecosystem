@@ -71,7 +71,7 @@ recording upload (P07) ─► transcript + summary (P08) ─► TA Q&A (P09) / t
 ## Deliberately not built yet
 
 LLM conversation, speech, transcription, step checking, hints, attempts/assignment storage,
-teacher dashboard, auth, migrations, background job queue, WebSockets, Docker. Each belongs to a
+auth, migrations, background job queue, WebSockets, Docker. Each belongs to a
 Linear issue (see [team-workflow.md](team-workflow.md)).
 
 ## Known extension points

@@ -12,7 +12,7 @@ import { useTeacherWorkspace } from "../lib/teacher-context";
 import { useApiMutation } from "../lib/use-api-mutation";
 
 const STAGES: Array<{ status: Exclude<RecordingStatus, "failed">; label: string; text: string }> = [
-  { status: "uploaded", label: "Uploaded", text: "File stored and queued" },
+  { status: "uploaded", label: "Uploaded", text: "File stored on the server" },
   { status: "transcribing", label: "Transcribing", text: "Speech converted to timestamped text" },
   { status: "summarizing", label: "Summarising", text: "Summary and topics extracted" },
   { status: "ready", label: "Ready", text: "Transcript, summary and feedback available" },
@@ -26,8 +26,10 @@ export function StatusTimeline({ recording }: { recording: Recording }) {
   return (
     <ol className="relative space-y-5" aria-label="Processing status">
       {STAGES.map((stage, i) => {
-        const done = !failed && (i < current || recording.status === "ready");
-        const active = !failed && i === current && recording.status !== "ready";
+        // "uploaded" is a finished step (file stored); nothing is in progress until processing starts.
+        const settled = recording.status === "ready" || recording.status === "uploaded";
+        const done = !failed && (i < current || recording.status === "ready" || (i === current && settled));
+        const active = !failed && i === current && !settled;
         const isFailedStep = failed && i === 1;
         const showFailedNode = isFailedStep;
         return (
@@ -90,7 +92,7 @@ export function RecordingDetail({ recording, isSample }: { recording: Recording;
     ["Class", className],
     ["File", recording.original_filename],
     ["Size", formatBytes(recording.size_bytes)],
-    ["Duration", recording.duration_ms == null ? "Measured during processing" : formatTimestamp(recording.duration_ms)],
+    ["Duration", recording.duration_ms == null ? "Not measured yet" : formatTimestamp(recording.duration_ms)],
     ["Uploaded", formatDateTime(recording.created_at)],
   ];
 

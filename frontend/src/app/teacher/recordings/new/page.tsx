@@ -11,7 +11,7 @@ export default function UploadLessonPage() {
       <PageHeader
         eyebrow="Recordings"
         title="Upload a lesson"
-        description="Add a recording of your teaching. It will be transcribed and summarised so you can review it and ask questions about it."
+        description="Add a recording of your teaching. Once it's stored, you can start processing to get a transcript and summary, then ask questions about it."
       />
       <UploadForm />
     </div>

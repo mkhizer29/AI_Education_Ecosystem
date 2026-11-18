@@ -1,8 +1,11 @@
-"""Teacher virtual TA endpoints — PLACEHOLDERS (HTTP 501). Owner: Khizer (P07–P10).
+"""Teacher virtual TA endpoints. Owner: Khizer (P07–P10).
 
-Store uploads under `settings.resolved_file_storage_dir` and keep only the relative path in
-`RecordingRow.storage_path`. Transcription/LLM work should call `require_speech_to_text` /
-`require_llm` first so missing keys give 503 `ai_not_configured`.
+- P07 recording upload/list/get: implemented (see `recording_service.py`).
+- P08–P10 (processing, transcript, summary, Q&A, feedback): placeholders returning HTTP 501.
+
+Stored files are opened with `recording_service.recording_file_path(settings, row)`.
+Transcription/LLM work should call `require_speech_to_text` / `require_llm` first so missing keys
+give 503 `ai_not_configured`.
 """
 
 from typing import Annotated
@@ -21,6 +24,7 @@ from app.contracts.teacher import (
     Transcript,
 )
 from app.core.errors import not_implemented
+from app.domains.teacher import recording_service
 
 router = APIRouter(prefix="/teacher", tags=["teacher"], responses=PLACEHOLDER_RESPONSES)
 
@@ -40,21 +44,37 @@ def upload_recording(
     title: Annotated[str, Form(min_length=1, max_length=300)],
     topic_id: Annotated[TopicId | None, Form()] = None,
 ) -> Recording:
-    raise not_implemented("P07")
+    # Stores the file under a server-generated name and records it with status `uploaded`.
+    # Supported: MP3, WAV, M4A, MP4, WebM, up to MAX_UPLOAD_MB. File problems return 422 (413 when
+    # too large) with details.errors[].loc == ["body", "file"]. Processing is P08 (`.../process`).
+    # (Comments, not a docstring, so the published OpenAPI contract stays unchanged.)
+    return recording_service.create_recording(
+        db,
+        settings,
+        source=file.file,
+        filename=file.filename,
+        content_type=file.content_type,
+        declared_size=file.size,
+        teacher_id=teacher_id,
+        class_id=class_id,
+        title=title,
+        topic_id=topic_id,
+    )
 
 
 @router.get("/recordings", response_model=RecordingList, summary="[P07] List recordings")
 def list_recordings(
     db: DbSession, teacher_id: TeacherId | None = None, class_id: ClassId | None = None
 ) -> RecordingList:
-    raise not_implemented("P07")
+    # Newest first. Optional filters by teacher and/or class; empty list when none match.
+    return recording_service.list_recordings(db, teacher_id=teacher_id, class_id=class_id)
 
 
 @router.get(
     "/recordings/{recording_id}", response_model=Recording, summary="[P07] Recording and status"
 )
 def get_recording(recording_id: RecordingId, db: DbSession) -> Recording:
-    raise not_implemented("P07")
+    return recording_service.get_recording(db, recording_id)
 
 
 @router.post(
