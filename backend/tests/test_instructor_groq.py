@@ -62,6 +62,14 @@ def _status(name: str, code: int) -> Exception:
     return getattr(groq, name)("error", response=httpx.Response(code, request=_REQ), body=None)
 
 
+def _rejected(generation: str) -> Exception:
+    """Groq's 400 when the generated JSON fails its check; it returns what it generated."""
+    import groq
+
+    body = {"error": {"code": "json_validate_failed", "failed_generation": generation}}
+    return groq.BadRequestError("error", response=httpx.Response(400, request=_REQ), body=body)
+
+
 # --- Through the real instructor API --------------------------------------------------------
 
 
@@ -100,7 +108,7 @@ def test_lesson_conversation_runs_on_groq_with_board_and_memory(tmp_path: Path) 
     assert "elimination" in call1["messages"][0]["content"].lower()  # lesson context in prompt
     assert call1["response_format"]["json_schema"] == {
         "name": "instructor_reply",
-        "strict": True,
+        "strict": False,  # replies.py validates server-side (see the json_validate tests)
         "schema": REPLY_SCHEMA,
     }
     assert call1["max_completion_tokens"] == GROQ_MAX_OUTPUT_TOKENS
@@ -108,7 +116,10 @@ def test_lesson_conversation_runs_on_groq_with_board_and_memory(tmp_path: Path) 
     roles = [m["role"] for m in call2["messages"]]
     assert roles == ["system", "user", "assistant", "user"]
     assert "How do I eliminate y?" in call2["messages"][1]["content"]
-    assert "[Whiteboard:" in call2["messages"][2]["content"]
+    # Earlier instructor turns are sent in the reply format (keeps follow-ups in JSON).
+    earlier = json.loads(call2["messages"][2]["content"])
+    assert set(earlier) == {"text", "speech_text", "board"}
+    assert "add the two equations" in earlier["text"] and "[Whiteboard:" in earlier["text"]
 
 
 # --- Adapter units --------------------------------------------------------------------------
@@ -136,7 +147,10 @@ def test_short_history_is_sent_unchanged() -> None:
         {"role": "user", "content": "c"},
     ]
     groq_model(fake, "keep-test").generate(system="S", messages=messages)
-    assert fake.calls[0]["messages"][1:] == messages
+    sent = fake.calls[0]["messages"][1:]
+    assert [m["role"] for m in sent] == ["user", "assistant", "user"]
+    assert [sent[0]["content"], sent[2]["content"]] == ["a", "c"]
+    assert json.loads(sent[1]["content"])["text"] == "b"
 
 
 def test_cut_off_reply_is_returned_for_text_recovery() -> None:
@@ -222,3 +236,50 @@ def test_reply_schema_is_groq_strict_mode_compatible() -> None:
             check(node["items"])
 
     check(json.loads(json.dumps(REPLY_SCHEMA)))
+
+
+# --- Groq `json_validate_failed` (seen live on gpt-oss-20b) ----------------------------------
+
+
+def test_rejected_but_valid_json_goes_to_server_side_validation() -> None:
+    generation = json.dumps({"text": "Add the equations.", "speech_text": "Add them.",
+                             "board": [{"kind": "math", "ref": "a", "latex": "3x = 9",
+                                        "highlight": "unexpected extra key"}]})  # fmt: skip
+    fake = FakeGroq(_rejected(generation))
+    assert groq_model(fake, "reject-valid").generate(system="S", messages=[]) == generation
+    assert len(fake.calls) == 1  # no second paid/limited call needed
+
+
+def test_malformed_json_is_retried_once() -> None:
+    fake = FakeGroq(_rejected('{"text": "broken \c'), reply("Fixed on retry."))
+    out = groq_model(fake, "reject-retry").generate(system="S", messages=[])
+    assert json.loads(out)["text"] == "Fixed on retry." and len(fake.calls) == 2
+
+
+def test_malformed_twice_falls_back_to_text_recovery() -> None:
+    from app.domains.instructor.replies import parse_reply
+
+    broken = '{"text": "Add the two equations so y cancels.", "board": [{"kind": "ma'
+    fake = FakeGroq(_rejected(broken), _rejected(broken))
+    out = groq_model(fake, "reject-twice").generate(system="S", messages=[])
+    recovered = parse_reply(out)
+    assert recovered.text == "Add the two equations so y cancels."
+    assert recovered.whiteboard_actions == [] and recovered.used_fallback  # nothing invented
+
+
+def test_rejection_without_output_is_a_bad_response() -> None:
+    model = groq_model(FakeGroq(_rejected(""), _rejected("")), "reject-empty")
+    with pytest.raises(AppError) as info:
+        model.generate(system="S", messages=[])
+    assert info.value.details["reason"] == "bad_response"
+
+
+def test_no_retry_when_the_budget_is_used_up_text_is_recovered_instead() -> None:
+    from app.domains.instructor.replies import parse_reply
+
+    broken = '{"text": "Subtract to cancel x.", "board": [{"kind": "ma'
+    fake = FakeGroq(_rejected(broken), reply("unused"))
+    model = groq_model(fake, "reject-budget", requests_per_minute=1)
+    out = model.generate(system="S", messages=[])
+    assert len(fake.calls) == 1  # did not wait for the next minute
+    assert parse_reply(out).text == "Subtract to cancel x."

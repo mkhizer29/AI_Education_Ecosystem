@@ -12,6 +12,7 @@ Cost and runaway guards: bounded output tokens, a request timeout with one retry
 bounded conversation window (see `service.MAX_HISTORY_MESSAGES`).
 """
 
+import json
 import logging
 from collections.abc import Callable
 from typing import Any, Protocol
@@ -145,6 +146,34 @@ def _groq_unavailable(message: str, reason: str, retry_after: float | None = Non
     return AppError(503, "service_unavailable", message, details)
 
 
+class _OutputRejected(Exception):
+    """Groq refused the generated JSON (`json_validate_failed`); keeps what it generated."""
+
+    def __init__(self, generation: str) -> None:
+        super().__init__("json_validate_failed")
+        self.generation = generation
+
+
+def _assistant_as_reply_json(message: dict[str, Any]) -> dict[str, Any]:
+    """Show earlier instructor turns in the reply format.
+
+    The service stores instructor turns as prose. Seen live on gpt-oss-20b: with prose history
+    the model imitates it and answers follow-ups in prose, which Groq then rejects. Re-encoding
+    those turns as reply JSON keeps follow-ups in JSON; stored data is unchanged.
+    """
+    if message.get("role") != "assistant" or _is_json_object(message["content"]):
+        return message
+    reply = {"text": message["content"], "speech_text": "", "board": []}
+    return {**message, "content": json.dumps(reply, ensure_ascii=False)}
+
+
+def _is_json_object(text: str) -> bool:
+    try:
+        return isinstance(json.loads(text), dict)
+    except ValueError:
+        return False
+
+
 class GroqTeachingModel:
     """Groq chat completions with strict JSON-schema output (`REPLY_SCHEMA`).
 
@@ -190,32 +219,33 @@ class GroqTeachingModel:
             logger.info("Instructor history trimmed to %d turns for the Groq budget", len(kept))
         return kept
 
-    def generate(self, *, system: str, messages: list[dict[str, Any]]) -> str:
-        from app.domains.teacher.providers import PacerTimeout, estimate_tokens
+    def _acquire(self, prompt_tokens: int, max_wait: float = GROQ_MAX_WAIT_S) -> None:
+        from app.domains.teacher.providers import PacerTimeout
 
-        g = self._groq
-        turns = self._fit(system, messages)
-        prompt_tokens = estimate_tokens(system, *(m["content"] for m in turns))
         try:
-            self._pacer.acquire(
-                prompt_tokens + GROQ_PACING_OUTPUT_TOKENS,
-                max_wait=GROQ_MAX_WAIT_S,
-            )
+            self._pacer.acquire(prompt_tokens + GROQ_PACING_OUTPUT_TOKENS, max_wait=max_wait)
         except PacerTimeout as exc:
             raise _groq_unavailable(
                 "The free AI limit for this minute is used up. Please try again in a moment.",
                 "rate_limited",
                 exc.retry_after,
             ) from exc
+
+    def _complete(self, system: str, turns: list[dict[str, Any]]) -> str:
+        """One provider call. Raises `_OutputRejected` when Groq refuses the generated JSON."""
+        g = self._groq
         try:
             response = self._client.chat.completions.create(
                 model=self.model,
                 messages=[{"role": "system", "content": system}, *turns],
+                # Non-strict: on gpt-oss, Groq checks the schema AFTER generation and rejects the
+                # whole reply for a harmless extra field. replies.py validates every field and
+                # board action server-side anyway (unknown fields ignored, bad items dropped).
                 response_format={
                     "type": "json_schema",
                     "json_schema": {
                         "name": "instructor_reply",
-                        "strict": True,
+                        "strict": False,
                         "schema": REPLY_SCHEMA,
                     },
                 },
@@ -250,8 +280,10 @@ class GroqTeachingModel:
                 "Couldn't reach the AI provider. Check the internet connection.", "connection"
             ) from exc
         except g.BadRequestError as exc:
-            # e.g. `json_validate_failed`: the model's output didn't match the reply schema.
-            logger.warning("Groq rejected the instructor request/output (HTTP 400)")
+            error = exc.body.get("error", exc.body) if isinstance(exc.body, dict) else {}
+            if isinstance(error, dict) and error.get("code") == "json_validate_failed":
+                raise _OutputRejected(str(error.get("failed_generation") or "")) from exc
+            logger.warning("Groq rejected the instructor request (HTTP 400)")
             raise _groq_unavailable(
                 "The AI instructor couldn't produce a valid answer. Please try again.",
                 "bad_response",
@@ -266,6 +298,40 @@ class GroqTeachingModel:
             # replies.py recovers the explanation text from cut-off JSON (no invented board).
             logger.warning("Instructor reply hit max tokens (%s).", GROQ_MAX_OUTPUT_TOKENS)
         return choice.message.content or ""
+
+    def generate(self, *, system: str, messages: list[dict[str, Any]]) -> str:
+        from app.domains.teacher.providers import estimate_tokens
+
+        turns = [_assistant_as_reply_json(m) for m in self._fit(system, messages)]
+        prompt_tokens = estimate_tokens(system, *(m["content"] for m in turns))
+        rejected = ""
+        for attempt in range(2):  # Groq sometimes rejects malformed JSON: at most one retry
+            if attempt == 0:
+                self._acquire(prompt_tokens)
+            else:
+                # Retry only if the free-tier budget allows it right now; otherwise answer with
+                # the explanation text recovered below instead of making the student wait.
+                try:
+                    self._acquire(prompt_tokens, max_wait=0)
+                except AppError:
+                    if rejected.strip():
+                        break
+                    raise
+            try:
+                return self._complete(system, turns)
+            except _OutputRejected as exc:
+                rejected = exc.generation
+                if _is_json_object(rejected):
+                    # Valid JSON that Groq disliked: let replies.py validate it field by field.
+                    logger.info("Using Groq's rejected-but-parseable instructor reply")
+                    return rejected
+                logger.warning("Groq rejected malformed instructor JSON (attempt %d)", attempt + 1)
+        if rejected.strip():
+            # replies.py recovers the explanation text from it (text only, no invented board).
+            return rejected
+        raise _groq_unavailable(
+            "The AI instructor couldn't produce a valid answer. Please try again.", "bad_response"
+        )
 
 
 def create_teaching_model(settings: Settings) -> TeachingModel:
