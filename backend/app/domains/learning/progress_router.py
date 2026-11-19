@@ -1,4 +1,4 @@
-"""Shared learning-intelligence endpoints — PLACEHOLDERS (HTTP 501). Owner: Kabeer (P15).
+"""Shared learning-intelligence endpoints. Owner: Kabeer (P15). Logic lives in `progress_service`.
 
 Consumed by Khizer's teacher dashboard (P06, P10) and the student assignment entry point.
 """
@@ -17,7 +17,7 @@ from app.contracts.learning import (
     StudentTopicEvidence,
     UpdateAssignmentStatusRequest,
 )
-from app.core.errors import not_implemented
+from app.domains.learning import progress_service as service
 
 router = APIRouter(tags=["learning"], responses=PLACEHOLDER_RESPONSES)
 
@@ -30,7 +30,7 @@ router = APIRouter(tags=["learning"], responses=PLACEHOLDER_RESPONSES)
 def get_student_attempts(
     student_id: StudentId, db: DbSession, topic_id: TopicId | None = None
 ) -> StudentAttemptHistory:
-    raise not_implemented("P15")
+    return service.get_student_attempts(db, student_id, topic_id)
 
 
 @router.get(
@@ -41,12 +41,12 @@ def get_student_attempts(
 def get_student_topic_evidence(
     student_id: StudentId, topic_id: TopicId, db: DbSession
 ) -> StudentTopicEvidence:
-    raise not_implemented("P15")
+    return service.get_student_topic_evidence(db, student_id, topic_id)
 
 
 @router.get("/classes/{class_id}", response_model=ClassRoster, summary="[P15] Class roster")
 def get_class(class_id: ClassId, db: DbSession) -> ClassRoster:
-    raise not_implemented("P15")
+    return service.get_class(db, class_id)
 
 
 @router.get(
@@ -57,7 +57,7 @@ def get_class(class_id: ClassId, db: DbSession) -> ClassRoster:
 def get_class_topic_insights(
     class_id: ClassId, topic_id: TopicId, db: DbSession
 ) -> ClassTopicInsights:
-    raise not_implemented("P15")
+    return service.get_class_topic_insights(db, class_id, topic_id)
 
 
 @router.post(
@@ -69,7 +69,7 @@ def get_class_topic_insights(
 def create_assignments(
     body: CreateRevisionAssignmentRequest, db: DbSession
 ) -> RevisionAssignmentList:
-    raise not_implemented("P15")
+    return service.create_assignments(db, body)
 
 
 @router.get(
@@ -83,7 +83,7 @@ def list_assignments(
     teacher_id: TeacherId | None = None,
     class_id: ClassId | None = None,
 ) -> RevisionAssignmentList:
-    raise not_implemented("P15")
+    return service.list_assignments(db, student_id, teacher_id, class_id)
 
 
 @router.patch(
@@ -94,4 +94,4 @@ def list_assignments(
 def update_assignment(
     assignment_id: AssignmentId, body: UpdateAssignmentStatusRequest, db: DbSession
 ) -> RevisionAssignment:
-    raise not_implemented("P15")
+    return service.update_assignment(db, assignment_id, body)

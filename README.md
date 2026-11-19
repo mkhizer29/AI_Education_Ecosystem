@@ -95,7 +95,7 @@ backend/
     domains/
       instructor/   Aiman   (P02)       — 501 placeholders
       teacher/      Khizer  (P07–P10)   — 501 placeholders
-      learning/     Kabeer  (P12–P15)   — curriculum ✅, practice/progress 501
+      learning/     Kabeer  (P12–P15)   — curriculum, practice, progress ✅
       dev/          seeded identities (development only)
   seed/             sample curriculum + demo users (JSON)
   tests/
@@ -123,5 +123,6 @@ keys — those come from the provider's developer console.
 | Area | State |
 |---|---|
 | Health, curriculum read API, dev identities | ✅ implemented |
-| Instructor, practice, learning progress, teacher endpoints | 🚧 contract fixed, returns `501` with the owning Linear issue |
+| Practice engine (step checking, hints, attempts) and learning progress (P13–P15) | ✅ implemented |
+| Instructor and teacher endpoints | 🚧 contract fixed, returns `501` with the owning Linear issue |
 | Student and teacher pages | 🚧 placeholders showing live backend connectivity |

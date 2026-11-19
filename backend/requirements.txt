@@ -9,3 +9,5 @@ python-multipart==0.0.34
 # (used when ffmpeg is not on PATH; see docs/teacher-processing.md).
 groq==1.7.0
 imageio-ffmpeg==0.8.1
+# P13 symbolic step checking.
+sympy==1.14.0
