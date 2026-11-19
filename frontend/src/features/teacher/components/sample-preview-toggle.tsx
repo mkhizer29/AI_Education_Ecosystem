@@ -13,10 +13,10 @@ export function SamplePreviewToggle({ withLabel = true }: { withLabel?: boolean 
       aria-checked={enabled}
       onClick={() => setEnabled(!enabled)}
       title="Fill features that are not built yet with clearly labelled sample data"
-      className={`group inline-flex items-center gap-2.5 rounded-full border py-1.5 pr-1.5 pl-3 text-[13px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lilac-500 ${
+      className={`group inline-flex items-center gap-2.5 rounded-full border py-1.5 pr-1.5 pl-3 text-[13px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
         enabled
-          ? "border-lilac-300 bg-lilac-100 text-lilac-700"
-          : "border-lilac-100 bg-white text-ink-muted hover:border-lilac-200"
+          ? "border-brand-300 bg-brand-100 text-brand-700"
+          : "border-brand-100 bg-white text-ink-muted hover:border-brand-200"
       }`}
     >
       <FlaskConical className="size-4" aria-hidden />
@@ -24,7 +24,7 @@ export function SamplePreviewToggle({ withLabel = true }: { withLabel?: boolean 
       <span
         aria-hidden
         className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${
-          enabled ? "bg-lilac-600" : "bg-lilac-200"
+          enabled ? "bg-brand-600" : "bg-brand-200"
         }`}
       >
         <span

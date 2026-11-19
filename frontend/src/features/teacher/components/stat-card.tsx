@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 
 import { Skeleton } from "./skeleton";
 
+/** A real number with its label. `null` value = not available (em dash), never a made-up figure. */
 export function StatCard({
   icon,
   label,
   value,
   footnote,
   loading = false,
-  accent = "from-lilac-100 to-white",
+  accent = "bg-brand-50 text-brand-700 ring-brand-100",
 }: {
   icon: ReactNode;
   label: string;
@@ -16,24 +17,20 @@ export function StatCard({
   value: ReactNode | null;
   footnote?: ReactNode;
   loading?: boolean;
+  /** Icon tile colours. */
   accent?: string;
 }) {
   return (
-    <div className="group relative overflow-hidden rounded-[24px] border border-lilac-100 bg-white p-5 shadow-soft transition duration-300 hover:shadow-lift motion-safe:hover:-translate-y-0.5">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full bg-lilac-100/60 blur-2xl transition group-hover:bg-lilac-200/60"
-      />
-      <span
-        className={`relative grid size-11 place-items-center rounded-2xl bg-gradient-to-br ${accent} text-lilac-600 shadow-[inset_0_1px_0_#fff,0_8px_18px_-8px_rgb(114_87_168/0.55)] ring-1 ring-lilac-100`}
-      >
-        {icon}
-      </span>
-      <p className="relative mt-4 text-[13px] font-medium text-ink-muted">{label}</p>
-      <div className="relative mt-1 font-display text-[30px] leading-none font-medium tracking-tight text-ink">
+    <div className="flex flex-col rounded-[22px] border border-line bg-white p-5 shadow-soft transition duration-200 hover:border-brand-200">
+      <div className="flex items-start justify-between gap-3">
+        {/* Two lines reserved so numbers line up across a row even when a label wraps. */}
+        <p className="min-h-[2.6em] text-[13px] leading-snug font-medium text-ink-muted">{label}</p>
+        <span className={`grid size-9 shrink-0 place-items-center rounded-xl ring-1 ${accent}`}>{icon}</span>
+      </div>
+      <div className="mt-3 font-display text-[34px] leading-none font-semibold tracking-tight text-ink tabular-nums">
         {loading ? <Skeleton className="h-8 w-14" /> : (value ?? <span className="text-ink-soft">—</span>)}
       </div>
-      {footnote && <div className="relative mt-2 text-xs text-ink-muted">{footnote}</div>}
+      {footnote && <div className="mt-2 text-xs text-ink-muted">{footnote}</div>}
     </div>
   );
 }

@@ -22,7 +22,7 @@ function highlight(text: string, term: string) {
   const parts = text.split(new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "ig"));
   return parts.map((part, i) =>
     part.toLowerCase() === term.toLowerCase() ? (
-      <mark key={i} className="rounded bg-lilac-200 px-0.5 text-ink">
+      <mark key={i} className="rounded bg-brand-200 px-0.5 text-ink">
         {part}
       </mark>
     ) : (
@@ -41,7 +41,7 @@ function ModeToggle({ value, onChange }: { value: TranscriptViewMode; onChange: 
     <div
       role="radiogroup"
       aria-label="Transcript language"
-      className="inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-lilac-50 p-1 ring-1 ring-lilac-100"
+      className="inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-brand-50 p-1 ring-1 ring-brand-100"
     >
       {VIEW_MODES.map((m) => {
         const active = m.id === value;
@@ -52,8 +52,8 @@ function ModeToggle({ value, onChange }: { value: TranscriptViewMode; onChange: 
             role="radio"
             aria-checked={active}
             onClick={() => onChange(m.id)}
-            className={`shrink-0 rounded-full px-4 py-2 text-[13px] font-medium whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lilac-500 ${
-              active ? "bg-white text-lilac-700 shadow-soft ring-1 ring-lilac-200" : "text-ink-muted hover:text-ink"
+            className={`shrink-0 rounded-full px-4 py-2 text-[13px] font-medium whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+              active ? "bg-white text-brand-700 shadow-soft ring-1 ring-brand-200" : "text-ink-muted hover:text-ink"
             }`}
           >
             {m.label}
@@ -70,8 +70,8 @@ function GenerateView({ mode, query }: { mode: TranscriptViewMode; query: ViewQu
   const label = VIEW_MODES.find((m) => m.id === mode)?.label ?? mode;
   const failed = query.data?.status === "failed";
   return (
-    <div className="rounded-[24px] border border-lilac-100 bg-gradient-to-br from-lilac-50 to-white p-6 text-center sm:p-8">
-      <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-white text-lilac-600 shadow-soft ring-1 ring-lilac-100">
+    <div className="rounded-[24px] border border-brand-100 bg-paper p-6 text-center sm:p-8">
+      <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-white text-brand-600 shadow-soft ring-1 ring-brand-100">
         {failed ? <TriangleAlert className="size-5" aria-hidden /> : <Languages className="size-5" aria-hidden />}
       </span>
       <h3 className="mt-4 font-display text-lg font-medium text-ink">
@@ -103,8 +103,8 @@ function GenerateView({ mode, query }: { mode: TranscriptViewMode; query: ViewQu
 function Generating({ mode }: { mode: TranscriptViewMode }) {
   const label = VIEW_MODES.find((m) => m.id === mode)?.label ?? mode;
   return (
-    <div role="status" className="rounded-[24px] border border-lilac-100 bg-lilac-50/60 p-6 text-center sm:p-8">
-      <LoaderCircle className="mx-auto size-7 text-lilac-600 motion-safe:animate-spin" aria-hidden />
+    <div role="status" className="rounded-[24px] border border-brand-100 bg-brand-50/60 p-6 text-center sm:p-8">
+      <LoaderCircle className="mx-auto size-7 text-brand-600 motion-safe:animate-spin" aria-hidden />
       <h3 className="mt-3 font-display text-lg font-medium text-ink">Preparing the {label} view…</h3>
       <p className="mx-auto mt-1 max-w-md text-sm text-ink-muted">
         Urdu lines are converted in small batches to stay within Groq&apos;s free limits. This updates
@@ -220,11 +220,11 @@ function Segments({
                 key={s.segment_id}
                 id={s.segment_id}
                 className={`grid scroll-mt-28 grid-cols-[76px_1fr] gap-4 rounded-2xl p-3.5 transition sm:grid-cols-[96px_1fr] ${
-                  focused ? "bg-lilac-100/80 ring-2 ring-lilac-300" : "hover:bg-lilac-50"
+                  focused ? "bg-brand-100/80 ring-2 ring-brand-300" : "hover:bg-brand-50"
                 }`}
               >
                 <span
-                  className="pt-0.5 font-mono text-[12px] font-semibold text-lilac-600"
+                  className="pt-0.5 font-mono text-[12px] font-semibold text-brand-600"
                   title={formatRange(s.start_ms, s.end_ms)}
                 >
                   {formatTimestamp(s.start_ms)}
@@ -237,7 +237,7 @@ function Segments({
                   {(tag || s.uncertain) && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       {tag && (
-                        <span className="rounded-full bg-lilac-100 px-2 py-0.5 text-[11px] font-semibold text-lilac-700">
+                        <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-semibold text-brand-700">
                           {tag}
                         </span>
                       )}
@@ -254,10 +254,10 @@ function Segments({
                   )}
                   {tag && (
                     <details className="group mt-1.5">
-                      <summary className="cursor-pointer text-xs font-medium text-ink-soft hover:text-lilac-700">
+                      <summary className="cursor-pointer text-xs font-medium text-ink-soft hover:text-brand-700">
                         Original
                       </summary>
-                      <p dir="auto" className="mt-1 rounded-xl bg-white/80 p-2.5 text-[13px] leading-relaxed text-ink-muted ring-1 ring-lilac-100">
+                      <p dir="auto" className="mt-1 rounded-xl bg-white/80 p-2.5 text-[13px] leading-relaxed text-ink-muted ring-1 ring-brand-100">
                         {s.original_text}
                       </p>
                     </details>

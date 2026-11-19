@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 
 export const inputClass =
-  "block w-full rounded-2xl border border-lilac-200 bg-white px-4 py-2.5 text-sm text-ink " +
-  "placeholder:text-ink-soft transition focus:border-lilac-400 focus:outline-none focus:ring-4 " +
-  "focus:ring-lilac-200/60 aria-[invalid=true]:border-rose-300 aria-[invalid=true]:ring-rose-100";
+  "block w-full rounded-2xl border border-line bg-white px-4 py-2.5 text-sm text-ink " +
+  "placeholder:text-ink-soft transition hover:border-brand-200 focus:border-brand-500 focus:outline-none " +
+  "focus:ring-4 focus:ring-brand-100 aria-[invalid=true]:border-rose-300 aria-[invalid=true]:ring-rose-100";
 
-// `teacher-select` (globals.css) draws the lilac chevron.
+// `teacher-select` (globals.css) draws the teal chevron.
 export const selectClass = `${inputClass} teacher-select appearance-none pr-10`;
 
 export function Field({
@@ -31,7 +31,7 @@ export function Field({
         <label htmlFor={htmlFor} className="text-sm font-medium text-ink">
           {label}
           {required && (
-            <span className="text-lilac-600" aria-hidden>
+            <span className="text-brand-600" aria-hidden>
               {" "}
               *
             </span>

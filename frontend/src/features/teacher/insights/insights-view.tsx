@@ -153,7 +153,7 @@ export function InsightsView() {
                         <li
                           key={m.misconception_id}
                           data-testid="class-misconception"
-                          className="flex flex-col rounded-[22px] border border-lilac-100 bg-gradient-to-b from-white to-lilac-50/60 p-5"
+                          className="flex flex-col rounded-[22px] border border-brand-100 bg-white p-5"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <p className="font-medium text-ink">{m.label}</p>
@@ -168,9 +168,9 @@ export function InsightsView() {
                             </span>
                             <span>{share}%</span>
                           </div>
-                          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-lilac-100">
+                          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-brand-100">
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-lilac-400 to-lilac-600"
+                              className="h-full rounded-full bg-brand-600"
                               style={{ width: `${share}%` }}
                             />
                           </div>
@@ -184,7 +184,7 @@ export function InsightsView() {
                           {m.example && (
                             <p className="mt-4 text-xs text-ink-muted">
                               Example step:{" "}
-                              <code className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[12px] text-lilac-800 ring-1 ring-lilac-100">
+                              <code className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[12px] text-brand-800 ring-1 ring-brand-100">
                                 {m.example.expression}
                               </code>
                             </p>
@@ -254,7 +254,7 @@ export function InsightsView() {
                       const active = s.user_id === selectedId;
                       const cell = (value: number | undefined) =>
                         evidence.status === "loading" ? (
-                          <span className="inline-block h-3 w-6 rounded bg-lilac-100 motion-safe:animate-pulse" />
+                          <span className="inline-block h-3 w-6 rounded bg-brand-100 motion-safe:animate-pulse" />
                         ) : (
                           (value ?? "—")
                         );
@@ -264,8 +264,8 @@ export function InsightsView() {
                             type="button"
                             onClick={() => setSelectedId(active ? null : s.user_id)}
                             aria-expanded={active}
-                            className={`grid w-full grid-cols-[1fr_auto] items-center gap-3 rounded-[18px] p-3 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lilac-500 md:grid-cols-[1.6fr_repeat(3,0.7fr)_2fr_24px] ${
-                              active ? "bg-lilac-50 ring-1 ring-lilac-200" : "hover:bg-lilac-50/60"
+                            className={`grid w-full grid-cols-[1fr_auto] items-center gap-3 rounded-[18px] p-3 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 md:grid-cols-[1.6fr_repeat(3,0.7fr)_2fr_24px] ${
+                              active ? "bg-brand-50 ring-1 ring-brand-200" : "hover:bg-brand-50/60"
                             }`}
                           >
                             <span className="flex min-w-0 items-center gap-3">
@@ -288,7 +288,7 @@ export function InsightsView() {
                               {ev ? `${ev.attempts_count} attempts · ${ev.incorrect_steps} incorrect · ${ev.hints_used} hints` : ""}
                             </span>
                             <ChevronRight
-                              className={`hidden size-4 text-ink-soft transition md:block ${active ? "rotate-90 text-lilac-600" : ""}`}
+                              className={`hidden size-4 text-ink-soft transition md:block ${active ? "rotate-90 text-brand-600" : ""}`}
                               aria-hidden
                             />
                           </button>

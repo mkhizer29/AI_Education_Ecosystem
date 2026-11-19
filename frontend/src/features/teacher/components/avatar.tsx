@@ -1,10 +1,11 @@
 import { initials } from "../lib/format";
 
+// Brand tints: sage, teal, sun and peach (matching the sticker fills).
 const tints = [
-  "from-lilac-200 to-lilac-300 text-lilac-800",
-  "from-[#e9e2fb] to-[#d7c9f6] text-lilac-700",
-  "from-[#f1e9fb] to-[#e2d0f6] text-[#6a3f99]",
-  "from-[#e6e6fb] to-[#cfcff4] text-[#4b4797]",
+  "bg-[#ccfbf1] text-teal-900",
+  "bg-[#fde68a] text-amber-900",
+  "bg-[#e0ece5] text-brand-800",
+  "bg-[#fed7aa] text-orange-900",
 ];
 
 function tintFor(seed: string): string {
@@ -26,7 +27,7 @@ export function Avatar({
   return (
     <span
       aria-hidden
-      className={`grid shrink-0 place-items-center rounded-full bg-gradient-to-br font-semibold shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] ring-2 ring-white ${dims} ${tintFor(seed ?? name)}`}
+      className={`grid shrink-0 place-items-center rounded-full font-semibold ring-2 ring-white ${dims} ${tintFor(seed ?? name)}`}
     >
       {initials(name)}
     </span>

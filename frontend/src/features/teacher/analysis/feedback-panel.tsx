@@ -61,14 +61,14 @@ function ObservationCard({
     <li
       data-testid={suggestion ? "feedback-suggestion" : "feedback-observation"}
       className={`rounded-[22px] border p-5 ${
-        suggestion ? "border-dashed border-lilac-300 bg-gradient-to-br from-lilac-50 to-white" : "border-lilac-100 bg-white"
+        suggestion ? "border-dashed border-brand-300 bg-paper" : "border-brand-100 bg-white"
       }`}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={suggestion ? "lilac" : "neutral"} icon={CATEGORY[item.category].icon}>
+        <Badge tone={suggestion ? "brand" : "neutral"} icon={CATEGORY[item.category].icon}>
           {CATEGORY[item.category].label}
         </Badge>
-        {suggestion && <span className="text-xs font-medium text-lilac-700">Tentative</span>}
+        {suggestion && <span className="text-xs font-medium text-brand-700">Tentative</span>}
         {objectiveText && <span className="text-xs text-ink-muted">Objective: {objectiveText}</span>}
       </div>
       <p className="mt-3 text-[15px] leading-relaxed text-ink">{item.text}</p>
@@ -225,7 +225,7 @@ export function FeedbackPanel({
     case "generating":
       return (
         <div role="status" aria-live="polite" data-testid="feedback-generating" className="flex flex-col items-center px-4 py-10 text-center">
-          <span className="grid size-14 place-items-center rounded-2xl bg-lilac-100 text-lilac-600">
+          <span className="grid size-14 place-items-center rounded-2xl bg-brand-100 text-brand-600">
             <LoaderCircle className="size-6 motion-safe:animate-spin" aria-hidden />
           </span>
           <p className="mt-4 font-display text-lg font-medium text-ink">Reading your lesson…</p>
@@ -246,8 +246,8 @@ export function FeedbackPanel({
           : false;
       return (
         <div className="space-y-7" data-testid="feedback-ready">
-          <div className="flex gap-3 rounded-2xl bg-lilac-50/80 p-4 text-[13px] text-ink-muted">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-lilac-600" aria-hidden />
+          <div className="flex gap-3 rounded-2xl bg-brand-50/80 p-4 text-[13px] text-ink-muted">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />
             <div className="flex-1">
               <p data-testid="feedback-disclaimer">{data.disclaimer}</p>
               <p className="mt-1">
@@ -271,7 +271,7 @@ export function FeedbackPanel({
 
           <Section
             id="observed-heading"
-            icon={<Eye className="size-[18px] text-lilac-600" aria-hidden />}
+            icon={<Eye className="size-[18px] text-brand-600" aria-hidden />}
             title="Observed in the recording"
             description="What the transcript shows, each linked to the moment it happened."
             empty="No observations with clear transcript evidence for this lesson."
@@ -281,7 +281,7 @@ export function FeedbackPanel({
           />
           <Section
             id="suggestions-heading"
-            icon={<Sparkles className="size-[18px] text-lilac-600" aria-hidden />}
+            icon={<Sparkles className="size-[18px] text-brand-600" aria-hidden />}
             title="Suggestions to consider"
             description="AI-generated and tentative — ideas that build on moments in this lesson."
             empty="No suggestions for this lesson."
@@ -290,7 +290,7 @@ export function FeedbackPanel({
             objectiveText={objectiveText}
           />
 
-          <p className="flex items-start gap-2 border-t border-lilac-100 pt-4 text-xs text-ink-soft">
+          <p className="flex items-start gap-2 border-t border-brand-100 pt-4 text-xs text-ink-soft">
             <RefreshCw className="mt-px size-3.5 shrink-0" aria-hidden />
             {isSample
               ? "Sample data for preview only — not generated from this recording."

@@ -16,8 +16,8 @@ import { useTeacherWorkspace } from "../lib/teacher-context";
 import { useApiQuery } from "../lib/use-api-query";
 import { AssignmentForm } from "./assignment-form";
 
-const STATUS: Record<RevisionAssignment["status"], { label: string; tone: "lilac" | "info" | "success" }> = {
-  assigned: { label: "Assigned", tone: "lilac" },
+const STATUS: Record<RevisionAssignment["status"], { label: string; tone: "brand" | "info" | "success" }> = {
+  assigned: { label: "Assigned", tone: "brand" },
   in_progress: { label: "In progress", tone: "info" },
   completed: { label: "Completed", tone: "success" },
 };
@@ -76,7 +76,7 @@ export function AssignmentsView() {
                           : (lessons.find((l) => l.lesson_id === a.target.lesson_id)?.title ?? "AI revision lesson");
                       const focus = misconceptions.find((m) => m.misconception_id === a.focus_misconception_id)?.label;
                       return (
-                        <li key={a.assignment_id} className="rounded-[20px] border border-lilac-100 p-4">
+                        <li key={a.assignment_id} className="rounded-[20px] border border-brand-100 p-4">
                           <div className="flex items-center justify-between gap-3">
                             <span className="flex min-w-0 items-center gap-2.5">
                               <Avatar name={name} seed={a.student_id} size="sm" />
@@ -86,9 +86,9 @@ export function AssignmentsView() {
                           </div>
                           <p className="mt-3 flex items-center gap-2 text-sm text-ink">
                             {a.target.type === "practice" ? (
-                              <PenLine className="size-4 text-lilac-600" aria-hidden />
+                              <PenLine className="size-4 text-brand-600" aria-hidden />
                             ) : (
-                              <Sparkles className="size-4 text-lilac-600" aria-hidden />
+                              <Sparkles className="size-4 text-brand-600" aria-hidden />
                             )}
                             {target}
                           </p>
@@ -105,7 +105,7 @@ export function AssignmentsView() {
                               {topicName(a.topic_id)} · {formatDate(a.created_at)}
                             </span>
                           </div>
-                          {a.note && <p className="mt-3 rounded-xl bg-lilac-50 p-3 text-[13px] text-ink-muted">“{a.note}”</p>}
+                          {a.note && <p className="mt-3 rounded-xl bg-brand-50 p-3 text-[13px] text-ink-muted">“{a.note}”</p>}
                         </li>
                       );
                     })}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { Brand } from "@/components/brand";
 import { DEMO } from "@/lib/demo";
 
 import { useDemoIdentities } from "../lib/curriculum";
@@ -43,16 +44,8 @@ const NAV: NavItem[] = [
 ];
 
 function Logo() {
-  return (
-    <span className="flex items-center gap-2.5">
-      <span className="grid size-9 place-items-center rounded-xl bg-yellow-300 text-teal-950">
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M3 8l9-4 9 4-9 4zM7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5" />
-        </svg>
-      </span>
-      <span className="text-[15px] font-semibold tracking-tight">AI Learn</span>
-    </span>
-  );
+  // Shared product logo (AI Learn), linking back to the home page.
+  return <Brand role="Student workspace" tone="light" />;
 }
 
 /**
@@ -71,7 +64,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
   return (
     // Desktop: the window fills the screen and only the page area scrolls, so the sidebar never
     // moves. Phones: normal page scrolling with the top bar pinned.
-    <div className="paper flex min-h-[calc(100dvh-11rem)] flex-col rounded-[28px] border border-border bg-[var(--background)] md:h-[calc(100dvh-11rem)] md:min-h-[34rem] md:flex-row">
+    <div className="paper mx-auto flex min-h-[calc(100dvh-1rem)] max-w-[1680px] flex-col rounded-[28px] border border-border bg-[var(--background)] sm:min-h-[calc(100dvh-1.5rem)] md:h-[calc(100dvh-2rem)] md:min-h-[34rem] md:flex-row">
       <aside className="sticky top-0 z-30 shrink-0 rounded-t-[27px] bg-[#0f3b38] text-teal-50 md:static md:flex md:w-60 md:flex-col md:rounded-l-[27px] md:rounded-tr-none">
         <div className="flex items-center justify-between gap-3 px-4 py-4 md:block md:px-5 md:py-6">
           <Logo />

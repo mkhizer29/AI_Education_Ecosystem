@@ -48,8 +48,8 @@ export function SummaryPanel({
               <h3 className="text-xs font-semibold tracking-[0.12em] text-ink-soft uppercase">Key points</h3>
               <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {data.key_points.map((point, i) => (
-                  <li key={point} className="flex gap-3 rounded-2xl bg-lilac-50/80 p-4 text-sm text-ink">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white text-xs font-semibold text-lilac-600 shadow-soft">
+                  <li key={point} className="flex gap-3 rounded-2xl bg-brand-50/80 p-4 text-sm text-ink">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white text-xs font-semibold text-brand-600 shadow-soft">
                       {i + 1}
                     </span>
                     {point}
@@ -70,7 +70,7 @@ export function SummaryPanel({
                   const concept = concepts.find((c) => c.concept_id === t.concept_id);
                   const objective = objectives.find((o) => o.objective_id === t.objective_id);
                   return (
-                    <li key={t.label} className="rounded-[20px] border border-lilac-100 p-4">
+                    <li key={t.label} className="rounded-[20px] border border-brand-100 p-4">
                       <p className="font-medium text-ink">{t.label}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {concept && (
@@ -96,7 +96,7 @@ export function SummaryPanel({
             )}
           </section>
 
-          <p className="flex items-start gap-2 border-t border-lilac-100 pt-4 text-xs text-ink-soft">
+          <p className="flex items-start gap-2 border-t border-brand-100 pt-4 text-xs text-ink-soft">
             <Info className="mt-px size-3.5 shrink-0" aria-hidden />
             AI-generated on {formatDateTime(data.created_at)} from this recording&apos;s transcript only. It describes
             what was said; it does not rate the lesson.

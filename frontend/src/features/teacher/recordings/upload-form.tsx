@@ -159,13 +159,13 @@ export function UploadForm() {
               onDrop={onDrop}
               className={`relative flex flex-col items-center rounded-[24px] border-2 border-dashed px-6 py-10 text-center transition ${
                 dragging
-                  ? "border-lilac-500 bg-lilac-100/70"
+                  ? "border-brand-500 bg-brand-100/70"
                   : shownFileError
                     ? "border-rose-300 bg-rose-50/40"
-                    : "border-lilac-200 bg-gradient-to-b from-lilac-50 to-white"
+                    : "border-brand-200 bg-paper"
               }`}
             >
-              <span className="grid size-16 place-items-center rounded-3xl bg-white text-lilac-600 shadow-[0_14px_30px_-14px_rgb(114_87_168/0.7)] ring-1 ring-lilac-100 motion-safe:animate-float">
+              <span className="grid size-16 place-items-center rounded-3xl bg-white text-brand-600 shadow-[0_14px_30px_-14px_rgb(15_59_56/0.7)] ring-1 ring-brand-100 motion-safe:animate-float">
                 <CloudUpload className="size-7" aria-hidden />
               </span>
               <p className="mt-5 font-medium text-ink">Drag and drop your recording here</p>
@@ -192,9 +192,9 @@ export function UploadForm() {
               />
             </div>
           ) : (
-            <div className="rounded-[24px] border border-lilac-100 bg-lilac-50/60 p-4">
+            <div className="rounded-[24px] border border-brand-100 bg-brand-50/60 p-4">
               <div className="flex items-start gap-3">
-                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-lilac-600 shadow-soft">
+                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-brand-600 shadow-soft">
                   {isVideo ? <FileVideo className="size-5" aria-hidden /> : <FileAudio className="size-5" aria-hidden />}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -230,8 +230,8 @@ export function UploadForm() {
           )}
         </div>
 
-        <div className="mt-5 flex gap-3 rounded-2xl bg-lilac-50/70 p-4 text-[13px] text-ink-muted">
-          <Info className="mt-0.5 size-4 shrink-0 text-lilac-600" aria-hidden />
+        <div className="mt-5 flex gap-3 rounded-2xl bg-brand-50/70 p-4 text-[13px] text-ink-muted">
+          <Info className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />
           <p>
             Only upload recordings you have consent to process. Files are stored on this project&apos;s backend server,
             not in the browser. Transcription and summaries are a separate step you start from My recordings.
@@ -304,13 +304,13 @@ export function UploadForm() {
             <p className="text-[13px] text-ink-muted">Your file and details are kept here — nothing was saved.</p>
           )}
           {cancelled && (
-            <p role="status" className="rounded-2xl bg-lilac-50 p-3 text-[13px] text-ink-muted">
+            <p role="status" className="rounded-2xl bg-brand-50 p-3 text-[13px] text-ink-muted">
               Upload cancelled. Nothing was saved; your file is still selected.
             </p>
           )}
         </div>
 
-        <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-lilac-100 pt-5">
+        <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-brand-100 pt-5">
           {pending ? (
             <Button variant="ghost" onClick={() => controller.current?.abort()}>
               Cancel upload
@@ -347,10 +347,10 @@ function UploadProgressBar({ progress }: { progress: UploadProgress }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        className="mt-2 h-2.5 overflow-hidden rounded-full bg-white ring-1 ring-lilac-100"
+        className="mt-2 h-2.5 overflow-hidden rounded-full bg-white ring-1 ring-brand-100"
       >
         <div
-          className={`h-full rounded-full bg-gradient-to-r from-lilac-400 to-lilac-600 transition-[width] duration-300 ${
+          className={`h-full rounded-full bg-brand-600 transition-[width] duration-300 ${
             sent ? "motion-safe:animate-pulse" : ""
           }`}
           style={{ width: `${percent}%` }}
@@ -390,7 +390,7 @@ function UploadSuccess({ recording, onUploadAnother }: { recording: Recording; o
           <RecordingStatusBadge status={recording.status} />
         </div>
       </div>
-      <dl className="mt-6 grid grid-cols-1 gap-x-4 gap-y-3 rounded-2xl bg-lilac-50/70 p-4 text-sm sm:grid-cols-2">
+      <dl className="mt-6 grid grid-cols-1 gap-x-4 gap-y-3 rounded-2xl bg-brand-50/70 p-4 text-sm sm:grid-cols-2">
         {details.map(([label, value]) => (
           <div key={label} className="min-w-0">
             <dt className="text-xs text-ink-muted">{label}</dt>

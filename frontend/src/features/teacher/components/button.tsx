@@ -2,23 +2,29 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 
-type Variant = "primary" | "secondary" | "soft" | "ghost";
+/**
+ * Brand buttons. `primary` = deep forest on light surfaces; `sun` = yellow for the main action on
+ * dark-teal surfaces (as in the student area); `secondary`/`soft`/`ghost` for quieter actions.
+ */
+type Variant = "primary" | "sun" | "secondary" | "soft" | "ghost";
 type Size = "sm" | "md" | "icon";
 
 const base =
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap " +
   "transition duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 " +
-  "focus-visible:ring-lilac-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white " +
+  "focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white " +
   "disabled:pointer-events-none disabled:opacity-50";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-lilac-600 text-white shadow-[0_10px_22px_-10px_rgb(114_87_168/0.85)] hover:bg-lilac-700 " +
+    "bg-brand-900 text-white shadow-[0_10px_22px_-12px_rgb(15_59_56/0.9)] hover:bg-brand-800 " +
     "motion-safe:hover:-translate-y-px",
-  secondary:
-    "bg-white text-lilac-700 ring-1 ring-inset ring-lilac-200 hover:bg-lilac-50 hover:ring-lilac-300",
-  soft: "bg-lilac-100 text-lilac-700 hover:bg-lilac-200/80",
-  ghost: "text-ink-muted hover:bg-lilac-100/70 hover:text-ink",
+  sun:
+    "bg-yellow-300 text-teal-950 shadow-[0_10px_22px_-12px_rgb(202_138_4/0.9)] hover:bg-yellow-200 " +
+    "focus-visible:ring-yellow-300 focus-visible:ring-offset-brand-900 motion-safe:hover:-translate-y-px",
+  secondary: "bg-white text-brand-800 ring-1 ring-inset ring-line hover:bg-paper hover:ring-brand-300",
+  soft: "bg-brand-100 text-brand-800 hover:bg-brand-200/80",
+  ghost: "text-ink-muted hover:bg-brand-50 hover:text-ink",
 };
 
 const sizes: Record<Size, string> = {

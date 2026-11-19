@@ -45,14 +45,6 @@ body:has(.student-theme) {
   box-shadow: var(--paper-shadow);
 }
 
-/*
- * The shared layout centres pages in a 64rem column. Student screens need more room, so they
- * extend past that column (up to 88rem) while keeping a 1rem gutter.
- */
-.student-bleed {
-  margin-inline: calc(50% - min(44rem, 50vw - 1rem));
-}
-
 /* Subtle dot grid that gives the teaching area a whiteboard feel. */
 .board-surface {
   background-image: radial-gradient(

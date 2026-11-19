@@ -41,7 +41,7 @@ export function ApiNotice({
       body = (
         <>
           {subject} isn&apos;t available in the backend yet.{" "}
-          <span className="font-medium text-lilac-700">{pendingLabel(problem)}</span>.
+          <span className="font-medium text-brand-700">{pendingLabel(problem)}</span>.
         </>
       );
       break;
@@ -91,12 +91,12 @@ export function ApiNotice({
   }
 
   const palette = isCalm
-    ? "border-lilac-200 bg-gradient-to-br from-lilac-50 to-white text-ink"
+    ? "border-brand-200 bg-paper text-ink"
     : problem.kind === "ai_not_configured"
       ? "border-amber-200 bg-amber-50/70 text-ink"
       : "border-rose-200 bg-rose-50/70 text-ink";
   const iconPalette = isCalm
-    ? "bg-lilac-100 text-lilac-600"
+    ? "bg-brand-100 text-brand-600"
     : problem.kind === "ai_not_configured"
       ? "bg-amber-100 text-amber-700"
       : "bg-rose-100 text-rose-700";

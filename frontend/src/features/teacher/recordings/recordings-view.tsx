@@ -84,10 +84,10 @@ function RecordingsBrowser({ recordings: loaded, isSample }: { recordings: Recor
                 type="button"
                 aria-pressed={active}
                 onClick={() => setStatus(s)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lilac-500 ${
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                   active
-                    ? "bg-lilac-600 text-white shadow-[0_6px_16px_-8px_rgb(114_87_168/0.9)]"
-                    : "bg-white text-ink-muted ring-1 ring-lilac-100 hover:text-ink"
+                    ? "bg-brand-600 text-white shadow-[0_6px_16px_-8px_rgb(15_59_56/0.9)]"
+                    : "bg-white text-ink-muted ring-1 ring-brand-100 hover:text-ink"
                 }`}
               >
                 {s === "all" ? "All" : RECORDING_STATUS_LABEL[s]}
@@ -129,13 +129,13 @@ function RecordingsBrowser({ recordings: loaded, isSample }: { recordings: Recor
                       onClick={() => selectRecording(r.recording_id)}
                       aria-current={active ? "true" : undefined}
                       data-recording-id={r.recording_id}
-                      className={`flex w-full items-center gap-3 rounded-[20px] p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lilac-500 ${
-                        active ? "bg-lilac-50 ring-1 ring-lilac-200" : "hover:bg-lilac-50/60"
+                      className={`flex w-full items-center gap-3 rounded-[20px] p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                        active ? "bg-brand-50 ring-1 ring-brand-200" : "hover:bg-brand-50/60"
                       }`}
                     >
                       <span
                         className={`grid size-11 shrink-0 place-items-center rounded-2xl ${
-                          active ? "bg-white text-lilac-600 shadow-soft" : "bg-lilac-50 text-lilac-500"
+                          active ? "bg-white text-brand-600 shadow-soft" : "bg-brand-50 text-brand-500"
                         }`}
                       >
                         {r.content_type.startsWith("video/") ? (
@@ -209,8 +209,8 @@ export function RecordingsView() {
         loading={
           <Card className="p-6">
             <div className="space-y-3">
-              <div className="h-11 w-full max-w-sm rounded-full bg-lilac-100 motion-safe:animate-pulse" />
-              <div className="h-40 rounded-3xl bg-lilac-100/60 motion-safe:animate-pulse" />
+              <div className="h-11 w-full max-w-sm rounded-full bg-brand-100 motion-safe:animate-pulse" />
+              <div className="h-40 rounded-3xl bg-brand-100/60 motion-safe:animate-pulse" />
             </div>
           </Card>
         }

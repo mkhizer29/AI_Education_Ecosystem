@@ -8,18 +8,19 @@ import {
   ClipboardCheck,
   CloudUpload,
   Lightbulb,
-  ScanText,
   Sparkles,
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+
+import { type ArtKind, ArtTile } from "@/components/brand-art";
+import { type CSSProperties, useSyncExternalStore } from "react";
 
 import { Badge, RecordingStatusBadge, SampleBadge } from "../components/badge";
 import { ButtonLink } from "../components/button";
 import { Card, CardHeader } from "../components/card";
 import { EmptyState } from "../components/empty-state";
-import { HeroScene } from "../components/illustrations";
+import { TeacherHeroArt } from "../components/illustrations";
 import { QueryView } from "../components/query-view";
 import { StatCard } from "../components/stat-card";
 import { SAMPLE_ASSIGNMENTS, SAMPLE_CLASS_INSIGHTS } from "../demo/sample-data";
@@ -85,34 +86,44 @@ export function DashboardView() {
 
   return (
     <div className="space-y-8">
+      {/* Greeting */}
+      <header className="brand-rise">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+          {greeting}, {name}
+        </h1>
+        <p className="mt-1 text-sm text-ink-muted">Cambridge IGCSE Mathematics · {topicName(topicId)}</p>
+      </header>
+
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-[32px] border border-lilac-100 bg-gradient-to-br from-white via-lilac-50 to-lilac-100 shadow-soft">
-        <div aria-hidden className="absolute -top-24 -left-16 size-72 rounded-full bg-white/70 blur-3xl" />
-        <div className="relative grid grid-cols-1 items-center gap-2 px-6 py-8 sm:px-10 lg:grid-cols-[1.15fr_0.85fr] lg:py-10">
-          <div>
-            <Badge icon={<BookOpen className="size-3.5" aria-hidden />}>
-              Cambridge IGCSE Mathematics · {topicName(topicId)}
-            </Badge>
-            <h1 className="mt-5 font-display text-[34px] leading-[1.1] font-medium tracking-tight text-ink sm:text-[42px]">
-              {greeting}, <span className="text-lilac-600">{name}.</span>
-            </h1>
-            <p className="mt-3 max-w-md text-[16px] leading-relaxed text-ink-muted">
-              Your classroom, insights, and teaching assistant — all in one place.
+      <section
+        className="brand-rise relative overflow-hidden rounded-[28px] bg-brand-900 px-6 py-8 text-teal-50 sm:px-10 sm:py-10"
+        style={{ "--delay": "60ms" } as CSSProperties}
+      >
+        <div aria-hidden className="pointer-events-none absolute -top-20 -right-10 size-72 rounded-full bg-yellow-300/20 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute right-64 -bottom-24 size-60 rounded-full bg-teal-400/20 blur-3xl" />
+        <div className="relative flex flex-wrap items-center justify-between gap-8">
+          <div className="max-w-lg">
+            <p className="text-xs font-semibold tracking-[0.12em] text-yellow-300 uppercase">Teacher workspace</p>
+            <h2 className="mt-2 font-display text-3xl leading-tight font-semibold tracking-tight text-white sm:text-[34px]">
+              Your teaching space.
+            </h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-teal-50/75">
+              Everything you need to review lessons, support students and plan what&apos;s next.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <ButtonLink href="/teacher/recordings/new" icon={<CloudUpload className="size-4" aria-hidden />}>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <ButtonLink href="/teacher/recordings/new" variant="sun" icon={<CloudUpload className="size-4" aria-hidden />}>
                 Upload lesson
               </ButtonLink>
-              <ButtonLink
+              <Link
                 href="/teacher/assistant"
-                variant="secondary"
-                icon={<Sparkles className="size-4" aria-hidden />}
+                className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium text-white ring-1 ring-white/25 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300"
               >
+                <Sparkles className="size-4 text-yellow-300" aria-hidden />
                 Ask Virtual TA
-              </ButtonLink>
+              </Link>
             </div>
           </div>
-          <HeroScene className="mx-auto -mb-4 w-full max-w-[360px] lg:max-w-[420px]" />
+          <TeacherHeroArt className="mx-auto hidden sm:block lg:mx-0 lg:mr-4" />
         </div>
       </section>
 
@@ -154,7 +165,7 @@ export function DashboardView() {
         />
         <StatCard
           icon={<ClipboardCheck className="size-5" aria-hidden />}
-          label="Pending interventions"
+          label="Pending revision"
           loading={assignments.status === "loading"}
           value={pending}
           footnote={statFootnote(assignments, "Open revision tasks")}
@@ -188,10 +199,10 @@ export function DashboardView() {
                     action={<ButtonLink href="/teacher/recordings/new">Upload lesson</ButtonLink>}
                   />
                 ) : (
-                  <ul className="divide-y divide-lilac-100">
+                  <ul className="divide-y divide-line">
                     {data.recordings.slice(0, 4).map((r) => (
                       <li key={r.recording_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
-                        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-lilac-50 text-lilac-600 ring-1 ring-lilac-100">
+                        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
                           <AudioLines className="size-5" aria-hidden />
                         </span>
                         {/* On phones the title takes the full row; status + action wrap below it. */}
@@ -276,9 +287,9 @@ export function DashboardView() {
                                   {m.affected_student_ids.length} of {data.student_count} students
                                 </span>
                               </div>
-                              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-lilac-100">
+                              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-brand-100">
                                 <div
-                                  className="h-full rounded-full bg-gradient-to-r from-lilac-400 to-lilac-600"
+                                  className="h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-600"
                                   style={{ width: `${share}%` }}
                                 />
                               </div>
@@ -297,30 +308,29 @@ export function DashboardView() {
 
       {/* Quick actions */}
       <section aria-labelledby="quick-actions">
-        <h2 id="quick-actions" className="font-display text-[19px] font-medium text-ink">
+        <h2 id="quick-actions" className="font-display text-lg font-semibold text-ink">
           Quick actions
         </h2>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            { href: "/teacher/recordings/new", icon: CloudUpload, title: "Upload lesson", text: "Add a new audio or video recording." },
-            { href: "/teacher/recordings", icon: AudioLines, title: "View recordings", text: "Track processing and open analyses." },
-            { href: "/teacher/assistant", icon: Sparkles, title: "Ask Virtual TA", text: "Question any lesson, with evidence." },
-            { href: "/teacher/insights", icon: ScanText, title: "Review student insights", text: "See mistakes by misconception." },
-          ].map(({ href, icon: Icon, title, text }) => (
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {(
+            [
+              { href: "/teacher/analysis", art: "notebook", title: "Lesson analysis", text: "Summaries, transcripts and feedback" },
+              { href: "/teacher/assistant", art: "chat", title: "Virtual TA", text: "Ask about any lesson, with sources" },
+              { href: "/teacher/insights", art: "chart", title: "Student insights", text: "Mistakes grouped by concept" },
+              { href: "/teacher/assignments", art: "checklist", title: "Revision", text: "Assign targeted practice" },
+            ] satisfies { href: string; art: ArtKind; title: string; text: string }[]
+          ).map(({ href, art, title, text }, i) => (
             <Link
               key={href}
               href={href}
-              className="group relative overflow-hidden rounded-[24px] border border-lilac-100 bg-white p-5 shadow-soft transition duration-300 hover:border-lilac-200 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lilac-500 motion-safe:hover:-translate-y-0.5"
+              className="group flex items-center gap-4 rounded-[22px] border border-line bg-white p-4 shadow-soft transition duration-200 hover:border-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 motion-safe:hover:-translate-y-0.5"
             >
-              <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-lilac-500 to-lilac-700 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_10px_20px_-10px_rgb(114_87_168/0.9)]">
-                <Icon className="size-5" aria-hidden />
+              <ArtTile kind={art} size={46} tilt={i % 2 ? 6 : -6} float={false} />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-ink">{title}</span>
+                <span className="block text-[13px] text-ink-muted">{text}</span>
               </span>
-              <p className="mt-4 font-medium text-ink">{title}</p>
-              <p className="mt-0.5 text-sm text-ink-muted">{text}</p>
-              <ArrowRight
-                className="absolute top-5 right-5 size-4 text-ink-soft transition group-hover:translate-x-0.5 group-hover:text-lilac-600"
-                aria-hidden
-              />
+              <ArrowRight className="size-4 shrink-0 text-ink-soft transition group-hover:translate-x-0.5 group-hover:text-brand-600" aria-hidden />
             </Link>
           ))}
         </div>

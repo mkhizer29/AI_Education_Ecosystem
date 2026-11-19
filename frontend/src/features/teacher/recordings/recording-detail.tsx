@@ -40,7 +40,7 @@ export function StatusTimeline({ recording }: { recording: Recording }) {
             {i < STAGES.length - 1 && (
               <span
                 aria-hidden
-                className={`absolute top-8 left-[15px] h-[calc(100%-12px)] w-px ${done ? "bg-lilac-400" : "bg-lilac-100"}`}
+                className={`absolute top-8 left-[15px] h-[calc(100%-12px)] w-px ${done ? "bg-brand-400" : "bg-brand-100"}`}
               />
             )}
             <span
@@ -48,10 +48,10 @@ export function StatusTimeline({ recording }: { recording: Recording }) {
                 isFailed
                   ? "bg-rose-100 text-rose-600"
                   : done
-                    ? "bg-lilac-600 text-white"
+                    ? "bg-brand-600 text-white"
                     : active
-                      ? "bg-lilac-100 text-lilac-700"
-                      : "bg-[#f1eff6] text-ink-soft"
+                      ? "bg-brand-100 text-brand-700"
+                      : "bg-[#efede6] text-ink-soft"
               }`}
             >
               {isFailed ? (
@@ -59,7 +59,7 @@ export function StatusTimeline({ recording }: { recording: Recording }) {
               ) : done ? (
                 <Check className="size-4" aria-hidden />
               ) : active ? (
-                <span className="size-2.5 rounded-full bg-lilac-600 motion-safe:animate-pulse" />
+                <span className="size-2.5 rounded-full bg-brand-600 motion-safe:animate-pulse" />
               ) : (
                 <span className="text-xs font-semibold">{i + 1}</span>
               )}
@@ -99,7 +99,7 @@ export function ProcessControl({
   if (!action) {
     return shouldPoll(recording.status) ? (
       <p role="status" className="flex items-center gap-2 text-[13px] text-ink-muted">
-        <LoaderCircle className="size-4 text-lilac-600 motion-safe:animate-spin" aria-hidden />
+        <LoaderCircle className="size-4 text-brand-600 motion-safe:animate-spin" aria-hidden />
         {processingMessage(recording)}
       </p>
     ) : null;
@@ -155,7 +155,7 @@ export function RecordingDetail({
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3">
-        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-lilac-100 to-white text-lilac-600 ring-1 ring-lilac-100">
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
           {isVideo ? <FileVideo className="size-5" aria-hidden /> : <FileAudio className="size-5" aria-hidden />}
         </span>
         <div className="min-w-0">
@@ -167,7 +167,7 @@ export function RecordingDetail({
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-lilac-50/70 p-4 text-sm">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-brand-50/70 p-4 text-sm">
         {meta.map(([label, value]) => (
           <div key={label} className="min-w-0">
             <dt className="text-xs text-ink-muted">{label}</dt>

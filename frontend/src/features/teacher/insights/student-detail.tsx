@@ -54,7 +54,7 @@ export function StudentDetail({
       </div>
 
       {evidence?.mastery && (
-        <p className="rounded-2xl bg-lilac-50/80 p-3 text-[13px] text-ink-muted" data-testid="mastery">
+        <p className="rounded-2xl bg-brand-50/80 p-3 text-[13px] text-ink-muted" data-testid="mastery">
           Mastery estimate from practice:{" "}
           <span className="font-medium text-ink">{Math.round(evidence.mastery.value * 100)}%</span> ·{" "}
           {evidence.mastery.method} · based on {evidence.mastery.evidence_count} pieces of evidence
@@ -72,7 +72,7 @@ export function StudentDetail({
         ) : (
           <ul className="mt-3 space-y-3">
             {evidence.misconceptions.map((m) => (
-              <li key={m.misconception_id} className="rounded-2xl bg-lilac-50/80 p-4">
+              <li key={m.misconception_id} className="rounded-2xl bg-brand-50/80 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-medium text-ink">{m.label}</p>
                   <Badge tone="neutral">
@@ -83,7 +83,7 @@ export function StudentDetail({
                   {m.examples.map((ex) => (
                     <code
                       key={ex.step_id}
-                      className="rounded-lg bg-white px-2 py-1 font-mono text-[12px] text-lilac-800 ring-1 ring-lilac-100"
+                      className="rounded-lg bg-white px-2 py-1 font-mono text-[12px] text-brand-800 ring-1 ring-brand-100"
                     >
                       {ex.expression}
                     </code>
@@ -108,10 +108,10 @@ export function StudentDetail({
               ) : (
                 <ol className="space-y-2">
                   {data.attempts.map((a) => (
-                    <li key={a.attempt_id} className="rounded-2xl border border-lilac-100 p-3.5">
+                    <li key={a.attempt_id} className="rounded-2xl border border-brand-100 p-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-sm font-medium text-ink">{questionTitle(a.question_id)}</p>
-                        <Badge tone={a.status === "completed" ? "success" : "lilac"}>
+                        <Badge tone={a.status === "completed" ? "success" : "brand"}>
                           {a.status === "completed" ? "Completed" : a.status === "in_progress" ? "In progress" : "Abandoned"}
                         </Badge>
                       </div>

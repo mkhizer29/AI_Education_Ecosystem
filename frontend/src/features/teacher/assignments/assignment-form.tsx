@@ -178,9 +178,9 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
             <div
               role="status"
               data-testid="assignment-unavailable"
-              className="mt-6 flex gap-3 rounded-2xl border border-lilac-200 bg-gradient-to-br from-lilac-50 to-white p-4 text-sm"
+              className="mt-6 flex gap-3 rounded-2xl border border-brand-200 bg-paper p-4 text-sm"
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-lilac-100 text-lilac-600">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-600">
                 <Construction className="size-5" aria-hidden />
               </span>
               <div>
@@ -197,7 +197,7 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
             </div>
           ))}
 
-        <div className="mt-6 flex flex-col-reverse gap-3 border-t border-lilac-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-6 flex flex-col-reverse gap-3 border-t border-brand-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <Button
             variant="ghost"
             onClick={() => setReviewing(false)}
@@ -229,7 +229,7 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
         <fieldset aria-describedby={errors.students ? "students-error" : undefined}>
           <div className="flex items-center justify-between gap-2">
             <legend className="text-sm font-medium text-ink">
-              1 · Students <span className="text-lilac-600" aria-hidden>*</span>
+              1 · Students <span className="text-brand-600" aria-hidden>*</span>
             </legend>
             {students.length > 0 && (
               <button
@@ -237,7 +237,7 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
                 onClick={() =>
                   setStudentIds(selectedIds.length === students.length ? [] : students.map((s) => s.user_id))
                 }
-                className="text-xs font-semibold text-lilac-700 hover:text-lilac-800"
+                className="text-xs font-semibold text-brand-700 hover:text-brand-800"
               >
                 {selectedIds.length === students.length ? "Clear all" : "Select all"}
               </button>
@@ -255,8 +255,8 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
                       return (
                         <label
                           key={s.user_id}
-                          className={`flex cursor-pointer items-center gap-2 rounded-full border py-1 pr-3.5 pl-1 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lilac-500 ${
-                            checked ? "border-lilac-400 bg-lilac-100 text-lilac-800" : "border-lilac-100 bg-white text-ink hover:border-lilac-200"
+                          className={`flex cursor-pointer items-center gap-2 rounded-full border py-1 pr-3.5 pl-1 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
+                            checked ? "border-brand-400 bg-brand-100 text-brand-800" : "border-brand-100 bg-white text-ink hover:border-brand-200"
                           }`}
                         >
                           <input
@@ -307,7 +307,7 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
         {/* 3. Target */}
         <fieldset>
           <legend className="text-sm font-medium text-ink">
-            3 · Revision target <span className="text-lilac-600" aria-hidden>*</span>
+            3 · Revision target <span className="text-brand-600" aria-hidden>*</span>
           </legend>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup">
             {(
@@ -320,8 +320,8 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
               return (
                 <label
                   key={type}
-                  className={`flex cursor-pointer gap-3 rounded-[20px] border p-4 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lilac-500 ${
-                    active ? "border-lilac-400 bg-lilac-50 shadow-soft" : "border-lilac-100 hover:border-lilac-200"
+                  className={`flex cursor-pointer gap-3 rounded-[20px] border p-4 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
+                    active ? "border-brand-400 bg-brand-50 shadow-soft" : "border-brand-100 hover:border-brand-200"
                   }`}
                 >
                   <input
@@ -332,7 +332,7 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
                     onChange={() => setTargetType(type)}
                     className="sr-only"
                   />
-                  <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${active ? "bg-lilac-600 text-white" : "bg-lilac-100 text-lilac-600"}`}>
+                  <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${active ? "bg-brand-600 text-white" : "bg-brand-100 text-brand-600"}`}>
                     <Icon className="size-5" aria-hidden />
                   </span>
                   <span>
@@ -357,15 +357,15 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
                       return (
                         <label
                           key={q.question_id}
-                          className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lilac-500 ${
-                            checked ? "border-lilac-300 bg-lilac-50" : "border-lilac-100 hover:border-lilac-200"
+                          className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
+                            checked ? "border-brand-300 bg-brand-50" : "border-brand-100 hover:border-brand-200"
                           }`}
                         >
                           <input
                             type="checkbox"
                             checked={checked}
                             onChange={() => setQuestionIds((ids) => toggle(ids, q.question_id))}
-                            className="mt-1 size-4 accent-lilac-600"
+                            className="mt-1 size-4 accent-brand-600"
                           />
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-2">
@@ -448,13 +448,13 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
           />
         </Field>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-lilac-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col-reverse gap-3 border-t border-brand-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <details className="text-xs text-ink-muted">
-            <summary className="cursor-pointer font-medium text-lilac-700 select-none">
+            <summary className="cursor-pointer font-medium text-brand-700 select-none">
               <BookOpenCheck className="mr-1 inline size-3.5" aria-hidden />
               View request payload
             </summary>
-            <pre className="mt-2 max-h-56 overflow-auto rounded-2xl bg-ink p-3 text-[11px] leading-relaxed text-lilac-100">
+            <pre className="mt-2 max-h-56 overflow-auto rounded-2xl bg-ink p-3 text-[11px] leading-relaxed text-brand-100">
               {JSON.stringify(request, null, 2)}
             </pre>
           </details>

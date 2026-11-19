@@ -93,7 +93,7 @@ export function SettingsView() {
                         <p className="text-sm text-ink-muted">{teacher.display_name}</p>
                       </div>
                     </div>
-                    <dl className="grid grid-cols-2 gap-4 rounded-2xl bg-lilac-50/70 p-4 text-sm">
+                    <dl className="grid grid-cols-2 gap-4 rounded-2xl bg-brand-50/70 p-4 text-sm">
                       <div>
                         <dt className="text-xs text-ink-muted">Teacher ID</dt>
                         <dd className="font-mono text-[13px] text-ink">{teacher.user_id}</dd>
@@ -108,7 +108,7 @@ export function SettingsView() {
                           {classes
                             .filter((c) => c.teacher_id === teacher.user_id)
                             .map((c) => (
-                              <Badge key={c.class_id} tone={c.class_id === classId ? "lilac" : "neutral"}>
+                              <Badge key={c.class_id} tone={c.class_id === classId ? "brand" : "neutral"}>
                                 {c.name} · {c.students.length} students
                               </Badge>
                             ))}
@@ -161,7 +161,7 @@ export function SettingsView() {
                     ["Speech-to-text", data.ai.speech_to_text.configured ? (data.ai.speech_to_text.provider ?? "configured") : "Not configured", data.ai.speech_to_text.configured],
                     ["Text-to-speech", data.ai.text_to_speech.configured ? (data.ai.text_to_speech.provider ?? "configured") : "Not configured", data.ai.text_to_speech.configured],
                   ].map(([label, value, ok]) => (
-                    <div key={String(label)} className="flex items-center justify-between gap-4 border-b border-lilac-100 pb-3 last:border-0">
+                    <div key={String(label)} className="flex items-center justify-between gap-4 border-b border-brand-100 pb-3 last:border-0">
                       <dt className="text-ink-muted">{label}</dt>
                       <dd className="flex items-center gap-2 font-medium text-ink">
                         <span className={`size-2 rounded-full ${ok ? "bg-emerald-500" : "bg-amber-400"}`} aria-hidden />
@@ -195,16 +195,16 @@ export function SettingsView() {
               {(results) => (
                 <ul className="space-y-2">
                   {results.map((r) => (
-                    <li key={r.feature} className="flex items-center justify-between gap-3 rounded-2xl bg-lilac-50/60 px-4 py-3 text-sm">
+                    <li key={r.feature} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-50/60 px-4 py-3 text-sm">
                       <span className="flex items-center gap-2.5 text-ink">
                         {r.state === "available" ? (
                           <CircleCheck className="size-4 text-emerald-600" aria-hidden />
                         ) : (
-                          <Construction className="size-4 text-lilac-500" aria-hidden />
+                          <Construction className="size-4 text-brand-500" aria-hidden />
                         )}
                         {r.feature}
                       </span>
-                      <Badge tone={r.state === "available" ? "success" : r.state === "pending" ? "lilac" : "danger"}>
+                      <Badge tone={r.state === "available" ? "success" : r.state === "pending" ? "brand" : "danger"}>
                         {r.state === "available" ? "Available" : r.state === "pending" ? `Pending · ${r.issue}` : "Error"}
                       </Badge>
                     </li>

@@ -83,9 +83,9 @@ export function TeachingPracticeCard({
           ) : (
             <ul className="mt-3 space-y-3">
               {coverage.map((lesson) => (
-                <li key={lesson.recordingId} className="rounded-[20px] border border-lilac-100 p-4">
+                <li key={lesson.recordingId} className="rounded-[20px] border border-brand-100 p-4">
                   <p className="flex items-center gap-2 font-medium text-ink">
-                    <AudioLines className="size-4 text-lilac-600" aria-hidden />
+                    <AudioLines className="size-4 text-brand-600" aria-hidden />
                     {lesson.title}
                   </p>
                   {lesson.possibleMismatch ? (
@@ -132,7 +132,7 @@ export function TeachingPracticeCard({
           ) : (
             <ul className="mt-3 space-y-3">
               {practice.focus.map(({ misconception: m, affected, studentCount, moments }) => (
-                <li key={m.misconception_id} className="rounded-[20px] bg-lilac-50/70 p-4" data-testid="revision-focus">
+                <li key={m.misconception_id} className="rounded-[20px] bg-brand-50/70 p-4" data-testid="revision-focus">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <p className="font-medium text-ink">{m.label}</p>
                     <Badge tone="neutral">

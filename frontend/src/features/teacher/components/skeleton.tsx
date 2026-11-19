@@ -2,7 +2,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden
-      className={`rounded-xl bg-gradient-to-r from-lilac-100 via-lilac-50 to-lilac-100 motion-safe:animate-pulse ${className}`}
+      className={`rounded-xl bg-[#ece8de] motion-safe:animate-pulse ${className}`}
     />
   );
 }

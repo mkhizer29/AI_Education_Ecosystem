@@ -18,7 +18,7 @@ export function EvidenceChip({
   const label = formatRange(evidence.start_ms, evidence.end_ms);
   const content = (
     <>
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-lilac-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-lilac-700">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-brand-700">
         <Clock className="size-3" aria-hidden />
         {label}
       </span>
@@ -30,14 +30,14 @@ export function EvidenceChip({
     </>
   );
   const classes =
-    "flex max-w-full items-center gap-2 rounded-full border border-lilac-100 bg-white py-1 pr-3 pl-1 text-left";
+    "flex max-w-full items-center gap-2 rounded-full border border-brand-100 bg-white py-1 pr-3 pl-1 text-left";
 
   if (!onJump) return <span className={classes}>{content}</span>;
   return (
     <button
       type="button"
       onClick={() => onJump(evidence)}
-      className={`${classes} transition hover:border-lilac-300 hover:bg-lilac-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lilac-500`}
+      className={`${classes} transition hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500`}
       aria-label={`Show transcript at ${label}${evidence.quote ? `: ${evidence.quote}` : ""}`}
     >
       {content}

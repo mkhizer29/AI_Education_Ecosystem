@@ -82,7 +82,7 @@ export function TAChat({
       <div className="flex-1 space-y-5 overflow-y-auto pb-4" aria-live="polite">
         {!ready ? (
           <div className="flex flex-col items-center px-2 py-8 text-center" data-testid="ta-not-ready">
-            <span className="grid size-16 place-items-center rounded-3xl bg-lilac-100 text-lilac-600 ring-1 ring-lilac-200">
+            <span className="grid size-16 place-items-center rounded-3xl bg-brand-100 text-brand-600 ring-1 ring-brand-200">
               <Sparkles className="size-7" aria-hidden />
             </span>
             <p className="mt-5 font-display text-xl font-medium text-ink">The Virtual TA needs a processed lesson</p>
@@ -97,7 +97,7 @@ export function TAChat({
           </div>
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center px-2 py-8 text-center">
-            <span className="grid size-16 place-items-center rounded-3xl bg-gradient-to-br from-lilac-400 to-lilac-700 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_18px_36px_-16px_rgb(114_87_168/0.9)] motion-safe:animate-float">
+            <span className="grid size-16 place-items-center rounded-3xl bg-brand-900 text-yellow-300 shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_18px_36px_-16px_rgb(15_59_56/0.9)] motion-safe:animate-float">
               <Sparkles className="size-7" aria-hidden />
             </span>
             <p className="mt-5 font-display text-xl font-medium text-ink">Ask about this lesson</p>
@@ -112,7 +112,7 @@ export function TAChat({
                   type="button"
                   onClick={() => void ask(s)}
                   disabled={pending}
-                  className="rounded-full border border-lilac-200 bg-white px-3.5 py-2 text-[13px] text-lilac-700 transition hover:border-lilac-300 hover:bg-lilac-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lilac-500 disabled:opacity-50"
+                  className="rounded-full border border-brand-200 bg-white px-3.5 py-2 text-[13px] text-brand-700 transition hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-50"
                 >
                   {s}
                 </button>
@@ -126,7 +126,7 @@ export function TAChat({
                 <div key={m.id} className="flex justify-end gap-3">
                   <p
                     dir="auto"
-                    className="max-w-[80%] rounded-[22px] rounded-br-md bg-lilac-600 px-4 py-3 text-[15px] leading-relaxed break-words text-white shadow-[0_10px_24px_-14px_rgb(114_87_168/0.9)]"
+                    className="max-w-[80%] rounded-[22px] rounded-br-md bg-brand-600 px-4 py-3 text-[15px] leading-relaxed break-words text-white shadow-[0_10px_24px_-14px_rgb(15_59_56/0.9)]"
                   >
                     {m.text}
                   </p>
@@ -137,7 +137,7 @@ export function TAChat({
             if (m.role === "error") {
               return (
                 <div key={m.id} className="flex gap-3" data-testid="ta-error">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-lilac-100 text-lilac-600">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-600">
                     <Sparkles className="size-3.5" aria-hidden />
                   </span>
                   <div className="max-w-[85%] min-w-0 flex-1">
@@ -154,10 +154,10 @@ export function TAChat({
             const { answer } = m;
             return (
               <div key={m.id} className="flex gap-3" data-testid="ta-answer">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-lilac-400 to-lilac-600 text-white">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-900 text-yellow-300">
                   <Sparkles className="size-3.5" aria-hidden />
                 </span>
-                <div className="max-w-[85%] min-w-0 rounded-[22px] rounded-tl-md border border-lilac-100 bg-white px-4 py-3 shadow-soft">
+                <div className="max-w-[85%] min-w-0 rounded-[22px] rounded-tl-md border border-brand-100 bg-white px-4 py-3 shadow-soft">
                   {!answer.answerable && (
                     <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
                       <CircleAlert className="size-3.5" aria-hidden />
@@ -168,7 +168,7 @@ export function TAChat({
                     {answer.answer}
                   </p>
                   {answer.evidence.length > 0 && (
-                    <div className="mt-3 border-t border-lilac-100 pt-3">
+                    <div className="mt-3 border-t border-brand-100 pt-3">
                       <p className="text-[11px] font-semibold tracking-wide text-ink-soft uppercase">
                         Sources in the recording
                       </p>
@@ -186,16 +186,16 @@ export function TAChat({
         )}
         {pending && (
           <div className="flex gap-3" role="status">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-lilac-100 text-lilac-600">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-600">
               <Sparkles className="size-3.5" aria-hidden />
             </span>
-            <span className="inline-flex items-center gap-1 rounded-[22px] rounded-tl-md bg-lilac-50 px-4 py-3">
+            <span className="inline-flex items-center gap-1 rounded-[22px] rounded-tl-md bg-brand-50 px-4 py-3">
               <span className="sr-only">The Virtual TA is reading the transcript…</span>
               {[0, 150, 300].map((delay) => (
                 <span
                   key={delay}
                   aria-hidden
-                  className="size-2 rounded-full bg-lilac-400 motion-safe:animate-bounce"
+                  className="size-2 rounded-full bg-brand-400 motion-safe:animate-bounce"
                   style={{ animationDelay: `${delay}ms` }}
                 />
               ))}
@@ -207,7 +207,7 @@ export function TAChat({
 
       <form onSubmit={onSubmit} className="mt-2">
         <div
-          className={`flex items-end gap-2 rounded-[24px] border border-lilac-200 bg-white p-2 shadow-soft focus-within:border-lilac-400 focus-within:ring-4 focus-within:ring-lilac-200/60 ${
+          className={`flex items-end gap-2 rounded-[24px] border border-brand-200 bg-white p-2 shadow-soft focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-200/60 ${
             ready ? "" : "opacity-60"
           }`}
         >

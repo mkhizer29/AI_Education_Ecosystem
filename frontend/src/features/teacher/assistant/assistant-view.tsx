@@ -8,7 +8,6 @@ import { RecordingStatusBadge, SampleBadge } from "../components/badge";
 import { ButtonLink } from "../components/button";
 import { Card } from "../components/card";
 import { EmptyState } from "../components/empty-state";
-import { OrbAccent } from "../components/illustrations";
 import { PageHeader } from "../components/page-header";
 import { QueryView } from "../components/query-view";
 import { formatDate } from "../lib/format";
@@ -42,8 +41,8 @@ function Conversation({ recordings, isSample }: { recordings: Recording[]; isSam
                     type="button"
                     aria-current={active ? "true" : undefined}
                     onClick={() => router.replace(`${pathname}?recording=${r.recording_id}`, { scroll: false })}
-                    className={`w-full rounded-[18px] p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lilac-500 ${
-                      active ? "bg-lilac-50 ring-1 ring-lilac-200" : "hover:bg-lilac-50/60"
+                    className={`w-full rounded-[18px] p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                      active ? "bg-brand-50 ring-1 ring-brand-200" : "hover:bg-brand-50/60"
                     }`}
                   >
                     <span className="block truncate text-sm font-medium text-ink">{r.title}</span>
@@ -57,9 +56,8 @@ function Conversation({ recordings, isSample }: { recordings: Recording[]; isSam
             })}
           </ul>
         </Card>
-        <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-lilac-100 to-white p-5 ring-1 ring-lilac-100">
-          <OrbAccent className="-right-4 -bottom-4 size-16" />
-          <ShieldCheck className="size-5 text-lilac-600" aria-hidden />
+        <div className="relative overflow-hidden rounded-[24px] border border-line bg-paper p-5">
+          <ShieldCheck className="size-5 text-brand-600" aria-hidden />
           <p className="mt-2 text-sm font-medium text-ink">Grounded, not guessed</p>
           <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
             The assistant answers only from the selected lesson’s transcript, cites timestamps you can
@@ -69,7 +67,7 @@ function Conversation({ recordings, isSample }: { recordings: Recording[]; isSam
       </div>
 
       <Card className="p-5 sm:p-7">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-lilac-100 pb-5">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-brand-100 pb-5">
           <div className="min-w-0">
             <p className="text-xs text-ink-muted">Asking about</p>
             <p className="truncate font-display text-lg font-medium text-ink">{recording.title}</p>
