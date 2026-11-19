@@ -12,7 +12,7 @@ const TOOLS: { id: Tool; label: string; icon: string }[] = [
 ];
 
 const COLOR_NAMES: Record<string, string> = {
-  "#12302b": "dark green ink",
+  "#0d9488": "teal",
   "#dc2626": "red",
   "#2563eb": "blue",
   "#facc15": "yellow",

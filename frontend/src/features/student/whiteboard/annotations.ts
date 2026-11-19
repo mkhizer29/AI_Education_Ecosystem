@@ -34,7 +34,8 @@ export const HIGHLIGHTER_OPACITY = 0.35;
 export const ERASER_RADIUS = 10;
 const MAX_HISTORY = 100;
 
-export const PEN_COLORS = ["#12302b", "#dc2626", "#2563eb"] as const;
+// First pen colour is a mid teal so marks show on both the light and the dark theme.
+export const PEN_COLORS = ["#0d9488", "#dc2626", "#2563eb"] as const;
 export const HIGHLIGHTER_COLORS = ["#facc15", "#4ade80", "#f472b6", "#60a5fa"] as const;
 
 let counter = 0;
