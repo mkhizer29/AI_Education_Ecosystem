@@ -124,6 +124,6 @@ keys — those come from the provider's developer console.
 | Area | State |
 |---|---|
 | Health, curriculum read API, dev identities | ✅ implemented |
-| Student classroom, AI teaching conversation, voice, whiteboard, practice (P01–P05) | ✅ implemented — AI conversation needs `LLM_PROVIDER=anthropic` (see `.env.example`) |
+| Student classroom, AI teaching conversation, voice, whiteboard, practice (P01–P05) | ✅ implemented — AI conversation on Groq (default, free tier) or Anthropic (see `.env.example`) |
 | Practice engine (step checking, hints, attempts) and learning progress (P13–P15) | ✅ implemented |
 | Teacher dashboard, recordings, transcription, Virtual TA, teaching feedback (P06–P10) | ✅ implemented — Groq free tier |
