@@ -38,7 +38,7 @@ Open:
 
 | URL | What you should see |
 |---|---|
-| <http://localhost:3000/student> | Student placeholder (P01–P05) + live backend connection panel |
+| <http://localhost:3000/student> | Student area: Learn (course + lessons), lesson room with AI instructor and voice, Practice |
 | <http://localhost:3000/teacher> | Teacher placeholder (P06–P10) + live backend connection panel |
 | <http://localhost:8000/api/v1/health> | `{"status": "ok", "database": "ok", ...}` |
 | <http://localhost:8000/api/v1/curriculum/topics/topic_simultaneous_linear_equations> | Seeded sample topic |
@@ -81,6 +81,7 @@ cd frontend && npm ci && npm run dev
 | `npm run test:backend` | Backend tests (API, placeholders, contract fixtures, OpenAPI snapshot) |
 | `npm run lint:backend` / `npm run format:backend` | Ruff lint/format check / auto-fix |
 | `npm run contracts:sync` | After changing a Pydantic contract: regenerate OpenAPI + TS types |
+| `npm --prefix frontend test` | Frontend unit tests (Vitest) |
 | `npm run check` | Everything CI runs (`-- --quick` skips the production build) |
 
 ## Repository layout
@@ -93,8 +94,8 @@ backend/
     core/           settings, error envelope, logging, AI-config checks
     db/             SQLAlchemy models (per domain), session, seed loader
     domains/
-      instructor/   Aiman   (P02)       — 501 placeholders
-      teacher/      Khizer  (P07–P10)   — 501 placeholders
+      instructor/   Aiman   (P02)       — lesson sessions + AI conversation ✅
+      teacher/      Khizer  (P07–P10)   — recordings, transcripts, Virtual TA, feedback ✅
       learning/     Kabeer  (P12–P15)   — curriculum, practice, progress ✅
       dev/          seeded identities (development only)
   seed/             sample curriculum + demo users (JSON)
@@ -123,6 +124,6 @@ keys — those come from the provider's developer console.
 | Area | State |
 |---|---|
 | Health, curriculum read API, dev identities | ✅ implemented |
+| Student classroom, AI teaching conversation, voice, whiteboard, practice (P01–P05) | ✅ implemented — AI conversation needs `LLM_PROVIDER=anthropic` (see `.env.example`) |
 | Practice engine (step checking, hints, attempts) and learning progress (P13–P15) | ✅ implemented |
-| Instructor and teacher endpoints | 🚧 contract fixed, returns `501` with the owning Linear issue |
-| Student and teacher pages | 🚧 placeholders showing live backend connectivity |
+| Teacher dashboard, recordings, transcription, Virtual TA, teaching feedback (P06–P10) | ✅ implemented — Groq free tier |

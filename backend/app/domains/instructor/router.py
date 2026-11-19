@@ -1,11 +1,12 @@
-"""Instructor endpoints — PLACEHOLDERS (HTTP 501). Owner: Aiman (P02).
+"""Instructor endpoints (P02, owner Aiman). Logic lives in `service.py`; routers stay thin.
 
-When implementing, call `require_llm(settings)` first so a missing key returns 503
-`ai_not_configured`. Voice (P03) may run in the browser; if server-side speech endpoints are
-needed, add them through a contract change (docs/team-workflow.md).
+The route declarations (paths, models, summaries, declared responses) are unchanged from the
+foundation so the shared OpenAPI contract and generated TypeScript types stay identical.
 """
 
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
 
 from app.api.deps import PLACEHOLDER_RESPONSES, AppSettings, DbSession
 from app.contracts.common import SessionId
@@ -15,7 +16,9 @@ from app.contracts.instructor import (
     StudentMessageRequest,
     StudentMessageResponse,
 )
-from app.core.errors import not_implemented
+
+from . import service
+from .llm import ModelFactory, get_model_factory
 
 router = APIRouter(prefix="/instructor", tags=["instructor"], responses=PLACEHOLDER_RESPONSES)
 
@@ -27,7 +30,7 @@ router = APIRouter(prefix="/instructor", tags=["instructor"], responses=PLACEHOL
     summary="[P02] Start a lesson session",
 )
 def start_session(body: StartLessonSessionRequest, db: DbSession) -> LessonSession:
-    raise not_implemented("P02")
+    return service.start_session(db, body)
 
 
 @router.get(
@@ -36,7 +39,7 @@ def start_session(body: StartLessonSessionRequest, db: DbSession) -> LessonSessi
     summary="[P02] Get a session with its message history",
 )
 def get_session(session_id: SessionId, db: DbSession) -> LessonSession:
-    raise not_implemented("P02")
+    return service.get_session(db, session_id)
 
 
 @router.post(
@@ -45,6 +48,10 @@ def get_session(session_id: SessionId, db: DbSession) -> LessonSession:
     summary="[P02] Send a student message; returns the instructor reply",
 )
 def send_message(
-    session_id: SessionId, body: StudentMessageRequest, db: DbSession, settings: AppSettings
+    session_id: SessionId,
+    body: StudentMessageRequest,
+    db: DbSession,
+    settings: AppSettings,
+    model_factory: Annotated[ModelFactory, Depends(get_model_factory)],
 ) -> StudentMessageResponse:
-    raise not_implemented("P02")
+    return service.send_message(db, session_id, body, settings, model_factory)

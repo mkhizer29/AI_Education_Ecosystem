@@ -13,6 +13,7 @@ from app.db.models.curriculum import (
     TopicRow,
 )
 from app.db.models.identity import ClassRow, EnrollmentRow, UserRow
+from app.db.models.instructor import LessonMessageRow, LessonSessionRow
 from app.db.models.practice import AttemptRow, AttemptStepRow, HintRow
 from app.db.models.teacher import (
     RecordingRow,
@@ -31,7 +32,9 @@ __all__ = [
     "EnrollmentRow",
     "HintRow",
     "LearningObjectiveRow",
+    "LessonMessageRow",
     "LessonRow",
+    "LessonSessionRow",
     "MisconceptionRow",
     "QualificationRow",
     "QuestionRow",

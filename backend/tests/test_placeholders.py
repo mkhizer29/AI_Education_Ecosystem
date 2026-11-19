@@ -7,31 +7,17 @@ P09 (Virtual TA questions) is implemented: see test_qa.py.
 P10 (teaching feedback) is implemented: see test_feedback.py.
 P13–P15 (practice engine, learning intelligence) are implemented: see test_practice_api.py,
 test_progress_api.py, test_step_checker.py and test_hint_generator.py.
+P02 (instructor sessions/messages) is implemented: see test_instructor.py.
 """
 
 import pytest
 from fastapi.testclient import TestClient
 
 ATT = "att_5b7e2a9c1d3f4e60"  # validation runs before any lookup, so it need not exist
-SES = "ses_3f9a1c2b7d4e4b0a"
-TOPIC = "topic_simultaneous_linear_equations"
 
-PLACEHOLDERS = [
-    # (method, path, json body, issue)
-    (
-        "post",
-        "/api/v1/instructor/sessions",
-        {"student_id": "stu_demo_ali", "context": {"topic_id": TOPIC}},
-        "P02",
-    ),
-    ("get", f"/api/v1/instructor/sessions/{SES}", None, "P02"),
-    (
-        "post",
-        f"/api/v1/instructor/sessions/{SES}/messages",
-        {"student_id": "stu_demo_ali", "text": "Hi"},
-        "P02",
-    ),
-]
+# Every contract endpoint is implemented after the P02 + P07–P10 + P13–P15 merges. Add a row here
+# (method, path, json body, issue) if a new placeholder endpoint is ever introduced.
+PLACEHOLDERS: list[tuple[str, str, dict | None, str]] = []
 
 
 @pytest.mark.parametrize(("method", "path", "body", "issue"), PLACEHOLDERS)

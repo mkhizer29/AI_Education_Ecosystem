@@ -110,14 +110,22 @@ Those live in `QuestionReference` (server-side only), available to backend code 
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|
-| POST | `/instructor/sessions` | `StartLessonSessionRequest` | `LessonSession` (201) | 🚧 P02 |
-| GET | `/instructor/sessions/{session_id}` | – | `LessonSession` with `messages[]` | 🚧 P02 |
-| POST | `/instructor/sessions/{session_id}/messages` | `StudentMessageRequest` | `StudentMessageResponse` | 🚧 P02 |
+| POST | `/instructor/sessions` | `StartLessonSessionRequest` | `LessonSession` (201) | ✅ |
+| GET | `/instructor/sessions/{session_id}` | – | `LessonSession` with `messages[]` | ✅ |
+| POST | `/instructor/sessions/{session_id}/messages` | `StudentMessageRequest` | `StudentMessageResponse` | ✅ |
 
 - `LessonContext` = `topic_id` + optional `lesson_id`, `question_id`, `assignment_id`,
   `focus_misconception_id`. A revision lesson opened from an assignment sets the last two.
+- **Behaviour (P02):** starting a session validates the student (404), topic/lesson/question/
+  misconception/assignment IDs (404) and that each belongs to the topic (422
+  `validation_error`, `loc` = the field); no AI key is needed to start. Sending a message needs
+  the LLM (`503 ai_not_configured` otherwise); provider failures or unreadable replies return
+  `503 service_unavailable` with `details.reason` and store nothing, so the student can resend.
+  A student posting to another student's session gets `404`. The student message and the reply
+  are stored together, in order; `GET` returns the full history.
 - `StudentMessageRequest.input_mode` is `"text"` or `"voice"`. Voice is transcribed **before**
-  sending (in the browser, or by a future speech endpoint).
+  sending: P03 uses the browser's Web Speech API, so there is no server speech endpoint and no
+  STT/TTS key. Spoken replies are read from `speech_text` with the browser's `speechSynthesis`.
 - Instructor `ChatMessage` carries `text` (may contain inline LaTeX `$...$`), `speech_text`
   (plain wording for TTS) and `whiteboard_actions[]`.
 - **Whiteboard actions** (discriminated by `type`, rendered in order):
@@ -201,6 +209,18 @@ concepts (no AI key needed) and never state an unknown the student has not found
 **Annotations** (`Annotation`): `target` (`question`/`whiteboard`), `kind`
 (`highlight`/`underline`/`freehand`/`text_note`) and a renderer-owned `data` object (Aiman
 defines its shape in P04/P05). The PUT replaces the attempt's full annotation list.
+
+P05 drawing strokes use `kind: "freehand"` (pen) or `"highlight"` (highlighter), `target:
+"question"` (over the question) or `"whiteboard"` (rough-working board), and:
+
+```json
+{ "format": "stroke-v1", "tool": "pen", "color": "#12302b", "width": 3,
+  "board_width": 1000, "points": [[12.5, 40.1], [80.0, 41.3]] }
+```
+
+Coordinates are in units of 1/1000 of the surface width (y too), so marks stay aligned when
+the surface is resized. Clients keep annotations with any other `format`/`kind` unchanged when
+they save, so future annotation types aren't lost.
 
 ### Shared learning intelligence — owner Kabeer (P15); consumers Khizer (P06/P10), Aiman
 
@@ -314,9 +334,10 @@ domain in [`backend/app/db/models/`](../backend/app/db/models/):
 | `practice.py` | `attempts`, `attempt_steps` (step + checker result), `hints` |
 | `teacher.py` | `recordings` (incl. `summary`/`feedback` JSON), `transcript_segments` |
 | `assignments.py` | `revision_assignments` |
+| `instructor.py` | `instructor_sessions` (student + `LessonContext` + status), `instructor_messages` (role, text, speech text, whiteboard actions JSON, `position` for order) |
 
-Lesson sessions/messages have no table yet; P02 adds one if it needs persistence (a DB model
-change — see the workflow guide).
+The instructor tables (P02) are new tables only; the backend creates them on the next start, so
+existing local databases need no reseed.
 
 ## 5. Assumptions to confirm
 

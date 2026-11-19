@@ -1,0 +1,119 @@
+/**
+ * Deterministic processor for the AI instructor's whiteboard actions (P04).
+ *
+ * The backend (P02) returns `whiteboard_actions` on each instructor message. Action IDs
+ * (`wb_001`, ...) are only unique WITHIN a message, so every item here is identified by
+ * `${message_id}:${action_id}`, and a highlight only targets an item from its own message.
+ *
+ * `buildTimeline` turns the conversation into one ordered list of valid operations;
+ * `boardAt(timeline, n)` replays the first `n` of them. Replaying the same messages always
+ * gives the same board, so a restored session reconstructs exactly what was taught.
+ */
+import type { ChatMessage, WhiteboardAction } from "@/lib/api/types";
+
+import { isVisualType, parseVisual, type VisualSpec } from "./visuals/registry";
+
+export type HighlightColor = "yellow" | "green" | "red" | "blue";
+const COLORS: readonly HighlightColor[] = ["yellow", "green", "red", "blue"];
+
+export type BoardOp =
+  | { kind: "math"; key: string; messageId: string; latex: string; label: string | null }
+  | { kind: "text"; key: string; messageId: string; text: string }
+  | { kind: "highlight"; key: string; messageId: string; targetKey: string; color: HighlightColor; note: string | null }
+  | { kind: "clear"; key: string; messageId: string }
+  /** PROPOSED contract extension (plot_function, draw_geometry): see docs/proposals. */
+  | { kind: "visual"; key: string; messageId: string; spec: VisualSpec };
+
+export type BoardItem = {
+  key: string;
+  messageId: string;
+  kind: "math" | "text" | "visual";
+  spec?: VisualSpec;
+  latex?: string;
+  label?: string | null;
+  text?: string;
+  highlight: { color: HighlightColor; note: string | null } | null;
+};
+
+const itemKey = (messageId: string, actionId: string) => `${messageId}:${actionId}`;
+const nonEmpty = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
+
+/** Validate one action from the API; unknown types or malformed fields return null. */
+export function toOp(messageId: string, action: unknown): BoardOp | null {
+  if (typeof action !== "object" || action === null) return null;
+  const a = action as Partial<WhiteboardAction> & Record<string, unknown>;
+  if (!nonEmpty(a.action_id)) return null;
+  const key = itemKey(messageId, a.action_id);
+  switch (a.type) {
+    case "write_math":
+      return nonEmpty(a.latex)
+        ? { kind: "math", key, messageId, latex: a.latex, label: nonEmpty(a.label) ? a.label : null }
+        : null;
+    case "write_text":
+      return nonEmpty(a.text) ? { kind: "text", key, messageId, text: a.text } : null;
+    case "highlight":
+      if (!nonEmpty(a.target_action_id)) return null;
+      return {
+        kind: "highlight",
+        key,
+        messageId,
+        targetKey: itemKey(messageId, a.target_action_id),
+        color: COLORS.includes(a.color as HighlightColor) ? (a.color as HighlightColor) : "yellow",
+        note: nonEmpty(a.note) ? a.note : null,
+      };
+    case "clear":
+      return { kind: "clear", key, messageId };
+    default: {
+      // Registered visual types (proposed extension) are validated by their renderer;
+      // anything else is ignored, never rendered or executed.
+      if (!isVisualType(a.type)) return null;
+      const spec = parseVisual(a);
+      return spec ? { kind: "visual", key, messageId, spec } : null;
+    }
+  }
+}
+
+/** All valid operations from the instructor's messages, in conversation order, deduplicated. */
+export function buildTimeline(messages: readonly ChatMessage[]): BoardOp[] {
+  const seen = new Set<string>();
+  const ops: BoardOp[] = [];
+  for (const message of messages) {
+    if (message.role !== "instructor") continue;
+    for (const action of message.whiteboard_actions ?? []) {
+      const op = toOp(message.message_id, action);
+      if (!op || seen.has(op.key)) continue;
+      seen.add(op.key);
+      ops.push(op);
+    }
+  }
+  return ops;
+}
+
+/** The board after replaying the first `upTo` operations. */
+export function boardAt(timeline: readonly BoardOp[], upTo: number = timeline.length): BoardItem[] {
+  let items: BoardItem[] = [];
+  const end = Math.max(0, Math.min(upTo, timeline.length));
+  for (let i = 0; i < end; i++) {
+    const op = timeline[i];
+    switch (op.kind) {
+      case "math":
+        items.push({ key: op.key, messageId: op.messageId, kind: "math", latex: op.latex, label: op.label, highlight: null });
+        break;
+      case "text":
+        items.push({ key: op.key, messageId: op.messageId, kind: "text", text: op.text, highlight: null });
+        break;
+      case "highlight":
+        items = items.map((item) =>
+          item.key === op.targetKey ? { ...item, highlight: { color: op.color, note: op.note } } : item,
+        );
+        break;
+      case "visual":
+        items.push({ key: op.key, messageId: op.messageId, kind: "visual", spec: op.spec, highlight: null });
+        break;
+      case "clear":
+        items = []; // AI content only — student annotations live elsewhere
+        break;
+    }
+  }
+  return items;
+}
