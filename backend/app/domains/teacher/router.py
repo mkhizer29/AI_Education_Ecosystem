@@ -5,7 +5,8 @@
   bilingual transcript views (original / English + Roman Urdu / English only), see
   `transcript_view_service.py`.
 - P09 Virtual TA Q&A: implemented (see `qa_service.py`, `retrieval_service.py`).
-- P10 feedback: placeholder returning HTTP 501.
+- P10 teaching feedback: implemented (see `feedback_service.py`). GET reads stored feedback only;
+  POST .../feedback/generate is the explicit, once-per-recording AI action.
 
 Stored files are opened with `recording_service.recording_file_path(settings, row)`.
 Transcription/LLM work should call `require_speech_to_text` / `require_llm` first so missing keys
@@ -29,8 +30,8 @@ from app.contracts.teacher import (
     TranscriptView,
     TranscriptViewMode,
 )
-from app.core.errors import not_implemented
 from app.domains.teacher import (
+    feedback_service,
     processing_service,
     qa_service,
     recording_service,
@@ -212,4 +213,21 @@ def ask_question(
 def get_feedback(
     recording_id: RecordingId, db: DbSession, settings: AppSettings
 ) -> TeachingFeedback:
-    raise not_implemented("P10")
+    # Stored feedback only; never calls the AI. 409 details.reason: not_ready,
+    # feedback_not_generated or feedback_generating. No teacher score is ever included.
+    return feedback_service.get_feedback(db, recording_id)
+
+
+@router.post(
+    "/recordings/{recording_id}/feedback/generate",
+    response_model=TeachingFeedback,
+    summary="[P10] Generate teaching feedback once (returns the stored feedback if it exists)",
+)
+def generate_feedback(
+    recording_id: RecordingId, db: DbSession, providers: Providers
+) -> TeachingFeedback:
+    # Explicit teacher action. Runs in the request (usually one LLM call) and saves the result in
+    # recordings.feedback; later calls return it without any AI call. 404 unknown recording,
+    # 409 not ready / no transcript / already generating, 503 AI not configured / rate-limited /
+    # invalid AI output (nothing is saved on failure).
+    return feedback_service.generate_feedback(db, providers, recording_id)

@@ -1,4 +1,4 @@
-# Lesson processing: transcription and summaries (P08)
+# Lesson processing, Virtual TA and teaching feedback (P08–P10)
 
 How an uploaded lesson recording becomes a timestamped transcript and an evidence-linked summary.
 Owner: Khizer (Teacher Virtual TA). Code: `backend/app/domains/teacher/`.
@@ -247,6 +247,120 @@ answer with technical terms in English.
 - **Garbage in, garbage out.** Answers can only be as good as the transcription; misheard words
   stay misheard.
 
+## 3d. Teaching feedback (P10)
+
+The **Feedback** tab in Lesson Analysis gives a teacher evidence-linked reflection on one
+processed lesson. It is generated once, on request, and stored.
+
+### Endpoints
+
+| Call | What it does | AI call? |
+|---|---|---|
+| `GET /teacher/recordings/{id}/feedback` | Returns the stored `TeachingFeedback`. Otherwise 409 `conflict` with `details.reason`: `not_ready` (process the recording first), `feedback_not_generated` or `feedback_generating`. | Never |
+| `POST /teacher/recordings/{id}/feedback/generate` | Explicit teacher action ("Generate teaching feedback"). Generates, validates and saves feedback, then returns it. If feedback is already stored, it is returned unchanged. | Only when nothing is stored |
+
+`POST .../generate` errors: 404 (unknown recording), 409 (`not_ready`, `no_transcript`,
+`already_generating`), 503 `ai_not_configured`, 503 `service_unavailable`
+(`details.reason`: `rate_limited` with `retry_after_seconds`, `unavailable`, `bad_response`).
+A failed generation saves nothing, so the tab offers **Try again**. The POST endpoint is an
+**additive contract change** (new path, existing `TeachingFeedback` response); it is flagged for
+Kabeer's review in PR #4.
+
+### How feedback is generated
+
+`backend/app/domains/teacher/feedback_service.py`:
+1. Loads the stored P08 output: the original transcript segments, speech-recognition confidence,
+   cached English renderings of Urdu/Hindi-script lines (if a view was generated), the stored
+   summary, and the objectives of the recording's curriculum topic. Nothing is transcribed again.
+2. If too little clearly recognised speech remains (under 200 characters outside low-confidence
+   lines), it makes **no AI call** and stores feedback with no observations and a stated limitation.
+3. Otherwise it sends the lines to Groq `openai/gpt-oss-20b` (through the same `JsonLLM` adapter
+   as P08/P09) as `[S12 02:22] text`, with `(uncertain)` flags and `English:` aids. It asks for
+   two kinds of item in a strict JSON schema: `observation` (what the transcript shows: topics,
+   examples, questions put to the class, how explanations were structured) and `suggestion`
+   (a tentative idea tied to an observed moment). The categories are the contract's:
+   `coverage`, `examples`, `understanding_checks`, `pacing`, `clarity`, `other`.
+4. A typical lesson takes **one request** (the 15-minute test lecture fits in one). Longer
+   transcripts are split into parts of about 13,000 characters (sized for the 8K tokens/minute free
+   tier); each part gives draft items, which are validated and then merged in one small final
+   request that may only reuse the drafts' refs.
+5. Every item is validated (below), saved as JSON in `recordings.feedback` and returned.
+
+### Grounding and validation (enforced in code, not only in the prompt)
+
+- **Real evidence only.** Refs (`S12`) are resolved server-side to segments of this recording;
+  unknown refs are dropped. `segment_id`, `start_ms` and `end_ms` come from the database. A
+  quote is kept only if it appears verbatim in the original line (shared helper
+  `evidence.py`, also used by P08 summaries and P09 answers). Translations are never quotes.
+- **No uncertain evidence.** Lines with low Whisper confidence (or flagged unclear by a
+  bilingual view) are never accepted as evidence. An item left without evidence is dropped.
+- **No scores.** Items that rate, score, grade or rank the teacher or lesson ("8/10",
+  "excellent lesson", "your teaching effectiveness") are dropped. The response has no score
+  field, and the disclaimer says it is not a formal assessment.
+- **No student claims.** There is no student evidence in a recording, so items claiming students
+  understood, struggled or were confused are dropped.
+- **No absence claims.** Observations like "you did not check understanding" are dropped, because
+  the transcript may be incomplete. Suggestions may propose additions.
+- **Tentative suggestions.** A suggestion without tentative wording is prefixed with
+  "Possible idea:".
+- **Curriculum links.** `objective_id` is kept only if it belongs to the recording's topic *and*
+  the cited lines share terms with that objective. A Computer Science lecture uploaded under a
+  maths topic gets no maths objectives, and the UI warns that the topic may be wrong.
+- **All-invalid output is not saved.** If the model proposed items but none survive validation,
+  the request returns 503 `bad_response` and nothing is saved, so a retry is possible. If the model
+  proposes nothing, empty feedback is saved with a note.
+
+### Uncertainty
+
+The disclaimer always explains that the transcript is automated, can contain errors and misses
+classroom context. It also adds:
+- the share of low-confidence lines when it is 20% or more;
+- "too little clearly recognised speech" when the AI call was skipped;
+- up to two short limitations reported by the model (for example "the recording starts
+  mid-lesson"), after the same content filters.
+
+### Caching and cost
+
+Feedback is generated once per recording and stored, so refreshing, switching tabs or restarting
+the backend never calls the AI again; GET never calls it at all. Generation runs inside the POST
+request (no background job, so there is nothing to recover after a restart). An in-process guard
+stops the same recording being generated twice at once; a second tab sees "being generated" and
+polls. If a recording's transcript is ever replaced by reprocessing, its stored feedback is
+cleared. Regenerating stored feedback is intentionally not offered in this MVP.
+
+### Student insights and revision assignments (P15 boundary)
+
+Student practice data belongs to Kabeer's P15 (`/classes/...`, `/students/...`, `/assignments`).
+P10 does not implement it, store attempts or create assignments itself:
+- **Student insights** (`/teacher/insights`) reads the real P15 contracts (`ClassRoster`,
+  `ClassTopicInsights`, `StudentTopicEvidence`, `StudentAttemptHistory`). While P15 returns 501,
+  each card says so ("Arrives with P15 · Kabeer"); sample data appears only after the teacher
+  turns on sample preview, and is labelled. Real data with no attempts shows "No practice evidence
+  yet" and is never read as "the class understands". Mastery is shown only if P15 supplies it.
+- **Teaching and practice** card: joins your processed lessons on the selected topic (P08
+  summary topics validated against that topic's concepts) with real P15 misconceptions on the
+  same concept, listing the lesson moments as clickable timestamps. It is phrased as a possible
+  revision focus, never a cause. Sample data is never linked. A lesson linked to the topic whose
+  content matches none of its concepts is shown as a possible topic mismatch.
+- **Revision assignments** (`/teacher/assignments`): deep links preselect topic, students and
+  misconception (`?topic=&students=&misconception=`). The teacher reviews the assignment, then
+  confirms. Only then is P15 `POST /assignments` called, and success is shown only after P15
+  returns the saved assignments. On 501 the form says "Not saved — awaiting Learning
+  Intelligence integration". Nothing is stored locally.
+
+When P15 ships, these screens use its responses with no frontend change. The behaviour is
+covered by unit tests over the shared contract fixtures (`frontend/tests/teaching-links.test.mjs`,
+`assignment-state.test.mjs`).
+
+### MVP limitations
+
+- Feedback is only as good as the transcript; board work and activities are invisible.
+- The content filters are keyword rules: they block common scoring and student-claim phrasings,
+  not every possible one.
+- There is no regeneration and no per-teacher authorisation (no login in the prototype).
+- Joining lessons to student mistakes relies on P08 concept links, so lessons whose summary
+  linked no concept are not joined.
+
 ## 4. Failures and retries
 
 A failure sets `status=failed` with `error.code` and a readable `error.message`. API keys, raw
@@ -280,6 +394,9 @@ What a lesson costs against those limits:
 - One request per chunk of up to 10 minutes; each request counts at least 10 audio-seconds.
 - One summary request for a short lesson, or a few for a long one.
 - Reads never call the provider. A failed summary retried later re-runs only the summary.
+- Virtual TA (P09): usually one request per new question; repeated questions are cached.
+- Teaching feedback (P10): one request for a typical lesson (a few for long ones), once per
+  recording; then stored.
 
 ## 6. Troubleshooting
 

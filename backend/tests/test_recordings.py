@@ -495,10 +495,10 @@ def test_recording_survives_app_restart(tmp_path: Path) -> None:
 def test_upload_never_starts_processing(client: TestClient) -> None:
     rec = upload(client).json()
     url = f"{URL}/{rec['recording_id']}"
-    # P10 is still a placeholder.
+    # P10 feedback needs a processed recording; reading it never starts anything.
     feedback = client.get(f"{url}/feedback")
-    assert feedback.status_code == 501
-    assert feedback.json()["error"]["details"]["issue"] == "P10"
+    assert feedback.status_code == 409
+    assert feedback.json()["error"]["details"]["reason"] == "not_ready"
     # P08 needs AI keys; without them nothing starts and the status is untouched.
     process = client.post(f"{url}/process")
     assert process.status_code == 503

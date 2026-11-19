@@ -97,6 +97,12 @@ def _match(q: str, t: str) -> bool:
     return shared >= 6
 
 
+def term_overlap(wanted: list[str], text_terms: list[str]) -> int:
+    """How many distinct `wanted` terms match some term of a text (used by P10 objective links)."""
+    pool = set(text_terms)
+    return sum(1 for w in set(wanted) if any(_match(w, t) for t in pool))
+
+
 @dataclass(frozen=True)
 class Candidate:
     segment: TranscriptSegmentRow

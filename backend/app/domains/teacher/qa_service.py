@@ -28,13 +28,13 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.contracts.teacher import EvidenceRef, LessonSummary, TeacherAnswer, TeacherQuestionRequest
+from app.contracts.teacher import LessonSummary, TeacherAnswer, TeacherQuestionRequest
 from app.core.errors import AppError, not_found
 from app.db.base import utcnow
 from app.db.models import TranscriptSegmentRow, TranscriptViewRow, TranscriptViewSegmentRow, UserRow
 from app.domains.teacher import recording_service, retrieval_service, transcription_service
+from app.domains.teacher.evidence import resolve_evidence
 from app.domains.teacher.providers import JsonLLM, ProcessingProviders, ProviderError
-from app.domains.teacher.summary_service import normalise_for_match
 from app.domains.teacher.transcript_view_service import NON_LATIN_URDU, ROMAN_URDU_MARKERS
 
 logger = logging.getLogger("app.teacher.qa")
@@ -290,23 +290,9 @@ def build_answer(
     answerable = bool(raw.get("answerable")) and raw.get("support") != "none"
     text = _clean(raw.get("answer"), MAX_ANSWER_CHARS)
 
-    evidence: dict[str, EvidenceRef] = {}
-    for item in raw.get("evidence") or []:
-        if not isinstance(item, dict):
-            continue
-        seg = refs.get(str(item.get("ref") or "").strip().upper())
-        if seg is None or seg.id in evidence:
-            continue  # unknown ref: the model may not cite lines it was not shown
-        quote = " ".join(_clean(item.get("quote"), 300).split()) or None
-        if quote and normalise_for_match(quote) not in normalise_for_match(seg.text):
-            quote = None  # not verbatim original text (e.g. a translation): never shown as a quote
-        evidence[seg.id] = EvidenceRef(
-            recording_id=recording_id,
-            segment_id=seg.id,
-            start_ms=seg.start_ms,
-            end_ms=seg.end_ms,
-            quote=quote,
-        )
+    # Unknown refs (lines the model was not shown) are dropped; a quote that is not verbatim
+    # original text (e.g. a translation) is never shown as a quote.
+    evidence = resolve_evidence(raw.get("evidence"), refs, recording_id)
 
     if answerable and not text:
         raise ProviderError("bad_response", "The assistant returned an empty answer.")

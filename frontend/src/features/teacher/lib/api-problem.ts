@@ -25,6 +25,10 @@ export type ApiProblem = {
   variables?: string[];
   /** For `validation`: per-field messages (field = last meaningful `loc` segment path). */
   fieldErrors?: FieldProblem[];
+  /** For `conflict` / `unavailable`: the server's `details.reason` (e.g. "not_ready"). */
+  reason?: string;
+  /** For `unavailable`: seconds to wait before retrying (free-tier rate limit). */
+  retryAfterSeconds?: number;
 };
 
 function asString(value: unknown): string | undefined {
@@ -87,13 +91,22 @@ export function toProblem(error: unknown): ApiProblem {
     case "not_found":
       return { kind: "not_found", status: error.status, title: "Not found", message: error.message };
     case "conflict":
-      return { kind: "conflict", status: error.status, title: "Not available yet", message: error.message };
+      return {
+        kind: "conflict",
+        status: error.status,
+        title: "Not available yet",
+        message: error.message,
+        reason: asString(details?.reason),
+      };
     case "service_unavailable":
       return {
         kind: "unavailable",
         status: error.status,
         title: "Temporarily unavailable",
         message: error.message,
+        reason: asString(details?.reason),
+        retryAfterSeconds:
+          typeof details?.retry_after_seconds === "number" ? details.retry_after_seconds : undefined,
       };
     default:
       return {

@@ -150,7 +150,8 @@ def run_processing(
                     "or summarise.",
                 )
             with session_factory() as db:
-                row = _set_status(db, recording_id, "summarizing")
+                # A new transcript invalidates P10 feedback that cites the old segments.
+                row = _set_status(db, recording_id, "summarizing", feedback=None)
                 transcription_service.replace_segments(db, row, output)
                 db.commit()  # transcript and status change land together
 

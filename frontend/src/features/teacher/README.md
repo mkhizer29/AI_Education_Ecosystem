@@ -1,6 +1,7 @@
 # Teacher Virtual TA — Khizer (P06–P10)
 
-The teacher workspace UI (P06), recording upload (P07) and processing (P08). Routes live in `src/app/teacher/`; everything else is here.
+The teacher workspace UI (P06), recording upload (P07), processing (P08), Virtual TA (P09) and
+teaching feedback with the teacher side of class insights and revision (P10). Routes live in `src/app/teacher/`; everything else is here.
 
 ```
 components/   shell (sidebar, mobile drawer, top bar), cards, buttons, badges, tabs, fields,
@@ -11,10 +12,13 @@ lib/          teacher-api.ts (every backend call), use-api-query / use-api-mutat
 dashboard/    overview: hero, stats, recent recordings, insights, quick actions
 recordings/   list + filters (?recording= deep link), detail + status timeline,
               upload form (real progress, cancel) + validation
-analysis/     Summary · Transcript · Feedback panels (evidence chips jump to the transcript)
+analysis/     Summary · Transcript · Feedback panels (evidence chips jump to the transcript);
+              feedback-state.ts = Feedback tab rules (generate once, poll, topic mismatch)
 assistant/    Virtual TA chat (per recording)
-insights/     class weaknesses, student table, student detail
-assignments/  revision assignment form (CreateRevisionAssignmentRequest) + list
+insights/     class weaknesses, student table, student detail, teaching ↔ practice card;
+              teaching-links.ts = joins lesson concepts with P15 misconceptions
+assignments/  revision form (review → confirm → P15) + list; assignment-state.ts = prefill,
+              validation and the exact CreateRevisionAssignmentRequest body
 settings/     profile, sample preview, backend health, live feature availability
 demo/         SAMPLE data, typed against the contracts (preview only — see below)
 ```
@@ -40,7 +44,7 @@ never sets a status locally. See `docs/teacher-processing.md`.
 | Process / retry, live status | `POST …/{id}/process`, polling `GET …/{id}` | P08 Khizer | **live** |
 | Transcript, summary | `GET …/transcript`, `GET …/summary` | P08 Khizer | **live** |
 | Virtual TA (per-recording chat, evidence links) | `POST …/questions` | P09 Khizer | **live** |
-| Teaching feedback | `GET …/feedback` | P10 Khizer | 501 |
+| Teaching feedback (generate once, stored) | `GET …/feedback`, `POST …/feedback/generate` | P10 Khizer | **live** |
 | Class roster | `GET /classes/{id}` → falls back to `/dev/identities` | P15 Kabeer | 501 (fallback is real seeded data) |
 | Class insights, student evidence, attempts | `/classes/{id}/topics/{t}/insights`, `/students/…` | P15 Kabeer | 501 |
 | Assignments list / create | `GET/POST /assignments` | P15 Kabeer | 501 |

@@ -206,7 +206,8 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
 | GET | `/teacher/recordings/{recording_id}/transcript/views/{mode}` | `mode`: `original` / `mixed` / `english` | `TranscriptView` | ✅ P08 (additive) |
 | POST | `/teacher/recordings/{recording_id}/transcript/views/{mode}` | `mode`: `mixed` / `english` | `TranscriptView` (202, or 200 if cached) | ✅ P08 (additive) |
 | POST | `/teacher/recordings/{recording_id}/questions` | `TeacherQuestionRequest` | `TeacherAnswer` | ✅ P09 |
-| GET | `/teacher/recordings/{recording_id}/feedback` | – | `TeachingFeedback` | 🚧 P10 |
+| GET | `/teacher/recordings/{recording_id}/feedback` | – | `TeachingFeedback` (stored only) | ✅ P10 |
+| POST | `/teacher/recordings/{recording_id}/feedback/generate` | – | `TeachingFeedback` | ✅ P10 (additive) |
 
 - **Upload rules (P07):** MP3, WAV, M4A, MP4 or WebM, up to `MAX_UPLOAD_MB` (default 200).
   The server checks extension, content type (generic `application/octet-stream` is accepted and
@@ -243,6 +244,14 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
 - **Evidence:** every summary topic, TA answer and observation cites `EvidenceRef`
   (`recording_id`, `segment_id`, `start_ms`, `end_ms`, `quote`).
 - `TeacherAnswer.answerable = false` when the recording doesn't contain the answer.
+- **Teaching feedback (P10):** GET returns stored feedback only, or 409 `conflict` with
+  `details.reason` `not_ready` / `feedback_not_generated` / `feedback_generating`. POST
+  `.../feedback/generate` (additive, needs consumer review) generates it once and stores it;
+  later calls return the stored copy without an AI call. Errors: 404; 409 `not_ready` /
+  `no_transcript` / `already_generating`; 503 `ai_not_configured` or `service_unavailable`
+  (`rate_limited` + `retry_after_seconds`, `unavailable`, `bad_response`). Every item cites
+  validated `EvidenceRef`s; there is never a teacher score. Details:
+  [teacher-processing.md](teacher-processing.md#3d-teaching-feedback-p10).
 - **Virtual TA (P09):** answers come only from stored P08 data. Every `evidence` item is a real
   segment of that recording, with stored times; `quote` is verbatim original text (never a
   translation). An answer without valid evidence is returned as `answerable=false`. Errors: 404

@@ -6337,6 +6337,95 @@
         ]
       }
     },
+    "/api/v1/teacher/recordings/{recording_id}/feedback/generate": {
+      "post": {
+        "operationId": "generate_feedback_api_v1_teacher_recordings__recording_id__feedback_generate_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeachingFeedback"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[P10] Generate teaching feedback once (returns the stored feedback if it exists)",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
     "/api/v1/teacher/recordings/{recording_id}/process": {
       "post": {
         "operationId": "process_recording_api_v1_teacher_recordings__recording_id__process_post",

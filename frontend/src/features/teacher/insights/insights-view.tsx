@@ -19,9 +19,11 @@ import { getClassInsights, getClassRoster, getStudentEvidence, getTopicQuestions
 import { useTeacherWorkspace } from "../lib/teacher-context";
 import { useApiQuery } from "../lib/use-api-query";
 import { StudentDetail } from "./student-detail";
+import { TeachingPracticeCard } from "./teaching-practice-card";
+import { affectedShare, assignHref } from "./teaching-links";
 
 export function InsightsView() {
-  const { classId, topicId, setTopicId, topics, topic } = useTeacherWorkspace();
+  const { classId, topicId, setTopicId, topics, topic, topicName } = useTeacherWorkspace();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const roster = useApiQuery(`roster:${classId}`, () => getClassRoster(classId));
@@ -131,19 +133,26 @@ export function InsightsView() {
         <div className="mt-5">
           <QueryView query={insights} subject="Class insights" allowPreview>
             {(data) =>
-              data.misconceptions.length === 0 ? (
-                <p className="text-sm text-ink-muted">No recurring misconceptions detected for this topic yet.</p>
+              data.students_with_attempts === 0 ? (
+                <p className="text-sm text-ink-muted" data-testid="no-practice-evidence">
+                  No practice evidence yet: no student in this class has attempted this topic. That doesn&apos;t mean the
+                  topic is understood.
+                </p>
+              ) : data.misconceptions.length === 0 ? (
+                <p className="text-sm text-ink-muted">
+                  No recurring misconceptions detected in {data.students_with_attempts} of {data.student_count} students&apos;
+                  attempts so far.
+                </p>
               ) : (
                 <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                   {[...data.misconceptions]
                     .sort((a, b) => b.occurrences - a.occurrences)
                     .map((m) => {
-                      const share = data.student_count
-                        ? Math.round((m.affected_student_ids.length / data.student_count) * 100)
-                        : 0;
+                      const share = affectedShare(m.affected_student_ids.length, data.student_count);
                       return (
                         <li
                           key={m.misconception_id}
+                          data-testid="class-misconception"
                           className="flex flex-col rounded-[22px] border border-lilac-100 bg-gradient-to-b from-white to-lilac-50/60 p-5"
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -182,7 +191,7 @@ export function InsightsView() {
                           )}
                           <div className="mt-auto pt-5">
                             <ButtonLink
-                              href={`/teacher/assignments?students=${m.affected_student_ids.join(",")}&misconception=${m.misconception_id}`}
+                              href={assignHref(topicId, m.affected_student_ids, m.misconception_id)}
                               variant="soft"
                               size="sm"
                               icon={<ClipboardCheck className="size-4" aria-hidden />}
@@ -199,6 +208,8 @@ export function InsightsView() {
           </QueryView>
         </div>
       </Card>
+
+      <TeachingPracticeCard topicId={topicId} topicLabel={topicName(topicId)} concepts={concepts} insights={insights} />
 
       <div className={`grid grid-cols-1 gap-6 ${selected ? "lg:grid-cols-[1.4fr_1fr]" : ""}`}>
         <Card className="p-6">
@@ -268,7 +279,9 @@ export function InsightsView() {
                               {ev?.misconceptions.length ? (
                                 ev.misconceptions.map((m) => <Badge key={m.misconception_id}>{m.label}</Badge>)
                               ) : (
-                                <span className="text-xs text-ink-muted">{ev ? "None detected" : "—"}</span>
+                                <span className="text-xs text-ink-muted">
+                                  {!ev ? "—" : ev.attempts_count === 0 ? "No attempts yet" : "None detected"}
+                                </span>
                               )}
                             </span>
                             <span className="text-xs text-ink-muted md:hidden">

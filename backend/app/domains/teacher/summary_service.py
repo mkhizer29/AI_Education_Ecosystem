@@ -16,16 +16,16 @@ are merged (reduce) until they fit one final request. Short lessons use a single
 
 import json
 import logging
-import re
 from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.contracts.teacher import CoveredTopic, EvidenceRef, LessonSummary
+from app.contracts.teacher import CoveredTopic, LessonSummary
 from app.db.base import utcnow
 from app.db.models import ConceptRow, LearningObjectiveRow, RecordingRow, TranscriptSegmentRow
+from app.domains.teacher.evidence import resolve_evidence
 from app.domains.teacher.providers import JsonLLM, ProviderError
 
 logger = logging.getLogger("app.teacher.summary")
@@ -287,10 +287,6 @@ def generate_raw_summary(
 # --- Validation ------------------------------------------------------------------------------
 
 
-def normalise_for_match(text: str) -> str:
-    return " ".join(re.sub(r"[^\w\s']", " ", text.lower()).split())
-
-
 def _clean_text(value: Any, limit: int) -> str:
     return " ".join(str(value or "").split())[:limit]
 
@@ -322,23 +318,8 @@ def build_summary(
         label = _clean_text(item.get("label"), 200)
         if not label:
             continue
-        evidence: dict[str, EvidenceRef] = {}
-        for ev in item.get("evidence") or []:
-            if not isinstance(ev, dict):
-                continue
-            seg = by_ref.get(str(ev.get("ref") or "").strip().upper())
-            if seg is None or seg.id in evidence:
-                continue
-            quote = _clean_text(ev.get("quote"), 300) or None
-            if quote and normalise_for_match(quote) not in normalise_for_match(seg.text):
-                quote = None  # never present an unverifiable quote
-            evidence[seg.id] = EvidenceRef(
-                recording_id=row.id,
-                segment_id=seg.id,
-                start_ms=seg.start_ms,
-                end_ms=seg.end_ms,
-                quote=quote,
-            )
+        # Unknown refs dropped; IDs/times from the database; only verbatim quotes kept.
+        evidence = resolve_evidence(item.get("evidence"), by_ref, row.id)
         if not evidence:
             continue  # no claim without evidence
         concept_id = item.get("concept_id")

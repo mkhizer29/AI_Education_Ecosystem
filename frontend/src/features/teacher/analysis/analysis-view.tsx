@@ -132,7 +132,14 @@ function Workspace({ recordings, isSample }: { recordings: Recording[]; isSample
           {tab === "summary" && (
             <SummaryPanel recording={recording} onJump={jumpToEvidence} onProcessStarted={adoptRecording} />
           )}
-          {tab === "feedback" && <FeedbackPanel recordingId={recording.recording_id} onJump={jumpToEvidence} />}
+          {tab === "feedback" && (
+            <FeedbackPanel
+              key={recording.recording_id}
+              recording={recording}
+              onJump={jumpToEvidence}
+              onProcessStarted={adoptRecording}
+            />
+          )}
           {tab === "assistant" && (
             <AssistantPanel key={recording.recording_id} recording={recording} onJump={jumpToEvidence} />
           )}

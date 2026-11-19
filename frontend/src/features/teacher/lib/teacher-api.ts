@@ -3,10 +3,10 @@
  *
  * Status today (see docs/api-contracts.md):
  *   real    — health, dev identities, curriculum (catalog/topic/questions),
- *             recordings upload/list/get (P07), process/transcript/summary (P08)
- *   501     — Virtual TA questions (P09), teaching feedback (P10),
- *             class roster/insights, student evidence/attempts, assignments (P15)
- * When those issues ship, nothing here needs to change: the contracts are already final.
+ *             recordings upload/list/get (P07), process/transcript/summary/views (P08),
+ *             Virtual TA questions (P09), teaching feedback read + generate (P10)
+ *   501     — class roster/insights, student evidence/attempts, assignments (P15, Kabeer)
+ * When P15 ships, nothing here needs to change: its contracts are already final.
  */
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import type {
@@ -154,8 +154,14 @@ export const askRecordingQuestion = (recordingId: string, body: TeacherQuestionR
       body,
     }),
   );
+/** Stored teaching feedback only (never triggers an AI call). 409 reason tells why it's missing. */
 export const getFeedback = (recordingId: string) =>
   unwrap(api.GET("/api/v1/teacher/recordings/{recording_id}/feedback", recordingPath(recordingId)));
+/** Explicit teacher action: generate feedback once (returns the stored feedback if it exists). */
+export const generateFeedback = (recordingId: string) =>
+  unwrap(
+    api.POST("/api/v1/teacher/recordings/{recording_id}/feedback/generate", recordingPath(recordingId)),
+  );
 
 // ---- Learning intelligence (P15) ----
 export type RosterResult = { roster: ClassRoster; source: "api" | "dev" };

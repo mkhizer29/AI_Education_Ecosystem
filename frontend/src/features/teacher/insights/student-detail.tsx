@@ -11,6 +11,7 @@ import { sampleAttemptHistory } from "../demo/sample-data";
 import { formatDateTime, shortName } from "../lib/format";
 import { getStudentAttempts } from "../lib/teacher-api";
 import { useApiQuery } from "../lib/use-api-query";
+import { assignHref } from "./teaching-links";
 
 export function StudentDetail({
   student,
@@ -52,10 +53,20 @@ export function StudentDetail({
         </Button>
       </div>
 
+      {evidence?.mastery && (
+        <p className="rounded-2xl bg-lilac-50/80 p-3 text-[13px] text-ink-muted" data-testid="mastery">
+          Mastery estimate from practice:{" "}
+          <span className="font-medium text-ink">{Math.round(evidence.mastery.value * 100)}%</span> ·{" "}
+          {evidence.mastery.method} · based on {evidence.mastery.evidence_count} pieces of evidence
+        </p>
+      )}
+
       <div>
         <h3 className="text-xs font-semibold tracking-[0.12em] text-ink-soft uppercase">Misconception evidence</h3>
         {!evidence ? (
           <p className="mt-2 text-sm text-ink-muted">Practice evidence isn&apos;t available yet.</p>
+        ) : evidence.attempts_count === 0 ? (
+          <p className="mt-2 text-sm text-ink-muted">No practice evidence yet on this topic.</p>
         ) : evidence.misconceptions.length === 0 ? (
           <p className="mt-2 text-sm text-ink-muted">No recurring mistakes detected on this topic.</p>
         ) : (
@@ -126,7 +137,7 @@ export function StudentDetail({
       </div>
 
       <ButtonLink
-        href={`/teacher/assignments?students=${student.user_id}${focus ? `&misconception=${focus}` : ""}`}
+        href={assignHref(topicId, [student.user_id], focus)}
         icon={<ClipboardCheck className="size-4" aria-hidden />}
         className="w-full"
       >
