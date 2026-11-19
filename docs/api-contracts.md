@@ -73,6 +73,7 @@ Every non-2xx response:
 | 400 | `bad_request` | Malformed request not covered by validation. |
 | 404 | `not_found` | Unknown resource or route. |
 | 409 | `conflict` | State conflict (e.g. completing a completed attempt). |
+| 413 | `bad_request` | Upload larger than `MAX_UPLOAD_MB` (`details.errors[]` as for 422). |
 | 422 | `validation_error` | Body/path/query failed validation. `details.errors[]` has `loc`, `msg`, `type`. |
 | 500 | `internal_error` | Unexpected failure (logged server-side). |
 | 501 | `not_implemented` | Placeholder endpoint. `details.issue` = Linear issue, `details.owner` = teammate. |
@@ -196,15 +197,45 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|
-| POST | `/teacher/recordings` | multipart: `file`, `teacher_id`, `class_id`, `title`, `topic_id?` | `Recording` (201) | 🚧 P07 |
-| GET | `/teacher/recordings?teacher_id=&class_id=` | – | `RecordingList` | 🚧 P07 |
-| GET | `/teacher/recordings/{recording_id}` | – | `Recording` | 🚧 P07 |
-| POST | `/teacher/recordings/{recording_id}/process` | – | `Recording` (202) | 🚧 P08 |
-| GET | `/teacher/recordings/{recording_id}/transcript` | – | `Transcript` | 🚧 P08 |
-| GET | `/teacher/recordings/{recording_id}/summary` | – | `LessonSummary` | 🚧 P08 |
-| POST | `/teacher/recordings/{recording_id}/questions` | `TeacherQuestionRequest` | `TeacherAnswer` | 🚧 P09 |
-| GET | `/teacher/recordings/{recording_id}/feedback` | – | `TeachingFeedback` | 🚧 P10 |
+| POST | `/teacher/recordings` | multipart: `file`, `teacher_id`, `class_id`, `title`, `topic_id?` | `Recording` (201) | ✅ P07 |
+| GET | `/teacher/recordings?teacher_id=&class_id=` | – | `RecordingList` (newest first) | ✅ P07 |
+| GET | `/teacher/recordings/{recording_id}` | – | `Recording` | ✅ P07 |
+| POST | `/teacher/recordings/{recording_id}/process` | – | `Recording` (202) | ✅ P08 |
+| GET | `/teacher/recordings/{recording_id}/transcript` | – | `Transcript` | ✅ P08 |
+| GET | `/teacher/recordings/{recording_id}/summary` | – | `LessonSummary` | ✅ P08 |
+| GET | `/teacher/recordings/{recording_id}/transcript/views/{mode}` | `mode`: `original` / `mixed` / `english` | `TranscriptView` | ✅ P08 (additive) |
+| POST | `/teacher/recordings/{recording_id}/transcript/views/{mode}` | `mode`: `mixed` / `english` | `TranscriptView` (202, or 200 if cached) | ✅ P08 (additive) |
+| POST | `/teacher/recordings/{recording_id}/questions` | `TeacherQuestionRequest` | `TeacherAnswer` | ✅ P09 |
+| GET | `/teacher/recordings/{recording_id}/feedback` | – | `TeachingFeedback` (stored only) | ✅ P10 |
+| POST | `/teacher/recordings/{recording_id}/feedback/generate` | – | `TeachingFeedback` | ✅ P10 (additive) |
 
+- **Upload rules (P07):** MP3, WAV, M4A, MP4 or WebM, up to `MAX_UPLOAD_MB` (default 200).
+  The server checks extension, content type (generic `application/octet-stream` is accepted and
+  replaced by the canonical type) and file signature, then streams the file in 1 MiB chunks to
+  `FILE_STORAGE_DIR/recordings/rec_<id>.<ext>`. Only that relative path is stored
+  (`recordings.storage_path`) and it is never returned. The client filename is kept, sanitised,
+  as `original_filename`. The class must belong to `teacher_id`; `topic_id` must exist. Upload
+  never starts processing (status stays `uploaded`).
+- **Upload errors:** `422 validation_error` with `details.errors[].loc` = `["body", "file"]`
+  (`type`: `unsupported_file_type`, `content_type_mismatch`, `invalid_signature`, `empty_file`)
+  or `["body", "teacher_id"|"class_id"|"topic_id"|"title"]` (`invalid_reference`).
+  Too large: `413 bad_request`, same `details.errors` shape (`file_too_large`). A failed upload
+  leaves no file and no row behind.
+- **No auth yet:** `teacher_id` is a demo identifier, not a credential. The ownership check
+  prevents mistakes, not deliberate misuse.
+- **Processing (P08):** `POST .../process` returns 202 with `transcribing` (or `summarizing` when
+  retrying a summary failure, which reuses the stored transcript). It returns 409 `conflict`
+  (`details.reason`: `already_processing` / `already_ready` / `file_missing`), 503
+  `ai_not_configured`, or 503 `service_unavailable` (FFmpeg missing). Transcript and summary reads
+  return stored results only, or 409 `conflict` with `details.status` until they exist.
+  Timestamps are segment-level from the speech model; `speaker` is null. Details:
+  [teacher-processing.md](teacher-processing.md).
+- **Bilingual views (additive, P08):** `TranscriptView` shows the transcript as `original`
+  (verbatim), `mixed` (English + Roman Urdu) or `english` (Urdu translated). Each segment keeps
+  the original `segment_id`/times plus `original_text`, `transformation`
+  (`none`/`transliterated`/`translated`) and `uncertain`. Views are generated once (POST) and
+  stored; GET never calls a provider. Only `original_text` may be quoted (`EvidenceRef.quote` is
+  always verbatim original text). `Transcript` and `LessonSummary` are unchanged.
 - **Status flow:** `uploaded` → `transcribing` → `summarizing` → `ready`; any stage may become
   `failed` with `error: {code, message}`. The file is kept; `POST .../process` retries. The UI
   polls `GET /teacher/recordings/{id}` while processing.
@@ -213,6 +244,21 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
 - **Evidence:** every summary topic, TA answer and observation cites `EvidenceRef`
   (`recording_id`, `segment_id`, `start_ms`, `end_ms`, `quote`).
 - `TeacherAnswer.answerable = false` when the recording doesn't contain the answer.
+- **Teaching feedback (P10):** GET returns stored feedback only, or 409 `conflict` with
+  `details.reason` `not_ready` / `feedback_not_generated` / `feedback_generating`. POST
+  `.../feedback/generate` (additive, needs consumer review) generates it once and stores it;
+  later calls return the stored copy without an AI call. Errors: 404; 409 `not_ready` /
+  `no_transcript` / `already_generating`; 503 `ai_not_configured` or `service_unavailable`
+  (`rate_limited` + `retry_after_seconds`, `unavailable`, `bad_response`). Every item cites
+  validated `EvidenceRef`s; there is never a teacher score. Details:
+  [teacher-processing.md](teacher-processing.md#3d-teaching-feedback-p10).
+- **Virtual TA (P09):** answers come only from stored P08 data. Every `evidence` item is a real
+  segment of that recording, with stored times; `quote` is verbatim original text (never a
+  translation). An answer without valid evidence is returned as `answerable=false`. Errors: 404
+  (unknown or not owned), 422 (unknown teacher, blank or too-long question), 409 (not ready),
+  503 `ai_not_configured` / `service_unavailable` (`details.reason`: `rate_limited`, `unavailable`,
+  `bad_response`, plus `retry_after_seconds`). The contract is stateless (one question per call).
+  Details: [teacher-processing.md](teacher-processing.md).
 - `TeachingObservation.kind` separates `observation` (evidenced) from `suggestion` (tentative).
   **No teacher-quality score** is ever returned.
 

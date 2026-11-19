@@ -20,6 +20,7 @@ const steps = [
   ["backend: pytest (incl. contract fixtures + OpenAPI snapshot)", ...py("-m", "pytest")],
   ["frontend: generated API types up to date", ...npm("contracts:check")],
   ["frontend: eslint", ...npm("lint")],
+  ["frontend: unit tests", ...npm("test")],
   ["frontend: typecheck", ...npm("typecheck")],
   ...(quick ? [] : [["frontend: production build", ...npm("build")]]),
 ];
