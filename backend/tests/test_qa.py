@@ -554,3 +554,31 @@ def test_interactive_llm_fails_fast_instead_of_waiting() -> None:
         llm.complete_json(system="s", user="u", schema_name="x", schema={}, max_output_tokens=10)
     assert exc.value.kind == "rate_limited" and exc.value.retry_after == 60
     assert "Try again in about 60 seconds" in exc.value.message
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "No, you did not explain photosynthesis.",
+        "You didn't cover homework in this lesson.",
+        "Photosynthesis was not discussed.",
+        "Aap ne photosynthesis nahi samjhaya.",
+    ],
+)
+def test_absence_claims_become_not_found(qa: QA, answer: str) -> None:
+    """Integration finding: the model said "No, you did not explain photosynthesis" and cited
+    unrelated lines. A recording can't evidence absence, so it is the not-found answer."""
+    rec = qa.recording()
+    qa.llm.respond = citing("look at this line", answer)  # a line always in the sample
+    body = qa.ask(rec, "Did I explain photosynthesis?").json()
+    assert body["answerable"] is False and body["evidence"] == []
+    assert "couldn't find" in body["answer"] or "nahi mila" in body["answer"]
+
+
+def test_ordinary_answers_with_negative_words_are_kept(qa: QA) -> None:
+    rec = qa.recording()
+    qa.llm.respond = citing(
+        "base case", "You explained that without a base case the calls never stop."
+    )
+    body = qa.ask(rec, "What did I say about the base case?").json()
+    assert body["answerable"] is True and body["evidence"]

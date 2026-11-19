@@ -118,6 +118,16 @@ QUESTION_MARKERS = ROMAN_URDU_MARKERS | frozenset(
 )
 
 
+# Answers asserting that the teacher did NOT do something (found in integration testing: "Did I
+# explain photosynthesis?" -> "No, you did not explain photosynthesis." with unrelated sources).
+ABSENCE_CLAIM = re.compile(
+    r"^\s*no\b|\b(?:you|i|the teacher)\s+(?:did not|didn't|never|do not|don't)\b"
+    r"|\bnot\s+(?:mentioned|covered|discussed|explained|taught)\b"
+    r"|\bnahi[n]?\s+(?:kiya|samjhaya|bataya|parhaya)\b",
+    re.IGNORECASE,
+)
+
+
 REPLY_LANGUAGE = {
     "english": "Reply in English.",
     "roman_urdu": "Reply in natural Roman Urdu (Urdu written in Latin letters, e.g. 'Aap ne ... "
@@ -298,6 +308,10 @@ def build_answer(
         raise ProviderError("bad_response", "The assistant returned an empty answer.")
     if answerable and not evidence:
         logger.info("Downgraded an uncited answer for %s to not-found", recording_id)
+        answerable, text = False, NOT_FOUND[style]
+    if answerable and ABSENCE_CLAIM.search(text):
+        # "No, you did not explain X" cites unrelated lines: a recording can't prove absence.
+        logger.info("Downgraded an absence claim for %s to not-found", recording_id)
         answerable, text = False, NOT_FOUND[style]
     if not answerable:
         return TeacherAnswer(
