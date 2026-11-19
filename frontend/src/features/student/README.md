@@ -45,9 +45,15 @@ voice/                P03 — browser speech, no API keys
   use-speech-*.ts       React hooks; cancel listening/playback on unmount (lesson change)
   voice-controls.tsx    Speak button, read-aloud switch, status line for every voice state
   read-aloud-preference.ts  per-browser on/off setting (off by default)
-practice/
+practice/              P05 — exam-style practice workspace
   practice-home.tsx     /student/practice — the topic's questions
-  practice-entry.tsx    /student/practice/[questionId] — question view; workspace is P05
+  practice-entry.tsx    /student/practice/[questionId] — the workspace (question, working,
+                        rough board, hints, progress, completion summary)
+  practice-parts.tsx    step cards (4 verdicts), step composer, hint panel
+  use-practice-attempt.ts  P13–P15 practice endpoints; server attempt is the source of truth
+  use-practice-annotations.ts  P04 strokes saved via PUT …/annotations (debounced, stale-safe)
+  practice-annotations.ts  stroke <-> Annotation mapping ("stroke-v1" data payload)
+  plain-math.ts         preview LaTeX + format tips for typed steps (display only)
 lib/
   use-api-query.ts      tiny read hook: loading / success / error (ApiError) + reload
   curriculum.ts         curriculum hooks + catalog helpers
@@ -89,6 +95,27 @@ renders as a "not built yet" / "not configured" notice, never as fake content.
 - **Implemented vs planned:** full-duplex voice, speech-synchronised board actions and AI
   interpretation of student drawings are **not implemented** — see
   [the live instructor roadmap](../../../../docs/proposals/live-instructor-roadmap.md).
+
+## Practice (P05)
+
+- **Backend:** Kabeer's practice engine (P13 SymPy step checker, P14 rule-based hints, P15
+  attempts). No AI key needed. The browser never checks maths or writes hints itself; on a
+  backend without P13–P15 (501) the page says so instead of inventing results.
+- **Attempts:** started deliberately ("Start practising"); the attempt ID is remembered per
+  student + question (+ assignment) so a refresh resumes it from the server. Completed attempts
+  open read-only with a summary; "Practise again" starts a new attempt.
+- **Steps:** typed in the plain format (`2x + y = 10`, `x = 3, y = 1`), with a preview and
+  format tips. An incorrect or unreadable step is retried at the same `step_index` (earlier
+  tries stay visible); the server rejects skipping ahead. One request at a time.
+- **Verdicts:** correct / incorrect (with feedback, common mistake, "Hint for this step") /
+  uncertain (not marked wrong) / unsupported (format help) — each with an icon and words.
+- **Hints:** "Get a hint" (`step_id: null`) or a repair hint for an incorrect step; the server
+  picks the level (1 Idea, 2 Guidance, 3 Next step) and returns 409 when a ladder is used up.
+- **Annotations:** P04 tools over the question and on a rough-working board, saved to the
+  attempt with `PUT …/annotations` after a short pause; stale responses are ignored and a
+  failed save shows "Drawing not saved" with Retry.
+- **AI tutor:** "Ask the AI tutor about this question" opens the lesson room with
+  `LessonContext.question_id` (student-safe question only).
 
 ## Voice (P03)
 

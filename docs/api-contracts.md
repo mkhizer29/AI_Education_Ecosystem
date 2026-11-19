@@ -177,6 +177,18 @@ must be `false` below level 3. Hints are tied to `step_id` when the student asks
 (`highlight`/`underline`/`freehand`/`text_note`) and a renderer-owned `data` object (Aiman
 defines its shape in P04/P05). The PUT replaces the attempt's full annotation list.
 
+P05 drawing strokes use `kind: "freehand"` (pen) or `"highlight"` (highlighter), `target:
+"question"` (over the question) or `"whiteboard"` (rough-working board), and:
+
+```json
+{ "format": "stroke-v1", "tool": "pen", "color": "#12302b", "width": 3,
+  "board_width": 1000, "points": [[12.5, 40.1], [80.0, 41.3]] }
+```
+
+Coordinates are in units of 1/1000 of the surface width (y too), so marks stay aligned when
+the surface is resized. Clients keep annotations with any other `format`/`kind` unchanged when
+they save, so future annotation types aren't lost.
+
 ### Shared learning intelligence — owner Kabeer (P15); consumers Khizer (P06/P10), Aiman
 
 | Method | Path | Request | Response | Status |

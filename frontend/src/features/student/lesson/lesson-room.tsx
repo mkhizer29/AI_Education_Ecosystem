@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import type { CSSProperties } from "react";
 import { useMemo, useState } from "react";
 
@@ -10,7 +10,7 @@ import { DEMO } from "@/lib/demo";
 
 import { ConversationView } from "../classroom/conversation-panel";
 import { TeachingBoard } from "../classroom/teaching-board";
-import { useLesson, useTopic } from "../lib/curriculum";
+import { useLesson, useQuestion, useTopic } from "../lib/curriculum";
 import { useLessonSession } from "../lib/use-lesson-session";
 import { buildTimeline } from "../whiteboard/board-model";
 import { ErrorNotice, LoadingBlock } from "../ui/states";
@@ -22,8 +22,9 @@ type Tab = "board" | "instructor";
  * Lesson room (screen 2 of 3): one lesson, the teaching board and the AI instructor.
  * On wide screens both are side by side; on phones the student switches between them.
  */
-export function LessonRoom({ lessonId }: { lessonId: string }) {
+export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; questionId?: string | null }) {
   const lesson = useLesson(lessonId);
+  const question = useQuestion(questionId);
   const topicId = lesson.status === "success" ? lesson.data.topic_id : null;
   const topic = useTopic(topicId);
   const [tab, setTab] = useState<Tab>("instructor");
@@ -89,14 +90,28 @@ export function LessonRoom({ lessonId }: { lessonId: string }) {
         )}
       </header>
 
+      {questionId && (
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-yellow-300/70 bg-yellow-50 px-4 py-2.5 text-sm dark:border-yellow-500/30 dark:bg-yellow-500/10">
+          <Sticker kind="target" size={22} float={false} />
+          <span>
+            Asking about practice question{" "}
+            <strong>{question.status === "success" ? question.data.title : questionId}</strong>
+          </span>
+          <Link href={`/student/practice/${questionId}?topic=${topicId}`} className="ml-auto font-medium text-teal-700 hover:underline dark:text-teal-300">
+            Back to the question
+          </Link>
+        </p>
+      )}
+
       <div role="tablist" aria-label="Lesson view" className="flex rounded-full border border-border bg-surface p-1 lg:hidden">
         {tabButton("instructor", "AI instructor")}
         {tabButton("board", "Board")}
       </div>
 
       <LessonWorkspace
-        key={`${topicId}:${lessonId}`}
+        key={`${topicId}:${lessonId}:${questionId ?? ""}`}
         lesson={lesson.data}
+        questionId={questionId}
         tab={tab}
         onShowBoard={() => setTab("board")}
       />
@@ -126,14 +141,18 @@ export function LessonWorkspace({
   lesson,
   tab,
   onShowBoard,
+  questionId = null,
 }: {
   lesson: Lesson;
   tab: Tab;
   onShowBoard: () => void;
+  /** Practice question the student asked about (P05 link); sent as LessonContext.question_id. */
+  questionId?: string | null;
 }) {
   const session = useLessonSession(DEMO.studentId, {
     topic_id: lesson.topic_id,
     lesson_id: lesson.lesson_id,
+    question_id: questionId,
   });
   const timeline = useMemo(() => buildTimeline(session.messages), [session.messages]);
   const active = session.state.status === "active";
@@ -158,8 +177,9 @@ export function LessonWorkspace({
   );
 }
 
-/** Route entry: reads `[lessonId]` from the URL. */
+/** Route entry: reads `[lessonId]` and an optional `?question=` (from practice) from the URL. */
 export function LessonRoute() {
   const { lessonId } = useParams<{ lessonId: string }>();
-  return <LessonRoom lessonId={lessonId} />;
+  const question = useSearchParams().get("question");
+  return <LessonRoom lessonId={lessonId} questionId={question && /^q_[a-z0-9_]+$/.test(question) ? question : null} />;
 }

@@ -30,7 +30,9 @@ export type SessionState =
   | { status: "failed"; error: ApiError };
 
 function storageKey(studentId: string, context: LessonContext) {
-  return `aiee.instructor-session:${studentId}:${context.topic_id}:${context.lesson_id ?? "-"}`;
+  const base = `aiee.instructor-session:${studentId}:${context.topic_id}:${context.lesson_id ?? "-"}`;
+  // A conversation about a practice question is kept apart from the plain lesson chat.
+  return context.question_id ? `${base}:${context.question_id}` : base;
 }
 
 function readStored(key: string): string | null {
