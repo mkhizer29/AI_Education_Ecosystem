@@ -40,5 +40,7 @@ jobs:
       - name: Generated API types match contracts/openapi.json
         run: npm run contracts:check
       - run: npm run lint
+      - name: Unit tests
+        run: npm test
       - run: npm run typecheck
       - run: npm run build

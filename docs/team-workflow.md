@@ -56,6 +56,32 @@ gh pr create --base main                     # or open the PR on GitHub
 - Keep PRs small enough to review in ~15 minutes. Merge your own area daily during the sprint.
 - Update your branch from `main` at least once a day: `git fetch && git merge origin/main`.
 
+### M1 prototype: one module branch per teammate
+
+For the M1 working prototype, each teammate **may** instead keep one long-lived branch for their
+whole module, with **one commit (or a small series) per Linear issue** and one PR into `main`
+that is updated as issues land:
+
+| Module | Owner | Branch | Issues |
+|---|---|---|---|
+| Teacher virtual TA | Khizer | `feat/teacher-virtual-ta-mvp` | P06–P10 (FYP-10 – FYP-14) |
+| Student AI instructor | Aiman | owner's choice, e.g. `feat/student-instructor-mvp` | P01–P05 |
+| Learning intelligence | Kabeer | owner's choice, e.g. `feat/learning-intelligence-mvp` | P11–P15 |
+
+Rules for module branches:
+
+- Start from `main`; never commit to `main` directly and never force-push a shared branch.
+- Commit each issue separately with its ID in the message, e.g.
+  `feat(P08): add transcription and summaries (FYP-12)`, so each issue stays reviewable and
+  revertable on its own.
+- Keep the module PR description current: which issues are implemented and which are pending.
+  Don't describe pending work as working.
+- Integrate `main` regularly with `git fetch && git merge origin/main` (merge, don't rebase,
+  published commits).
+- Stay inside your module's folders (see "Who works where"). Contract, database-model and other
+  shared-file changes still go through their own focused PR, as described below.
+- Everything in "Before you merge" still applies to the module PR.
+
 ## Changing an API contract
 
 Contracts are how three people build in parallel. Do not change request/response shapes inside
