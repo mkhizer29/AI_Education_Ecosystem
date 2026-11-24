@@ -5,3 +5,11 @@ pydantic==2.14.3
 pydantic-settings==2.16.3
 SQLAlchemy==2.0.58
 python-multipart==0.0.34
+# P08 recording processing: Groq SDK (speech-to-text + LLM) and a bundled static ffmpeg binary
+# (used when ffmpeg is not on PATH; see docs/teacher-processing.md).
+groq==1.7.0
+imageio-ffmpeg==0.8.1
+# P13 symbolic step checking.
+sympy==1.14.0
+# LLM provider SDK for the student instructor (P02); only imported when LLM_PROVIDER=anthropic.
+anthropic==2.4.0

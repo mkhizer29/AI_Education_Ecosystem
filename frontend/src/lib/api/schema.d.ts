@@ -431,6 +431,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/recordings/{recording_id}/feedback/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [P10] Generate teaching feedback once (returns the stored feedback if it exists) */
+        post: operations["generate_feedback_api_v1_teacher_recordings__recording_id__feedback_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/recordings/{recording_id}/process": {
         parameters: {
             query?: never;
@@ -493,6 +510,24 @@ export interface paths {
         get: operations["get_transcript_api_v1_teacher_recordings__recording_id__transcript_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/recordings/{recording_id}/transcript/views/{mode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [P08] Transcript in a display mode: original, mixed (English + Roman Urdu) or english */
+        get: operations["get_transcript_view_api_v1_teacher_recordings__recording_id__transcript_views__mode__get"];
+        put?: never;
+        /** [P08] Generate a transcript display mode once (cached afterwards) */
+        post: operations["generate_transcript_view_api_v1_teacher_recordings__recording_id__transcript_views__mode__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1976,6 +2011,80 @@ export interface components {
             start_ms: number;
             /** Text */
             text: string;
+        };
+        /**
+         * TranscriptView
+         * @description A display version of a transcript (P08 bilingual views); Transcript itself is unchanged.
+         */
+        TranscriptView: {
+            error?: components["schemas"]["ErrorInfo"] | null;
+            /** Generated At */
+            generated_at?: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "original" | "mixed" | "english";
+            /**
+             * Model
+             * @description LLM used for the conversion, or null if none was needed.
+             */
+            model?: string | null;
+            /**
+             * Recording Id
+             * @description Prefixed identifier: `rec_...` (lowercase letters, digits, _).
+             * @example rec_9e8d7c6b5a493827
+             */
+            recording_id: string;
+            /**
+             * Segments
+             * @description Empty unless status is 'ready'.
+             */
+            segments: components["schemas"]["TranscriptViewSegment"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_generated" | "generating" | "ready" | "failed";
+        };
+        /**
+         * TranscriptViewSegment
+         * @description One transcript line in a display mode, aligned to the original segment (same ID/times).
+         */
+        TranscriptViewSegment: {
+            /** End Ms */
+            end_ms: number;
+            /** Index */
+            index: number;
+            /**
+             * Original Text
+             * @description Verbatim speech-to-text output: the source of truth and the only text that may be quoted as something said in the lesson.
+             */
+            original_text: string;
+            /**
+             * Segment Id
+             * @description Prefixed identifier: `seg_...` (lowercase letters, digits, _).
+             * @example seg_rec_9e8d7c6b5a493827_0001
+             */
+            segment_id: string;
+            /** Start Ms */
+            start_ms: number;
+            /**
+             * Text
+             * @description Display text for this mode.
+             */
+            text: string;
+            /**
+             * Transformation
+             * @description How 'text' relates to 'original_text'. Transformed text is derived by an LLM and is never a verbatim quote.
+             * @enum {string}
+             */
+            transformation: "none" | "transliterated" | "translated";
+            /**
+             * Uncertain
+             * @description Low speech-recognition confidence or unclear meaning: check the audio.
+             */
+            uncertain: boolean;
         };
         /** UpdateAssignmentStatusRequest */
         UpdateAssignmentStatusRequest: {
@@ -3789,6 +3898,74 @@ export interface operations {
             };
         };
     };
+    generate_feedback_api_v1_teacher_recordings__recording_id__feedback_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingFeedback"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     process_recording_api_v1_teacher_recordings__recording_id__process_post: {
         parameters: {
             query?: never;
@@ -4016,6 +4193,153 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Transcript"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_transcript_view_api_v1_teacher_recordings__recording_id__transcript_views__mode__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+                mode: "original" | "mixed" | "english";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptView"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_transcript_view_api_v1_teacher_recordings__recording_id__transcript_views__mode__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+                mode: "mixed" | "english";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Already generated (cached). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptView"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptView"];
                 };
             };
             /** @description Resource not found. */

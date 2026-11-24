@@ -73,6 +73,7 @@ Every non-2xx response:
 | 400 | `bad_request` | Malformed request not covered by validation. |
 | 404 | `not_found` | Unknown resource or route. |
 | 409 | `conflict` | State conflict (e.g. completing a completed attempt). |
+| 413 | `bad_request` | Upload larger than `MAX_UPLOAD_MB` (`details.errors[]` as for 422). |
 | 422 | `validation_error` | Body/path/query failed validation. `details.errors[]` has `loc`, `msg`, `type`. |
 | 500 | `internal_error` | Unexpected failure (logged server-side). |
 | 501 | `not_implemented` | Placeholder endpoint. `details.issue` = Linear issue, `details.owner` = teammate. |
@@ -109,14 +110,22 @@ Those live in `QuestionReference` (server-side only), available to backend code 
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|
-| POST | `/instructor/sessions` | `StartLessonSessionRequest` | `LessonSession` (201) | 🚧 P02 |
-| GET | `/instructor/sessions/{session_id}` | – | `LessonSession` with `messages[]` | 🚧 P02 |
-| POST | `/instructor/sessions/{session_id}/messages` | `StudentMessageRequest` | `StudentMessageResponse` | 🚧 P02 |
+| POST | `/instructor/sessions` | `StartLessonSessionRequest` | `LessonSession` (201) | ✅ |
+| GET | `/instructor/sessions/{session_id}` | – | `LessonSession` with `messages[]` | ✅ |
+| POST | `/instructor/sessions/{session_id}/messages` | `StudentMessageRequest` | `StudentMessageResponse` | ✅ |
 
 - `LessonContext` = `topic_id` + optional `lesson_id`, `question_id`, `assignment_id`,
   `focus_misconception_id`. A revision lesson opened from an assignment sets the last two.
+- **Behaviour (P02):** starting a session validates the student (404), topic/lesson/question/
+  misconception/assignment IDs (404) and that each belongs to the topic (422
+  `validation_error`, `loc` = the field); no AI key is needed to start. Sending a message needs
+  the LLM (`503 ai_not_configured` otherwise); provider failures or unreadable replies return
+  `503 service_unavailable` with `details.reason` and store nothing, so the student can resend.
+  A student posting to another student's session gets `404`. The student message and the reply
+  are stored together, in order; `GET` returns the full history.
 - `StudentMessageRequest.input_mode` is `"text"` or `"voice"`. Voice is transcribed **before**
-  sending (in the browser, or by a future speech endpoint).
+  sending: P03 uses the browser's Web Speech API, so there is no server speech endpoint and no
+  STT/TTS key. Spoken replies are read from `speech_text` with the browser's `speechSynthesis`.
 - Instructor `ChatMessage` carries `text` (may contain inline LaTeX `$...$`), `speech_text`
   (plain wording for TTS) and `whiteboard_actions[]`.
 - **Whiteboard actions** (discriminated by `type`, rendered in order):
@@ -135,18 +144,41 @@ Those live in `QuestionReference` (server-side only), available to backend code 
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|
-| POST | `/practice/attempts` | `StartAttemptRequest` | `Attempt` (201) | 🚧 P15 |
-| GET | `/practice/attempts/{attempt_id}` | – | `Attempt` | 🚧 P15 |
-| POST | `/practice/attempts/{attempt_id}/steps` | `SubmitStepRequest` | `StepCheckResult` | 🚧 P13 |
-| POST | `/practice/attempts/{attempt_id}/hints` | `HintRequest` | `Hint` | 🚧 P14 |
-| PUT | `/practice/attempts/{attempt_id}/annotations` | `SaveAnnotationsRequest` | `Attempt` | 🚧 P15 |
-| POST | `/practice/attempts/{attempt_id}/complete` | – | `Attempt` | 🚧 P15 |
+| POST | `/practice/attempts` | `StartAttemptRequest` | `Attempt` (201) | ✅ |
+| GET | `/practice/attempts/{attempt_id}` | – | `Attempt` | ✅ |
+| POST | `/practice/attempts/{attempt_id}/steps` | `SubmitStepRequest` | `StepCheckResult` | ✅ |
+| POST | `/practice/attempts/{attempt_id}/hints` | `HintRequest` | `Hint` | ✅ |
+| PUT | `/practice/attempts/{attempt_id}/annotations` | `SaveAnnotationsRequest` | `Attempt` | ✅ |
+| POST | `/practice/attempts/{attempt_id}/complete` | – | `Attempt` | ✅ |
 
-**Math input format (`input_format: "plain"`).** One step per submission, as an equation or
-expression in calculator-style text: `*` for multiplication, `^` for powers, `=` for equations,
-e.g. `3*x + 2*y = 12`, `x = 2`. The checker *may* accept implicit multiplication (`3x`) —
-P13 documents exactly what it accepts. `latex` is optional and only for display; it is never
-checked.
+**Math input format (`input_format: "plain"`).** One step per submission, in calculator-style
+text. `latex` is optional and only for display; it is never checked. The P13 checker
+(`domains/learning/step_checker.py`, SymPy) accepts:
+
+- one equation, or several separated by `,` `;` or `and` (`x = 3, y = 1`);
+- `+ - * /`, `^` or `**` with a whole-number exponent up to 10 (total degree at most 10),
+  brackets, decimals;
+- implicit multiplication (`3x`, `2(x + y)`, `xy`); letters are case-insensitive;
+- only the question's `answer_variables`. Anything else is `unsupported` with format help.
+
+A bare expression without `=` is `unsupported`.
+
+**How steps are checked (P13).** Each step is evaluated at the reference solution. False there →
+`incorrect` (certain: it cannot follow from the equations). For linear steps, true there →
+`correct` (certain: with a unique solution, any linear equation satisfied by it is a combination
+of the original equations). Non-linear and true → `uncertain`. Always-true statements (`1 = 1`,
+`x = x`) → `uncertain` with "doesn't move the solution forward" feedback. An `incorrect` step that matches
+a question's known mistake (same equation up to a non-zero factor) carries that `misconception`.
+
+**Attempt rules (P15).** Steps, hints and completion need an `in_progress` attempt (409
+otherwise). `step_index` may repeat an earlier position (a corrected step; every submission is
+kept as evidence) but may not skip ahead (409). `is_final_answer` is set on the first correct
+step that, with earlier correct steps, states a value for every answer variable (`x = 3` then
+`y = 1`); at most one step per attempt has it. Completion is explicit (`POST .../complete`). If the student stops early and their
+last valid step matches a "stopped too early" known mistake (e.g. `x = 3`), that misconception
+is recorded on the step. Starting an attempt with `assignment_id` requires the assignment to be
+the student's and to list the question (400); it moves the assignment to `in_progress`, and to
+`completed` once every assigned question has a completed attempt.
 
 **Verdicts** (`StepCheckResult.verdict`):
 
@@ -165,21 +197,42 @@ not the full solution). **Hint state lives on the server**: each request returns
 based on hints already stored on the attempt, so the client never sends a level. `reveals_answer`
 must be `false` below level 3. Hints are tied to `step_id` when the student asks about a step.
 
+Hint ladders (P14): one per `incorrect` step (request with its `step_id`; repair hints), plus one
+for "the next step" (`step_id: null`, also used when the named step is not incorrect — the
+returned hint then has `step_id: null`). The next-step ladder restarts at level 1 only when the
+working advances (a further reference step reached or a new unknown found), not when known facts
+are restated. After level 3 the same ladder returns 409.
+`exam` attempts get no hints (409). A hint about an `incorrect` step explains the matched
+misconception. Hints are rule-based from the question's reference steps, known mistakes and
+concepts (no AI key needed) and never state an unknown the student has not found yet.
+
 **Annotations** (`Annotation`): `target` (`question`/`whiteboard`), `kind`
 (`highlight`/`underline`/`freehand`/`text_note`) and a renderer-owned `data` object (Aiman
 defines its shape in P04/P05). The PUT replaces the attempt's full annotation list.
+
+P05 drawing strokes use `kind: "freehand"` (pen) or `"highlight"` (highlighter), `target:
+"question"` (over the question) or `"whiteboard"` (rough-working board), and:
+
+```json
+{ "format": "stroke-v1", "tool": "pen", "color": "#12302b", "width": 3,
+  "board_width": 1000, "points": [[12.5, 40.1], [80.0, 41.3]] }
+```
+
+Coordinates are in units of 1/1000 of the surface width (y too), so marks stay aligned when
+the surface is resized. Clients keep annotations with any other `format`/`kind` unchanged when
+they save, so future annotation types aren't lost.
 
 ### Shared learning intelligence — owner Kabeer (P15); consumers Khizer (P06/P10), Aiman
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|
-| GET | `/students/{student_id}/attempts?topic_id=` | – | `StudentAttemptHistory` | 🚧 P15 |
-| GET | `/students/{student_id}/topics/{topic_id}/evidence` | – | `StudentTopicEvidence` | 🚧 P15 |
-| GET | `/classes/{class_id}` | – | `ClassRoster` | 🚧 P15 |
-| GET | `/classes/{class_id}/topics/{topic_id}/insights` | – | `ClassTopicInsights` | 🚧 P15 |
-| POST | `/assignments` | `CreateRevisionAssignmentRequest` | `RevisionAssignmentList` (201) | 🚧 P15 |
-| GET | `/assignments?student_id=&teacher_id=&class_id=` | – | `RevisionAssignmentList` | 🚧 P15 |
-| PATCH | `/assignments/{assignment_id}` | `UpdateAssignmentStatusRequest` | `RevisionAssignment` | 🚧 P15 |
+| GET | `/students/{student_id}/attempts?topic_id=` | – | `StudentAttemptHistory` | ✅ |
+| GET | `/students/{student_id}/topics/{topic_id}/evidence` | – | `StudentTopicEvidence` | ✅ |
+| GET | `/classes/{class_id}` | – | `ClassRoster` | ✅ |
+| GET | `/classes/{class_id}/topics/{topic_id}/insights` | – | `ClassTopicInsights` | ✅ |
+| POST | `/assignments` | `CreateRevisionAssignmentRequest` | `RevisionAssignmentList` (201) | ✅ |
+| GET | `/assignments?student_id=&teacher_id=&class_id=` | – | `RevisionAssignmentList` | ✅ |
+| PATCH | `/assignments/{assignment_id}` | `UpdateAssignmentStatusRequest` | `RevisionAssignment` | ✅ |
 
 - Evidence is grouped by `misconception_id` and `concept_id`, with example steps
   (`StepEvidence`) so teachers see real student work, not just counts.
@@ -190,21 +243,59 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
   `assigned` → `in_progress` → `completed`.
 - **Student entry point:** the student UI lists `GET /assignments?student_id=...` and opens the
   target. Starting an attempt or session with `assignment_id` links the work back to the teacher.
-- Authorization (prototype): a teacher may only read students enrolled in their classes.
+- Creating assignments: the class must be the teacher's, every student enrolled in it
+  (duplicates are ignored), and questions/lesson/focus misconception must belong to `topic_id`
+  (400 otherwise). A `practice` target needs `question_ids` and no `lesson_id`; a `lesson`
+  target needs `lesson_id` and no `question_ids`.
+- `GET /assignments` needs at least one filter (400); filters combine. Status may only move
+  forward (`assigned` → `in_progress` → `completed`); moving back is 409.
+- Evidence and insights list misconceptions most frequent first, with up to 3 recent examples.
+- Authorization (prototype): a teacher may only read students enrolled in their classes. Not
+  enforced yet — read endpoints carry no caller identity until S01.
 
 ### Teacher virtual TA — owner Khizer (P07–P10)
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|
-| POST | `/teacher/recordings` | multipart: `file`, `teacher_id`, `class_id`, `title`, `topic_id?` | `Recording` (201) | 🚧 P07 |
-| GET | `/teacher/recordings?teacher_id=&class_id=` | – | `RecordingList` | 🚧 P07 |
-| GET | `/teacher/recordings/{recording_id}` | – | `Recording` | 🚧 P07 |
-| POST | `/teacher/recordings/{recording_id}/process` | – | `Recording` (202) | 🚧 P08 |
-| GET | `/teacher/recordings/{recording_id}/transcript` | – | `Transcript` | 🚧 P08 |
-| GET | `/teacher/recordings/{recording_id}/summary` | – | `LessonSummary` | 🚧 P08 |
-| POST | `/teacher/recordings/{recording_id}/questions` | `TeacherQuestionRequest` | `TeacherAnswer` | 🚧 P09 |
-| GET | `/teacher/recordings/{recording_id}/feedback` | – | `TeachingFeedback` | 🚧 P10 |
+| POST | `/teacher/recordings` | multipart: `file`, `teacher_id`, `class_id`, `title`, `topic_id?` | `Recording` (201) | ✅ P07 |
+| GET | `/teacher/recordings?teacher_id=&class_id=` | – | `RecordingList` (newest first) | ✅ P07 |
+| GET | `/teacher/recordings/{recording_id}` | – | `Recording` | ✅ P07 |
+| POST | `/teacher/recordings/{recording_id}/process` | – | `Recording` (202) | ✅ P08 |
+| GET | `/teacher/recordings/{recording_id}/transcript` | – | `Transcript` | ✅ P08 |
+| GET | `/teacher/recordings/{recording_id}/summary` | – | `LessonSummary` | ✅ P08 |
+| GET | `/teacher/recordings/{recording_id}/transcript/views/{mode}` | `mode`: `original` / `mixed` / `english` | `TranscriptView` | ✅ P08 (additive) |
+| POST | `/teacher/recordings/{recording_id}/transcript/views/{mode}` | `mode`: `mixed` / `english` | `TranscriptView` (202, or 200 if cached) | ✅ P08 (additive) |
+| POST | `/teacher/recordings/{recording_id}/questions` | `TeacherQuestionRequest` | `TeacherAnswer` | ✅ P09 |
+| GET | `/teacher/recordings/{recording_id}/feedback` | – | `TeachingFeedback` (stored only) | ✅ P10 |
+| POST | `/teacher/recordings/{recording_id}/feedback/generate` | – | `TeachingFeedback` | ✅ P10 (additive) |
 
+- **Upload rules (P07):** MP3, WAV, M4A, MP4 or WebM, up to `MAX_UPLOAD_MB` (default 200).
+  The server checks extension, content type (generic `application/octet-stream` is accepted and
+  replaced by the canonical type) and file signature, then streams the file in 1 MiB chunks to
+  `FILE_STORAGE_DIR/recordings/rec_<id>.<ext>`. Only that relative path is stored
+  (`recordings.storage_path`) and it is never returned. The client filename is kept, sanitised,
+  as `original_filename`. The class must belong to `teacher_id`; `topic_id` must exist. Upload
+  never starts processing (status stays `uploaded`).
+- **Upload errors:** `422 validation_error` with `details.errors[].loc` = `["body", "file"]`
+  (`type`: `unsupported_file_type`, `content_type_mismatch`, `invalid_signature`, `empty_file`)
+  or `["body", "teacher_id"|"class_id"|"topic_id"|"title"]` (`invalid_reference`).
+  Too large: `413 bad_request`, same `details.errors` shape (`file_too_large`). A failed upload
+  leaves no file and no row behind.
+- **No auth yet:** `teacher_id` is a demo identifier, not a credential. The ownership check
+  prevents mistakes, not deliberate misuse.
+- **Processing (P08):** `POST .../process` returns 202 with `transcribing` (or `summarizing` when
+  retrying a summary failure, which reuses the stored transcript). It returns 409 `conflict`
+  (`details.reason`: `already_processing` / `already_ready` / `file_missing`), 503
+  `ai_not_configured`, or 503 `service_unavailable` (FFmpeg missing). Transcript and summary reads
+  return stored results only, or 409 `conflict` with `details.status` until they exist.
+  Timestamps are segment-level from the speech model; `speaker` is null. Details:
+  [teacher-processing.md](teacher-processing.md).
+- **Bilingual views (additive, P08):** `TranscriptView` shows the transcript as `original`
+  (verbatim), `mixed` (English + Roman Urdu) or `english` (Urdu translated). Each segment keeps
+  the original `segment_id`/times plus `original_text`, `transformation`
+  (`none`/`transliterated`/`translated`) and `uncertain`. Views are generated once (POST) and
+  stored; GET never calls a provider. Only `original_text` may be quoted (`EvidenceRef.quote` is
+  always verbatim original text). `Transcript` and `LessonSummary` are unchanged.
 - **Status flow:** `uploaded` → `transcribing` → `summarizing` → `ready`; any stage may become
   `failed` with `error: {code, message}`. The file is kept; `POST .../process` retries. The UI
   polls `GET /teacher/recordings/{id}` while processing.
@@ -213,6 +304,21 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
 - **Evidence:** every summary topic, TA answer and observation cites `EvidenceRef`
   (`recording_id`, `segment_id`, `start_ms`, `end_ms`, `quote`).
 - `TeacherAnswer.answerable = false` when the recording doesn't contain the answer.
+- **Teaching feedback (P10):** GET returns stored feedback only, or 409 `conflict` with
+  `details.reason` `not_ready` / `feedback_not_generated` / `feedback_generating`. POST
+  `.../feedback/generate` (additive, needs consumer review) generates it once and stores it;
+  later calls return the stored copy without an AI call. Errors: 404; 409 `not_ready` /
+  `no_transcript` / `already_generating`; 503 `ai_not_configured` or `service_unavailable`
+  (`rate_limited` + `retry_after_seconds`, `unavailable`, `bad_response`). Every item cites
+  validated `EvidenceRef`s; there is never a teacher score. Details:
+  [teacher-processing.md](teacher-processing.md#3d-teaching-feedback-p10).
+- **Virtual TA (P09):** answers come only from stored P08 data. Every `evidence` item is a real
+  segment of that recording, with stored times; `quote` is verbatim original text (never a
+  translation). An answer without valid evidence is returned as `answerable=false`. Errors: 404
+  (unknown or not owned), 422 (unknown teacher, blank or too-long question), 409 (not ready),
+  503 `ai_not_configured` / `service_unavailable` (`details.reason`: `rate_limited`, `unavailable`,
+  `bad_response`, plus `retry_after_seconds`). The contract is stateless (one question per call).
+  Details: [teacher-processing.md](teacher-processing.md).
 - `TeachingObservation.kind` separates `observation` (evidenced) from `suggestion` (tentative).
   **No teacher-quality score** is ever returned.
 
@@ -228,9 +334,10 @@ domain in [`backend/app/db/models/`](../backend/app/db/models/):
 | `practice.py` | `attempts`, `attempt_steps` (step + checker result), `hints` |
 | `teacher.py` | `recordings` (incl. `summary`/`feedback` JSON), `transcript_segments` |
 | `assignments.py` | `revision_assignments` |
+| `instructor.py` | `instructor_sessions` (student + `LessonContext` + status), `instructor_messages` (role, text, speech text, whiteboard actions JSON, `position` for order) |
 
-Lesson sessions/messages have no table yet; P02 adds one if it needs persistence (a DB model
-change — see the workflow guide).
+The instructor tables (P02) are new tables only; the backend creates them on the next start, so
+existing local databases need no reseed.
 
 ## 5. Assumptions to confirm
 
