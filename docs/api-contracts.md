@@ -135,18 +135,41 @@ Those live in `QuestionReference` (server-side only), available to backend code 
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|
-| POST | `/practice/attempts` | `StartAttemptRequest` | `Attempt` (201) | 🚧 P15 |
-| GET | `/practice/attempts/{attempt_id}` | – | `Attempt` | 🚧 P15 |
-| POST | `/practice/attempts/{attempt_id}/steps` | `SubmitStepRequest` | `StepCheckResult` | 🚧 P13 |
-| POST | `/practice/attempts/{attempt_id}/hints` | `HintRequest` | `Hint` | 🚧 P14 |
-| PUT | `/practice/attempts/{attempt_id}/annotations` | `SaveAnnotationsRequest` | `Attempt` | 🚧 P15 |
-| POST | `/practice/attempts/{attempt_id}/complete` | – | `Attempt` | 🚧 P15 |
+| POST | `/practice/attempts` | `StartAttemptRequest` | `Attempt` (201) | ✅ |
+| GET | `/practice/attempts/{attempt_id}` | – | `Attempt` | ✅ |
+| POST | `/practice/attempts/{attempt_id}/steps` | `SubmitStepRequest` | `StepCheckResult` | ✅ |
+| POST | `/practice/attempts/{attempt_id}/hints` | `HintRequest` | `Hint` | ✅ |
+| PUT | `/practice/attempts/{attempt_id}/annotations` | `SaveAnnotationsRequest` | `Attempt` | ✅ |
+| POST | `/practice/attempts/{attempt_id}/complete` | – | `Attempt` | ✅ |
 
-**Math input format (`input_format: "plain"`).** One step per submission, as an equation or
-expression in calculator-style text: `*` for multiplication, `^` for powers, `=` for equations,
-e.g. `3*x + 2*y = 12`, `x = 2`. The checker *may* accept implicit multiplication (`3x`) —
-P13 documents exactly what it accepts. `latex` is optional and only for display; it is never
-checked.
+**Math input format (`input_format: "plain"`).** One step per submission, in calculator-style
+text. `latex` is optional and only for display; it is never checked. The P13 checker
+(`domains/learning/step_checker.py`, SymPy) accepts:
+
+- one equation, or several separated by `,` `;` or `and` (`x = 3, y = 1`);
+- `+ - * /`, `^` or `**` with a whole-number exponent up to 10 (total degree at most 10),
+  brackets, decimals;
+- implicit multiplication (`3x`, `2(x + y)`, `xy`); letters are case-insensitive;
+- only the question's `answer_variables`. Anything else is `unsupported` with format help.
+
+A bare expression without `=` is `unsupported`.
+
+**How steps are checked (P13).** Each step is evaluated at the reference solution. False there →
+`incorrect` (certain: it cannot follow from the equations). For linear steps, true there →
+`correct` (certain: with a unique solution, any linear equation satisfied by it is a combination
+of the original equations). Non-linear and true → `uncertain`. Always-true statements (`1 = 1`,
+`x = x`) → `uncertain` with "doesn't move the solution forward" feedback. An `incorrect` step that matches
+a question's known mistake (same equation up to a non-zero factor) carries that `misconception`.
+
+**Attempt rules (P15).** Steps, hints and completion need an `in_progress` attempt (409
+otherwise). `step_index` may repeat an earlier position (a corrected step; every submission is
+kept as evidence) but may not skip ahead (409). `is_final_answer` is set on the first correct
+step that, with earlier correct steps, states a value for every answer variable (`x = 3` then
+`y = 1`); at most one step per attempt has it. Completion is explicit (`POST .../complete`). If the student stops early and their
+last valid step matches a "stopped too early" known mistake (e.g. `x = 3`), that misconception
+is recorded on the step. Starting an attempt with `assignment_id` requires the assignment to be
+the student's and to list the question (400); it moves the assignment to `in_progress`, and to
+`completed` once every assigned question has a completed attempt.
 
 **Verdicts** (`StepCheckResult.verdict`):
 
@@ -165,6 +188,15 @@ not the full solution). **Hint state lives on the server**: each request returns
 based on hints already stored on the attempt, so the client never sends a level. `reveals_answer`
 must be `false` below level 3. Hints are tied to `step_id` when the student asks about a step.
 
+Hint ladders (P14): one per `incorrect` step (request with its `step_id`; repair hints), plus one
+for "the next step" (`step_id: null`, also used when the named step is not incorrect — the
+returned hint then has `step_id: null`). The next-step ladder restarts at level 1 only when the
+working advances (a further reference step reached or a new unknown found), not when known facts
+are restated. After level 3 the same ladder returns 409.
+`exam` attempts get no hints (409). A hint about an `incorrect` step explains the matched
+misconception. Hints are rule-based from the question's reference steps, known mistakes and
+concepts (no AI key needed) and never state an unknown the student has not found yet.
+
 **Annotations** (`Annotation`): `target` (`question`/`whiteboard`), `kind`
 (`highlight`/`underline`/`freehand`/`text_note`) and a renderer-owned `data` object (Aiman
 defines its shape in P04/P05). The PUT replaces the attempt's full annotation list.
@@ -173,13 +205,13 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|
-| GET | `/students/{student_id}/attempts?topic_id=` | – | `StudentAttemptHistory` | 🚧 P15 |
-| GET | `/students/{student_id}/topics/{topic_id}/evidence` | – | `StudentTopicEvidence` | 🚧 P15 |
-| GET | `/classes/{class_id}` | – | `ClassRoster` | 🚧 P15 |
-| GET | `/classes/{class_id}/topics/{topic_id}/insights` | – | `ClassTopicInsights` | 🚧 P15 |
-| POST | `/assignments` | `CreateRevisionAssignmentRequest` | `RevisionAssignmentList` (201) | 🚧 P15 |
-| GET | `/assignments?student_id=&teacher_id=&class_id=` | – | `RevisionAssignmentList` | 🚧 P15 |
-| PATCH | `/assignments/{assignment_id}` | `UpdateAssignmentStatusRequest` | `RevisionAssignment` | 🚧 P15 |
+| GET | `/students/{student_id}/attempts?topic_id=` | – | `StudentAttemptHistory` | ✅ |
+| GET | `/students/{student_id}/topics/{topic_id}/evidence` | – | `StudentTopicEvidence` | ✅ |
+| GET | `/classes/{class_id}` | – | `ClassRoster` | ✅ |
+| GET | `/classes/{class_id}/topics/{topic_id}/insights` | – | `ClassTopicInsights` | ✅ |
+| POST | `/assignments` | `CreateRevisionAssignmentRequest` | `RevisionAssignmentList` (201) | ✅ |
+| GET | `/assignments?student_id=&teacher_id=&class_id=` | – | `RevisionAssignmentList` | ✅ |
+| PATCH | `/assignments/{assignment_id}` | `UpdateAssignmentStatusRequest` | `RevisionAssignment` | ✅ |
 
 - Evidence is grouped by `misconception_id` and `concept_id`, with example steps
   (`StepEvidence`) so teachers see real student work, not just counts.
@@ -190,7 +222,15 @@ defines its shape in P04/P05). The PUT replaces the attempt's full annotation li
   `assigned` → `in_progress` → `completed`.
 - **Student entry point:** the student UI lists `GET /assignments?student_id=...` and opens the
   target. Starting an attempt or session with `assignment_id` links the work back to the teacher.
-- Authorization (prototype): a teacher may only read students enrolled in their classes.
+- Creating assignments: the class must be the teacher's, every student enrolled in it
+  (duplicates are ignored), and questions/lesson/focus misconception must belong to `topic_id`
+  (400 otherwise). A `practice` target needs `question_ids` and no `lesson_id`; a `lesson`
+  target needs `lesson_id` and no `question_ids`.
+- `GET /assignments` needs at least one filter (400); filters combine. Status may only move
+  forward (`assigned` → `in_progress` → `completed`); moving back is 409.
+- Evidence and insights list misconceptions most frequent first, with up to 3 recent examples.
+- Authorization (prototype): a teacher may only read students enrolled in their classes. Not
+  enforced yet — read endpoints carry no caller identity until S01.
 
 ### Teacher virtual TA — owner Khizer (P07–P10)
 

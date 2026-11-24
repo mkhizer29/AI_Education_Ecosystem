@@ -45,9 +45,6 @@ PROTOTYPE_ISSUES: dict[str, tuple[str, str]] = {
     "P08": ("Khizer", "Implement transcription and teaching summaries"),
     "P09": ("Khizer", "Build teacher virtual TA Q&A over recordings"),
     "P10": ("Khizer", "Build basic teaching feedback and class insights"),
-    "P13": ("Kabeer", "Implement typed mathematical step checking"),
-    "P14": ("Kabeer", "Implement progressive AI hint generation"),
-    "P15": ("Kabeer", "Store student attempts, weaknesses and revision assignments"),
 }
 
 
