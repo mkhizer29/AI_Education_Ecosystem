@@ -68,10 +68,10 @@ export function PracticeEntry({
 function QuestionCard({ question, children }: { question: Question; children?: React.ReactNode }) {
   return (
     <article aria-labelledby="question-title" className="overflow-hidden rounded-3xl border border-border bg-surface paper">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-gradient-to-r from-yellow-50 to-teal-50 px-6 py-5 dark:from-yellow-950/30 dark:to-teal-950/30">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-gradient-to-r from-sun-50 to-brand-50 px-6 py-5 dark:from-sun-950/30 dark:to-brand-950/30">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-yellow-800 dark:text-yellow-200">Exam-style practice</p>
-          <h1 id="question-title" className="mt-1 text-xl font-semibold tracking-tight">
+          <p className="text-xs font-semibold uppercase tracking-wider text-sun-800 dark:text-sun-200">Exam-style practice</p>
+          <h1 id="question-title" className="mt-1 text-xl font-extrabold tracking-tight">
             {question.title}
           </h1>
           <p className="mt-1 text-xs text-muted">
@@ -115,7 +115,7 @@ function StartPanel({ practice }: { practice: PracticeAttemptApi }) {
           <ErrorNotice error={s.error} onRetry={() => void practice.start()} />
         ) : (
           <>
-            <h2 className="font-semibold">Ready to work it out?</h2>
+            <h2 className="font-bold">Ready to work it out?</h2>
             <p className="mt-1 text-sm text-muted">
               Write your working one step at a time. Each step is checked, and hints are there if you
               get stuck. Your progress is saved so you can come back later.
@@ -128,7 +128,7 @@ function StartPanel({ practice }: { practice: PracticeAttemptApi }) {
           type="button"
           onClick={() => void practice.start()}
           disabled={s.status === "starting"}
-          className="rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-400 dark:text-teal-950"
+          className="rounded-xl bg-brand-gradient shadow-glow px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60"
         >
           {s.status === "starting" ? "Starting…" : "Start practising"}
         </button>
@@ -176,7 +176,7 @@ function Workspace({
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
           <section aria-labelledby="working-title" className="space-y-3 rounded-3xl border border-border bg-surface p-5 paper">
-            <h2 id="working-title" className="font-semibold">
+            <h2 id="working-title" className="font-bold">
               Your working
             </h2>
             {groups.length === 0 && <p className="text-sm text-muted">No steps yet. Start with your first line of working below.</p>}
@@ -197,7 +197,7 @@ function Workspace({
               </ol>
             )}
             {finalReached && !completed && (
-              <p role="status" className="rounded-xl bg-yellow-100 px-3 py-2 text-sm font-medium text-yellow-900 dark:bg-yellow-500/15 dark:text-yellow-100">
+              <p role="status" className="rounded-xl bg-sun-100 px-3 py-2 text-sm font-medium text-sun-900 dark:bg-sun-500/15 dark:text-sun-100">
                 ★ That&apos;s the final answer. Press <strong>Finish attempt</strong> when you&apos;re happy with your working.
               </p>
             )}
@@ -257,10 +257,10 @@ function AnnotatedQuestion({ question, annotations, readOnly }: { question: Ques
   const tool = readOnly ? "read" : t.tool;
   return (
     <article aria-labelledby="question-title" className="overflow-hidden rounded-3xl border border-border bg-surface paper">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-gradient-to-r from-yellow-50 to-teal-50 px-6 py-5 dark:from-yellow-950/30 dark:to-teal-950/30">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-gradient-to-r from-sun-50 to-brand-50 px-6 py-5 dark:from-sun-950/30 dark:to-brand-950/30">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-yellow-800 dark:text-yellow-200">Exam-style practice</p>
-          <h1 id="question-title" className="mt-1 text-xl font-semibold tracking-tight">
+          <p className="text-xs font-semibold uppercase tracking-wider text-sun-800 dark:text-sun-200">Exam-style practice</p>
+          <h1 id="question-title" className="mt-1 text-xl font-extrabold tracking-tight">
             {question.title}
           </h1>
           <p className="mt-1 text-xs text-muted">
@@ -295,7 +295,7 @@ function RoughBoard({ annotations, readOnly }: { annotations: AnnotationsApi; re
     <section aria-labelledby="rough-title" className="overflow-hidden rounded-3xl border border-border bg-surface paper">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
         <div>
-          <h2 id="rough-title" className="font-semibold">
+          <h2 id="rough-title" className="font-bold">
             Rough working
           </h2>
           <p className="text-xs text-muted">Sketch freely here — it&apos;s saved with your attempt but not checked.</p>
@@ -355,7 +355,7 @@ function ProgressPanel({
       <div className="flex items-center justify-between gap-2">
         <span
           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-            completed ? "bg-teal-700 text-white dark:bg-teal-400 dark:text-teal-950" : "bg-yellow-100 text-yellow-900 dark:bg-yellow-500/15 dark:text-yellow-100"
+            completed ? "bg-brand-gradient text-white" : "bg-sun-100 text-sun-900 dark:bg-sun-500/15 dark:text-sun-100"
           }`}
         >
           {completed ? "Completed" : "In progress"}
@@ -391,7 +391,7 @@ function ProgressPanel({
               void practice.complete();
             }}
             className={`w-full rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50 ${
-              finalReached ? "bg-teal-700 text-white hover:bg-teal-800 dark:bg-teal-400 dark:text-teal-950" : "border border-border hover:bg-border/40"
+              finalReached ? "bg-brand-gradient text-white hover:brightness-110" : "border border-border hover:bg-border/40"
             }`}
           >
             {practice.busy === "complete" ? "Finishing…" : confirming ? "Finish anyway?" : "Finish attempt"}
@@ -400,7 +400,7 @@ function ProgressPanel({
         </>
       )}
       {tutorHref && (
-        <Link href={tutorHref} className="block rounded-xl border border-border px-4 py-2 text-center text-sm font-medium hover:border-teal-400">
+        <Link href={tutorHref} className="block rounded-xl border border-border px-4 py-2 text-center text-sm font-medium hover:border-brand-400">
           Ask the AI tutor about this question
         </Link>
       )}
@@ -422,19 +422,19 @@ function CompletionSummary({
   const correct = attempt.steps.filter((s) => s.result?.verdict === "correct").length;
   const corrected = attempt.steps.length - new Set(attempt.steps.map((s) => s.step_index)).size;
   return (
-    <section role="status" aria-label="Attempt summary" className="rise-in flex flex-wrap items-center gap-5 rounded-3xl bg-[#0f3b38] p-6 text-teal-50">
+    <section role="status" aria-label="Attempt summary" className="rise-in aurora flex flex-wrap items-center gap-5 rounded-[28px] p-6 shadow-lift">
       <Sticker kind={finalReached ? "star" : "check"} size={60} tilt={-8} float={false} />
       <div className="min-w-0 flex-1">
-        <h2 className="text-lg font-semibold">{finalReached ? "Question complete — well done!" : "Attempt finished"}</h2>
-        <p className="mt-1 text-sm text-teal-50/80">
+        <h2 className="text-lg font-bold">{finalReached ? "Question complete — well done!" : "Attempt finished"}</h2>
+        <p className="mt-1 text-sm text-brand-50/80">
           {correct} correct step{correct === 1 ? "" : "s"} · {corrected} correction{corrected === 1 ? "" : "s"} · {attempt.hints.length} hint
           {attempt.hints.length === 1 ? "" : "s"} used
           {finalReached ? " · final answer reached" : " · final answer not reached yet"}
         </p>
-        {attempt.completed_at && <p className="mt-1 text-xs text-teal-50/60">Finished {new Date(attempt.completed_at).toLocaleString()}</p>}
+        {attempt.completed_at && <p className="mt-1 text-xs text-brand-50/60">Finished {new Date(attempt.completed_at).toLocaleString()}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={onAgain} className="rounded-xl bg-yellow-300 px-4 py-2 text-sm font-semibold text-teal-950 hover:bg-yellow-200">
+        <button type="button" onClick={onAgain} className="rounded-xl bg-sun-300 px-4 py-2 text-sm font-semibold text-brand-950 hover:bg-sun-200">
           Practise again
         </button>
         <Link href={backHref} className="rounded-xl border border-white/30 px-4 py-2 text-sm font-semibold hover:bg-white/10">

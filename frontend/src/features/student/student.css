@@ -2,41 +2,41 @@
  * Student-area theme and styles. Imported only by the student layout, so the shared layout,
  * home page and teacher area are unaffected.
  *
- * Theme: deep teal for actions, sunny yellow for highlights and stickers, on a warm paper
- * background. The shared design tokens (--surface, --border, --muted, ...) are redefined inside
+ * Theme ("Aurora", shared with the rest of the product): violet-indigo for actions, warm gold
+ * for highlights, on an airy canvas. The shared design tokens (--surface, --border, --muted, ...) are redefined inside
  * `.student-theme`, so every existing utility such as `bg-surface` picks up the new colours.
  */
 
 .student-theme {
-  --background: #f7f5ef;
-  --foreground: #12302b;
+  --background: #f6f5fb;
+  --foreground: #1a1638;
   --surface: #ffffff;
-  --border: #e5e0d4;
-  --muted: #5f6f6a;
-  --accent: #0f766e;
-  --paper-shadow: 0 1px 2px rgb(18 48 43 / 0.05), 0 8px 24px -12px rgb(18 48 43 / 0.18);
+  --border: #e9e7f3;
+  --muted: #5d5a78;
+  --accent: #6a3fee;
+  --paper-shadow: 0 1px 2px rgb(40 30 100 / 0.04), 0 8px 24px -12px rgb(40 30 100 / 0.16);
   color: var(--foreground);
 }
 
 @media (prefers-color-scheme: dark) {
   .student-theme {
-    --background: #0d1513;
-    --foreground: #e6efea;
-    --surface: #14201d;
-    --border: #25352f;
-    --muted: #93a6a0;
-    --accent: #2dd4bf;
+    --background: #0e0b1f;
+    --foreground: #ecebf7;
+    --surface: #17132e;
+    --border: #2a2550;
+    --muted: #a19dbf;
+    --accent: #a08bff;
     --paper-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -14px rgb(0 0 0 / 0.6);
   }
 }
 
 /* The page background behind the student area (the shared <body> keeps its own elsewhere). */
 body:has(.student-theme) {
-  background: #f7f5ef;
+  background: #f6f5fb;
 }
 @media (prefers-color-scheme: dark) {
   body:has(.student-theme) {
-    background: #0d1513;
+    background: #0e0b1f;
   }
 }
 

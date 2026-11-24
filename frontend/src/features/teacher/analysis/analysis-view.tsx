@@ -77,7 +77,7 @@ function Workspace({ recordings, isSample }: { recordings: Recording[]; isSample
         <div aria-hidden className="absolute -top-16 -right-10 size-48 rounded-full bg-brand-100/80 blur-2xl" />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-4">
-            <span className="grid size-14 shrink-0 place-items-center rounded-[20px] bg-brand-900 text-yellow-300 shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_14px_28px_-14px_rgb(15_59_56/0.9)]">
+            <span className="grid size-14 shrink-0 place-items-center rounded-[20px] bg-brand-900 text-sun-300 shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_14px_28px_-14px_rgb(106_63_238/0.55)]">
               <AudioLines className="size-6" aria-hidden />
             </span>
             <div className="min-w-0">

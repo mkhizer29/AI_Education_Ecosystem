@@ -159,12 +159,12 @@ export function ConversationView({
         <div className="flex min-w-0 items-center gap-3">
           <span
             aria-hidden
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-teal-500 to-yellow-400 text-sm font-semibold text-white"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-sun-400 text-sm font-semibold text-white"
           >
             AI
           </span>
           <div className="min-w-0">
-            <h2 id="instructor-title" className="text-sm font-semibold">
+            <h2 id="instructor-title" className="text-sm font-bold">
               AI instructor
             </h2>
             <p className="truncate text-xs text-muted">{lessonTitle ?? "Choose a lesson"}</p>
@@ -218,7 +218,7 @@ export function ConversationView({
                   type="button"
                   onClick={start}
                   disabled={state.status === "starting"}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 disabled:opacity-60 dark:bg-teal-500 dark:hover:bg-teal-400"
+                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-gradient shadow-glow px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-60"
                 >
                   {state.status === "starting" ? "Starting…" : "Start lesson"}
                 </button>
@@ -239,16 +239,16 @@ export function ConversationView({
             ))}
             {pendingText !== null && (
               <li className="flex justify-end">
-                <div className="max-w-[88%] rounded-2xl rounded-br-md bg-teal-600/80 px-3.5 py-2.5 text-sm leading-relaxed text-white dark:bg-teal-500/80">
+                <div className="max-w-[88%] rounded-2xl rounded-br-md bg-brand-600/80 px-3.5 py-2.5 text-sm leading-relaxed text-white dark:bg-brand-500/80">
                   <MathText text={pendingText} />
                 </div>
               </li>
             )}
             {sending && (
               <li className="flex items-center gap-1.5 px-1 text-xs text-muted">
-                <span className="size-1.5 animate-bounce rounded-full bg-teal-400" />
-                <span className="size-1.5 animate-bounce rounded-full bg-teal-400 [animation-delay:120ms]" />
-                <span className="size-1.5 animate-bounce rounded-full bg-teal-400 [animation-delay:240ms]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-brand-400" />
+                <span className="size-1.5 animate-bounce rounded-full bg-brand-400 [animation-delay:120ms]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-brand-400 [animation-delay:240ms]" />
                 <span className="sr-only">Instructor is replying</span>
               </li>
             )}
@@ -280,7 +280,7 @@ export function ConversationView({
                 ? "Ask a question… (Enter to send)"
                 : "Start the lesson to ask questions"
           }
-          className="block w-full resize-none rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus-visible:border-teal-500 focus-visible:ring-2 focus-visible:ring-teal-500/30 disabled:cursor-not-allowed disabled:opacity-60"
+          className="block w-full resize-none rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-60"
         />
         <div className="flex flex-wrap items-center gap-2">
           <VoiceControls
@@ -298,7 +298,7 @@ export function ConversationView({
           <button
             type="submit"
             disabled={!active || sending || listening || draft.trim() === ""}
-            className="ml-auto rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-teal-500 dark:hover:bg-teal-400"
+            className="ml-auto rounded-xl bg-brand-gradient shadow-glow px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Send
           </button>
@@ -326,8 +326,8 @@ export function ConversationView({
 function SessionBadge({ status }: { status: string }) {
   const styles: Record<string, [string, string]> = {
     idle: ["Not started", "bg-border/70 text-muted"],
-    restoring: ["Reopening…", "bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200"],
-    starting: ["Connecting…", "bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200"],
+    restoring: ["Reopening…", "bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200"],
+    starting: ["Connecting…", "bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200"],
     active: ["Live", "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"],
     failed: ["Unavailable", "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"],
   };
@@ -356,9 +356,9 @@ function MessageBubble({
       <div
         className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
           mine
-            ? "rounded-br-md bg-teal-600 text-white dark:bg-teal-500"
+            ? "rounded-br-md bg-brand-gradient text-white"
             : `rounded-bl-md border bg-background ${
-                speaking ? "border-teal-400 ring-2 ring-teal-400/30" : "border-border"
+                speaking ? "border-brand-400 ring-2 ring-brand-400/30" : "border-border"
               }`
         }`}
       >
@@ -375,8 +375,8 @@ function MessageBubble({
                 type="button"
                 onClick={onSpeak}
                 aria-label={speaking ? "Stop reading this reply" : "Read this reply aloud"}
-                className={`inline-flex items-center gap-1 font-medium hover:text-teal-700 dark:hover:text-teal-300 ${
-                  speaking ? "text-teal-700 dark:text-teal-300" : ""
+                className={`inline-flex items-center gap-1 font-medium hover:text-brand-700 dark:hover:text-brand-300 ${
+                  speaking ? "text-brand-700 dark:text-brand-300" : ""
                 }`}
               >
                 <SpeakerIcon off={speaking} />
@@ -388,7 +388,7 @@ function MessageBubble({
                 <button
                   type="button"
                   onClick={onShowBoard}
-                  className="inline-flex items-center gap-1 font-medium hover:text-teal-700 dark:hover:text-teal-300"
+                  className="inline-flex items-center gap-1 font-medium hover:text-brand-700 dark:hover:text-brand-300"
                 >
                   <span aria-hidden>▦</span> {message.whiteboard_actions!.length} step
                   {message.whiteboard_actions!.length === 1 ? "" : "s"} on the board

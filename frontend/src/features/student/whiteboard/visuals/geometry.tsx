@@ -30,7 +30,7 @@ export function GeometryView({ spec, title }: { spec: GeometrySpec; title: strin
             <polygon
               key={`poly${i}`}
               points={pts.map((p) => `${s(p.x)},${sy(p.y)}`).join(" ")}
-              className="fill-teal-100/70 stroke-teal-800 dark:fill-teal-900/40 dark:stroke-teal-200"
+              className="fill-brand-100/70 stroke-brand-800 dark:fill-brand-900/40 dark:stroke-brand-200"
               strokeWidth={2}
             />
           );
@@ -39,7 +39,7 @@ export function GeometryView({ spec, title }: { spec: GeometrySpec; title: strin
           const centre = P(c.center);
           if (!centre) return null;
           return (
-            <circle key={`c${i}`} cx={s(centre.x)} cy={sy(centre.y)} r={(c.radius / 10) * (SIZE - 2 * PAD)} fill="none" className="stroke-teal-800 dark:stroke-teal-200" strokeWidth={2} />
+            <circle key={`c${i}`} cx={s(centre.x)} cy={sy(centre.y)} r={(c.radius / 10) * (SIZE - 2 * PAD)} fill="none" className="stroke-brand-800 dark:stroke-brand-200" strokeWidth={2} />
           );
         })}
         {spec.segments.map((seg, i) => {
@@ -48,7 +48,7 @@ export function GeometryView({ spec, title }: { spec: GeometrySpec; title: strin
           if (!a || !b) return null;
           return (
             <g key={`s${i}`}>
-              <line x1={s(a.x)} y1={sy(a.y)} x2={s(b.x)} y2={sy(b.y)} className="stroke-teal-900 dark:stroke-teal-100" strokeWidth={2.5} strokeLinecap="round" />
+              <line x1={s(a.x)} y1={sy(a.y)} x2={s(b.x)} y2={sy(b.y)} className="stroke-brand-900 dark:stroke-brand-100" strokeWidth={2.5} strokeLinecap="round" />
               {seg.label && (
                 <text x={(s(a.x) + s(b.x)) / 2 + 8} y={(sy(a.y) + sy(b.y)) / 2 - 8} fontSize={15} className="fill-current text-foreground" fontStyle="italic">
                   {seg.label}
@@ -75,12 +75,12 @@ export function GeometryView({ spec, title }: { spec: GeometrySpec; title: strin
           const p2 = [v.x + (ux + wx) * k, v.y + (uy + wy) * k];
           const p3 = [v.x + wx * k, v.y + wy * k];
           return (
-            <polyline key={`ra${i}`} points={[p1, p2, p3].map(([x, y]) => `${s(x)},${sy(y)}`).join(" ")} fill="none" className="stroke-yellow-500" strokeWidth={2} />
+            <polyline key={`ra${i}`} points={[p1, p2, p3].map(([x, y]) => `${s(x)},${sy(y)}`).join(" ")} fill="none" className="stroke-sun-500" strokeWidth={2} />
           );
         })}
         {spec.points.map((p) => (
           <g key={p.id}>
-            <circle cx={s(p.x)} cy={sy(p.y)} r={4} className="fill-teal-900 dark:fill-teal-100" />
+            <circle cx={s(p.x)} cy={sy(p.y)} r={4} className="fill-brand-900 dark:fill-brand-100" />
             {p.label && (
               <text x={s(p.x) + 8} y={sy(p.y) - 8} fontSize={16} fontWeight={600} className="fill-current text-foreground">
                 {p.label}

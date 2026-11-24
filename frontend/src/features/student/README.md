@@ -11,7 +11,7 @@ Three screens inside the app frame (`ui/student-shell.tsx`, used by `app/student
 | `/student/lesson/[lessonId]` | Lesson room — teaching board + AI instructor (tabs on phones) |
 | `/student/practice?topic=` → `/student/practice/[questionId]` | Practice list → question |
 
-Theme: teal + sunny yellow on warm paper, Lexend font, stickers and gentle motion
+Theme: shared "Aurora" brand (violet-indigo + warm gold on an airy canvas, night aurora hero panels), Plus Jakarta Sans, art-tile stickers and gentle motion; follows the OS light/dark setting
 (`student.css` redefines the shared tokens inside `.student-theme`; all motion respects
 `prefers-reduced-motion`).
 
@@ -62,7 +62,7 @@ ui/
   math.tsx              KaTeX rendering: <MathExpr latex> and <MathText text> (inline $...$)
   states.tsx            loading skeletons, error/501 notices, empty states, "Coming in Pxx" tag
   stickers.tsx          decorative tilted sticker badges (aria-hidden)
-  student-shell.tsx     app frame: dark-teal sidebar (Home, AI Tutor, Practice), top bar on phones
+  student-shell.tsx     app frame: frosted-glass sidebar (Home, AI Tutor, Practice), top bar on phones
 student.css           theme tokens, wide layout, board dot-grid, motion
 ```
 

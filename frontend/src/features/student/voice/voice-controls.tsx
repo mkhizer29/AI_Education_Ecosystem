@@ -17,7 +17,7 @@ export const RECOGNITION_ERROR_TEXT: Record<RecognitionErrorKind, string> = {
 };
 
 const btn =
-  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50";
 
 function MicIcon() {
   return (
@@ -75,7 +75,7 @@ export function VoiceControls({
         className={`${btn} ${
           listening
             ? "border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-200"
-            : "border-border text-foreground/80 hover:border-teal-300 hover:text-teal-700 dark:hover:text-teal-300"
+            : "border-border text-foreground/80 hover:border-brand-300 hover:text-brand-700 dark:hover:text-brand-300"
         }`}
       >
         {listening ? (
@@ -101,8 +101,8 @@ export function VoiceControls({
         }
         className={`${btn} ${
           autoSpeak
-            ? "border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200"
-            : "border-border text-foreground/80 hover:border-teal-300"
+            ? "border-brand-300 bg-brand-50 text-brand-800 dark:border-brand-800 dark:bg-brand-950/50 dark:text-brand-200"
+            : "border-border text-foreground/80 hover:border-brand-300"
         }`}
       >
         <SpeakerIcon off={!autoSpeak} />
@@ -164,7 +164,7 @@ export function VoiceStatus({
 
   if (autoSending) {
     return (
-      <div role="status" aria-live="polite" className="overflow-hidden rounded-lg bg-teal-50 text-xs text-teal-900 dark:bg-teal-950/50 dark:text-teal-100">
+      <div role="status" aria-live="polite" className="overflow-hidden rounded-lg bg-brand-50 text-xs text-brand-900 dark:bg-brand-950/50 dark:text-brand-100">
         <div className="flex items-center justify-between gap-2 px-3 py-2">
           <span>Sending your spoken question… edit the text to review it first.</span>
           <span className="flex shrink-0 gap-3">
@@ -176,7 +176,7 @@ export function VoiceStatus({
             </button>
           </span>
         </div>
-        <div className="voice-countdown h-0.5 bg-teal-500" />
+        <div className="voice-countdown h-0.5 bg-brand-500" />
       </div>
     );
   }
@@ -209,7 +209,7 @@ export function VoiceStatus({
 
   if (speaking) {
     return (
-      <div role="status" aria-live="polite" className="flex items-center justify-between gap-2 rounded-lg bg-teal-50 px-3 py-2 text-xs text-teal-900 dark:bg-teal-950/50 dark:text-teal-100">
+      <div role="status" aria-live="polite" className="flex items-center justify-between gap-2 rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-900 dark:bg-brand-950/50 dark:text-brand-100">
         <span className="flex items-center gap-1.5">
           <SpeakerIcon /> Reading the reply aloud…
         </span>

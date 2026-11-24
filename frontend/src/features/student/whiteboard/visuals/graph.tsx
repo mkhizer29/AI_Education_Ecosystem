@@ -140,7 +140,7 @@ export function GraphView({
           )}
           {points.map((p, i) => (
             <g key={`p${i}`}>
-              <circle cx={sx(p.x)} cy={sy(p.y)} r={4.5} className="fill-yellow-400 stroke-teal-900" strokeWidth={1.5} />
+              <circle cx={sx(p.x)} cy={sy(p.y)} r={4.5} className="fill-sun-400 stroke-brand-900" strokeWidth={1.5} />
               {p.label && (
                 <text x={sx(p.x) + 8} y={sy(p.y) - 8} fontSize={12} className="fill-current text-foreground">
                   {p.label}

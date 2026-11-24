@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Lexend } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 
 import "./globals.css";
 
-// One typeface for the whole product (designed for reading fluency). Exposed as --font-lexend.
-const lexend = Lexend({ subsets: ["latin"], variable: "--font-lexend", display: "swap" });
+// One typeface for the whole product: open, highly legible letterforms with a friendly, modern
+// feel. Exposed as --font-jakarta.
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 
 export const metadata: Metadata = {
   title: "AI Learn · AI Education Ecosystem",
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${lexend.variable} h-full antialiased`}>
+    <html lang="en" className={`${jakarta.variable} h-full antialiased`}>
       {/* Each area provides its own chrome: the home page, the student and the teacher workspaces. */}
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

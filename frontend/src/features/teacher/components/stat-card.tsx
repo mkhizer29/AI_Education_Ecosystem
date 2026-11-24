@@ -21,13 +21,14 @@ export function StatCard({
   accent?: string;
 }) {
   return (
-    <div className="flex flex-col rounded-[22px] border border-line bg-white p-5 shadow-soft transition duration-200 hover:border-brand-200">
+    <div className="card-hover group relative flex flex-col overflow-hidden rounded-[22px] border border-line bg-white p-5 shadow-soft">
+      <span aria-hidden className="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full bg-brand-100/60 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100" />
       <div className="flex items-start justify-between gap-3">
         {/* Two lines reserved so numbers line up across a row even when a label wraps. */}
         <p className="min-h-[2.6em] text-[13px] leading-snug font-medium text-ink-muted">{label}</p>
-        <span className={`grid size-9 shrink-0 place-items-center rounded-xl ring-1 ${accent}`}>{icon}</span>
+        <span className={`relative grid size-10 shrink-0 place-items-center rounded-xl ring-1 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 ${accent}`}>{icon}</span>
       </div>
-      <div className="mt-3 font-display text-[34px] leading-none font-semibold tracking-tight text-ink tabular-nums">
+      <div className="relative mt-3 font-display text-[36px] leading-none font-extrabold tracking-tight text-ink tabular-nums">
         {loading ? <Skeleton className="h-8 w-14" /> : (value ?? <span className="text-ink-soft">—</span>)}
       </div>
       {footnote && <div className="mt-2 text-xs text-ink-muted">{footnote}</div>}

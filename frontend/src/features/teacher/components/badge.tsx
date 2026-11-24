@@ -8,7 +8,7 @@ type Tone = "brand" | "neutral" | "success" | "danger" | "info";
 
 const tones: Record<Tone, string> = {
   brand: "bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100",
-  neutral: "bg-[#f1eee6] text-ink-muted",
+  neutral: "bg-[#f0eff7] text-ink-muted",
   success: "bg-emerald-50 text-emerald-700",
   danger: "bg-rose-50 text-rose-700",
   info: "bg-sky-50 text-sky-700",
@@ -27,7 +27,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${tones[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tones[tone]} ${className}`}
     >
       {icon}
       {children}

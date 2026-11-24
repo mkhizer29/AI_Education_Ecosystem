@@ -86,7 +86,7 @@ function RecordingsBrowser({ recordings: loaded, isSample }: { recordings: Recor
                 onClick={() => setStatus(s)}
                 className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                   active
-                    ? "bg-brand-600 text-white shadow-[0_6px_16px_-8px_rgb(15_59_56/0.9)]"
+                    ? "bg-brand-gradient text-white shadow-[0_6px_16px_-8px_rgb(106_63_238/0.55)]"
                     : "bg-white text-ink-muted ring-1 ring-brand-100 hover:text-ink"
                 }`}
               >

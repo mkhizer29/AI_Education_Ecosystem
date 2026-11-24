@@ -102,7 +102,7 @@ export function PlotCard({
                       animation.stop();
                       setValues((v) => ({ ...v, [p.name]: Number(e.target.value) }));
                     }}
-                    className="flex-1 accent-teal-700"
+                    className="flex-1 accent-brand-700"
                   />
                 </label>
                 <button
@@ -111,7 +111,7 @@ export function PlotCard({
                   title={animation.reducedMotion ? "Animation is off because your device prefers reduced motion" : undefined}
                   onClick={() => (isAnimating ? animation.stop() : animation.start(p.name, p.min, p.max))}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                    isAnimating ? "bg-yellow-300 text-teal-950" : "border border-border hover:bg-border/40"
+                    isAnimating ? "bg-sun-300 text-brand-950" : "border border-border hover:bg-border/40"
                   }`}
                 >
                   {isAnimating ? `Stop` : `Animate ${p.name}`}

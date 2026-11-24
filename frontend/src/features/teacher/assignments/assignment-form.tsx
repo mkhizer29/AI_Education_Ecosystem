@@ -332,7 +332,7 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
                     onChange={() => setTargetType(type)}
                     className="sr-only"
                   />
-                  <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${active ? "bg-brand-600 text-white" : "bg-brand-100 text-brand-600"}`}>
+                  <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${active ? "bg-brand-gradient text-white" : "bg-brand-100 text-brand-600"}`}>
                     <Icon className="size-5" aria-hidden />
                   </span>
                   <span>

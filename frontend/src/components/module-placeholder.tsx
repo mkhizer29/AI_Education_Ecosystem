@@ -22,7 +22,7 @@ export function ModulePlaceholder({
         <p className="inline-block rounded-full bg-warning-bg px-3 py-1 text-xs font-medium text-warning-fg">
           Placeholder — not implemented yet
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight">{role}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">{role}</h1>
         <p className="max-w-2xl text-muted">{summary}</p>
         <p className="text-sm text-muted">
           Owner: <span className="font-medium text-foreground">{owner}</span>
@@ -30,7 +30,7 @@ export function ModulePlaceholder({
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-muted">
           Planned modules (Linear M1)
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2">

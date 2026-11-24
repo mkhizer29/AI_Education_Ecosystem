@@ -76,7 +76,7 @@ export function StepCard({
   return (
     <li className="pop-in rounded-2xl border border-border bg-surface p-4" data-step-index={index} data-verdict={r?.verdict}>
       <div className="flex items-start gap-3">
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800 dark:bg-teal-900 dark:text-teal-100">
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800 dark:bg-brand-900 dark:text-brand-100">
           {index + 1}
         </span>
         <div className="min-w-0 flex-1 space-y-2">
@@ -85,7 +85,7 @@ export function StepCard({
               <PlainMath expression={latest.expression} />
             </span>
             {r?.is_final_answer && (
-              <span className="rounded-full bg-yellow-300 px-2.5 py-0.5 text-xs font-semibold text-teal-950">★ Final answer</span>
+              <span className="rounded-full bg-sun-300 px-2.5 py-0.5 text-xs font-semibold text-brand-950">★ Final answer</span>
             )}
           </div>
           {v && r && (
@@ -108,7 +108,7 @@ export function StepCard({
                   type="button"
                   disabled={busy}
                   onClick={() => onHint(latest.step_id)}
-                  className="rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-1.5 text-xs font-semibold text-yellow-900 hover:bg-yellow-100 disabled:opacity-50 dark:border-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-100"
+                  className="rounded-lg border border-sun-300 bg-sun-50 px-3 py-1.5 text-xs font-semibold text-sun-900 hover:bg-sun-100 disabled:opacity-50 dark:border-sun-700 dark:bg-sun-500/10 dark:text-sun-100"
                 >
                   Hint for this step
                 </button>
@@ -178,13 +178,13 @@ export function StepComposer({
   }
 
   return (
-    <div className="space-y-2 rounded-2xl border-2 border-dashed border-teal-300 bg-teal-50/40 p-4 dark:border-teal-800 dark:bg-teal-950/20">
+    <div className="space-y-2 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/40 p-4 dark:border-brand-800 dark:bg-brand-950/20">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor="step-input" className="text-sm font-semibold">
           {retrying ? `Try step ${stepIndex + 1} again` : `Step ${stepIndex + 1}`}
         </label>
         {retrying && (
-          <button type="button" onClick={onAddNew} className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-300">
+          <button type="button" onClick={onAddNew} className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
             Add a new step instead
           </button>
         )}
@@ -200,13 +200,13 @@ export function StepComposer({
           autoComplete="off"
           placeholder="e.g. 3x = 9"
           aria-describedby="step-help"
-          className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-2 font-mono text-[15px] outline-none focus-visible:border-teal-500 focus-visible:ring-2 focus-visible:ring-teal-500/30"
+          className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-2 font-mono text-[15px] outline-none focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500/30"
         />
         <button
           type="button"
           onClick={() => void send()}
           disabled={!canSend}
-          className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-teal-400 dark:text-teal-950"
+          className="rounded-xl bg-brand-gradient shadow-glow px-4 py-2 text-sm font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? "Checking…" : "Check step"}
         </button>
@@ -260,7 +260,7 @@ export function HintPanel({
   return (
     <section aria-labelledby="hints-title" className="rounded-3xl border border-border bg-surface p-5 paper">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="hints-title" className="font-semibold">
+        <h2 id="hints-title" className="font-bold">
           Hints
         </h2>
         <span className="text-xs text-muted">{hints.length} used</span>
@@ -271,8 +271,8 @@ export function HintPanel({
           {hints.map((h) => {
             const n = h.step_id ? stepNumber(h.step_id) : null;
             return (
-              <li key={h.hint_id} className="pop-in rounded-xl border border-yellow-200 bg-yellow-50 px-3 py-2 text-sm dark:border-yellow-900/60 dark:bg-yellow-500/10" data-hint-level={h.hint_level}>
-                <p className="text-xs font-semibold text-yellow-900 dark:text-yellow-100">
+              <li key={h.hint_id} className="pop-in rounded-xl border border-sun-200 bg-sun-50 px-3 py-2 text-sm dark:border-sun-900/60 dark:bg-sun-500/10" data-hint-level={h.hint_level}>
+                <p className="text-xs font-semibold text-sun-900 dark:text-sun-100">
                   💡 Level {h.hint_level} of {h.max_hint_level} · {LEVEL_NAME[h.hint_level] ?? "Hint"}
                   {n !== null ? ` · about step ${n}` : ""}
                 </p>
@@ -299,7 +299,7 @@ export function HintPanel({
           type="button"
           onClick={onRequest}
           disabled={busy}
-          className="mt-3 w-full rounded-xl bg-yellow-300 px-4 py-2 text-sm font-semibold text-teal-950 hover:bg-yellow-200 disabled:opacity-50"
+          className="mt-3 w-full rounded-xl bg-sun-300 px-4 py-2 text-sm font-semibold text-brand-950 hover:bg-sun-200 disabled:opacity-50"
         >
           {busy ? "Thinking…" : hints.length === 0 ? "Get a hint" : "Get another hint"}
         </button>

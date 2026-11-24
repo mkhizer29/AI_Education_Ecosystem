@@ -5,7 +5,7 @@ export const inputClass =
   "placeholder:text-ink-soft transition hover:border-brand-200 focus:border-brand-500 focus:outline-none " +
   "focus:ring-4 focus:ring-brand-100 aria-[invalid=true]:border-rose-300 aria-[invalid=true]:ring-rose-100";
 
-// `teacher-select` (globals.css) draws the teal chevron.
+// `teacher-select` (globals.css) draws the violet chevron.
 export const selectClass = `${inputClass} teacher-select appearance-none pr-10`;
 
 export function Field({

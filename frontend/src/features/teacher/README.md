@@ -62,6 +62,6 @@ Delete a sample entry once its endpoint is implemented.
 - Fetch with `useApiQuery(key, fetcher, { sample })` and render with `<QueryView>`. Use
   `useApiMutation` for writes. Never swallow errors: show `<ApiNotice>`.
 - Types come from `@/lib/api/types` (generated). Don't redefine contract shapes.
-- Palette: shared AI Learn brand tokens (`brand-*` forest teal, `canvas`, `paper`, `line`, `ink`, `ink-muted`, `ink-soft`; yellow-300 accent) from `app/globals.css`; Lexend via `font-display` / `font-teacher`
+- Palette: shared AI Learn "Aurora" brand tokens (`brand-*` violet-indigo, `sun-*` gold accent, `canvas`, `paper`, `line`, `night`, `ink`, `ink-muted`, `ink-soft`) and surfaces (`aurora`, `glass`, `card-hover`, `bg-brand-gradient`, `text-gradient`) from `app/globals.css`; Plus Jakarta Sans via `font-display` / `font-teacher`
   (see `globals.css` and `app/teacher/layout.tsx`). Light theme only.
 - Animations use `motion-safe:` so reduced-motion users get a static UI.

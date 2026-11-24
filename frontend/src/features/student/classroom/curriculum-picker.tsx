@@ -82,7 +82,7 @@ export function CurriculumPicker({
           <select
             value={level.value}
             onChange={(e) => level.onChange(e.target.value)}
-            className="w-full truncate rounded-lg border border-border bg-surface px-3 py-2 text-sm shadow-xs outline-none transition-colors hover:border-teal-300 focus-visible:border-teal-500 focus-visible:ring-2 focus-visible:ring-teal-500/30 dark:hover:border-teal-700"
+            className="w-full truncate rounded-lg border border-border bg-surface px-3 py-2 text-sm shadow-xs outline-none transition-colors hover:border-brand-300 focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500/30 dark:hover:border-brand-700"
           >
             {level.options.map((o) => (
               <option key={o.id} value={o.id}>

@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 
 /**
- * Brand "sticker tiles": the student area's illustration language (a white-rimmed, rounded,
- * slightly tilted tile with a flat forest-ink drawing), extended with teaching subjects.
+ * Brand "art tiles": the product's illustration language (a white-rimmed, rounded, slightly tilted
+ * pastel tile with a flat ink drawing), shared by the home page, student and teacher areas.
  * Purely decorative (aria-hidden). Floating respects prefers-reduced-motion (globals.css).
  */
 export type ArtKind =
@@ -23,24 +23,24 @@ export type ArtKind =
   | "cap";
 
 const FILL: Record<ArtKind, string> = {
-  bulb: "#fde68a",
-  pencil: "#99f6e4",
+  bulb: "#ffe7a8",
+  pencil: "#c9f5e6",
   equation: "#ffffff",
-  star: "#fcd34d",
-  chat: "#ccfbf1",
-  check: "#bbf7d0",
-  target: "#fed7aa",
-  waveform: "#ccfbf1",
-  notebook: "#fef3c7",
-  chart: "#d9f99d",
+  star: "#ffd56b",
+  chat: "#e4dcff",
+  check: "#c9f5e6",
+  target: "#ffd9cc",
+  waveform: "#e4dcff",
+  notebook: "#fff1cc",
+  chart: "#d4f0ff",
   checklist: "#ffffff",
-  board: "#e0ece5",
-  spark: "#fde047",
-  book: "#fed7aa",
-  cap: "#99f6e4",
+  board: "#ebe7ff",
+  spark: "#ffcb4d",
+  book: "#ffd9cc",
+  cap: "#e4dcff",
 };
 
-const INK = "#12302b";
+const INK = "#1a1638";
 
 function Art({ kind }: { kind: ArtKind }): ReactNode {
   const s = { stroke: INK, strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" } as const;
@@ -48,7 +48,7 @@ function Art({ kind }: { kind: ArtKind }): ReactNode {
     case "bulb":
       return (
         <>
-          <path {...s} d="M24 12a9 9 0 0 0-5 16.5V32h10v-3.5A9 9 0 0 0 24 12z" fill="#fff7cc" />
+          <path {...s} d="M24 12a9 9 0 0 0-5 16.5V32h10v-3.5A9 9 0 0 0 24 12z" fill="#fff6d6" />
           <path {...s} d="M20.5 36h7M22 39.5h4" />
           <path {...s} d="M24 6v2M35 11l-1.5 1.5M13 11l1.5 1.5M39 21h-2M11 21H9" />
         </>
@@ -56,7 +56,7 @@ function Art({ kind }: { kind: ArtKind }): ReactNode {
     case "pencil":
       return (
         <>
-          <path {...s} d="M14 34l2-7 16-16 5 5-16 16-7 2z" fill="#fef9c3" />
+          <path {...s} d="M14 34l2-7 16-16 5 5-16 16-7 2z" fill="#fff6d6" />
           <path {...s} d="M29 14l5 5M16 27l5 5" />
         </>
       );
@@ -67,7 +67,7 @@ function Art({ kind }: { kind: ArtKind }): ReactNode {
         </text>
       );
     case "star":
-      return <path {...s} d="M24 10l4.2 8.6 9.5 1.4-6.9 6.7 1.6 9.4L24 31.6l-8.4 4.5 1.6-9.4-6.9-6.7 9.5-1.4z" fill="#fff7cc" />;
+      return <path {...s} d="M24 10l4.2 8.6 9.5 1.4-6.9 6.7 1.6 9.4L24 31.6l-8.4 4.5 1.6-9.4-6.9-6.7 9.5-1.4z" fill="#fff6d6" />;
     case "chat":
       return (
         <>
@@ -99,7 +99,7 @@ function Art({ kind }: { kind: ArtKind }): ReactNode {
         <>
           <path {...s} d="M12 36h25" />
           <rect {...s} x="15" y="25" width="5" height="11" rx="1.5" fill="#ffffff" />
-          <rect {...s} x="22" y="19" width="5" height="17" rx="1.5" fill="#fde047" />
+          <rect {...s} x="22" y="19" width="5" height="17" rx="1.5" fill="#ffcb4d" />
           <rect {...s} x="29" y="13" width="5" height="23" rx="1.5" fill="#ffffff" />
         </>
       );
@@ -113,8 +113,8 @@ function Art({ kind }: { kind: ArtKind }): ReactNode {
     case "board":
       return (
         <>
-          <rect {...s} x="10" y="12" width="28" height="19" rx="2.5" fill="#0f3b38" />
-          <path d="M15 21h8M15 25.5h12" stroke="#fde047" strokeWidth={2.2} strokeLinecap="round" />
+          <rect {...s} x="10" y="12" width="28" height="19" rx="2.5" fill="#15112e" />
+          <path d="M15 21h8M15 25.5h12" stroke="#ffcb4d" strokeWidth={2.2} strokeLinecap="round" />
           <path {...s} d="M20 31l-3 6M28 31l3 6" />
         </>
       );
@@ -164,7 +164,7 @@ export function ArtTile({
       className={`${float ? "brand-float" : ""} inline-block shrink-0 ${className}`}
       style={float ? style : { ...style, transform: `rotate(${tilt}deg)` }}
     >
-      <svg viewBox="0 0 48 48" width={size} height={size} className="drop-shadow-[0_4px_6px_rgba(18,48,43,0.18)]">
+      <svg viewBox="0 0 48 48" width={size} height={size} className="drop-shadow-[0_6px_10px_rgba(40,30,100,0.18)]">
         <rect x="2" y="2" width="44" height="44" rx="14" fill="#ffffff" />
         <rect x="5" y="5" width="38" height="38" rx="11" fill={FILL[kind]} />
         <Art kind={kind} />

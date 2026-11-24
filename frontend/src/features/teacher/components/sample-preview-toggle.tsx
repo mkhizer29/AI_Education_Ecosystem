@@ -16,7 +16,7 @@ export function SamplePreviewToggle({ withLabel = true }: { withLabel?: boolean 
       className={`group inline-flex items-center gap-2.5 rounded-full border py-1.5 pr-1.5 pl-3 text-[13px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
         enabled
           ? "border-brand-300 bg-brand-100 text-brand-700"
-          : "border-brand-100 bg-white text-ink-muted hover:border-brand-200"
+          : "border-line bg-white text-ink-muted hover:border-brand-200"
       }`}
     >
       <FlaskConical className="size-4" aria-hidden />

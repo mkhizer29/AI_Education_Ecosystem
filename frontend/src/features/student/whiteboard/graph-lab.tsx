@@ -37,7 +37,7 @@ export function GraphLab() {
             key={p.label}
             type="button"
             onClick={() => setInputs(p.functions)}
-            className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium hover:border-teal-400"
+            className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium hover:border-brand-400"
           >
             {p.label}
           </button>
@@ -58,7 +58,7 @@ export function GraphLab() {
                   aria-label={`Function ${i + 1}`}
                   placeholder="e.g. x^2 - 4 or a sin(x)"
                   spellCheck={false}
-                  className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 font-mono text-sm outline-none focus-visible:border-teal-500 focus-visible:ring-2 focus-visible:ring-teal-500/30"
+                  className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 font-mono text-sm outline-none focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500/30"
                 />
                 {inputs.length > 1 && (
                   <button
@@ -97,7 +97,7 @@ export function GraphLab() {
                 type="button"
                 aria-pressed={zoom === i}
                 onClick={() => setZoom(i)}
-                className={`rounded-md px-2 py-1 font-medium ${zoom === i ? "bg-teal-700 text-white dark:bg-teal-400 dark:text-teal-950" : "hover:bg-border/50"}`}
+                className={`rounded-md px-2 py-1 font-medium ${zoom === i ? "bg-brand-gradient text-white" : "hover:bg-border/50"}`}
               >
                 ±{r[1]}
               </button>

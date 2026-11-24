@@ -35,7 +35,7 @@ export function PracticeList({
         <li key={q.question_id}>
           <Link
             href={`/student/practice/${q.question_id}${returnQuery}`}
-            className="lift paper group flex h-full flex-col rounded-3xl border border-border bg-surface p-5 hover:border-teal-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+            className="lift paper group flex h-full flex-col rounded-3xl border border-border bg-surface p-5 hover:border-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-medium text-muted">Question {i + 1}</span>
@@ -52,7 +52,7 @@ export function PracticeList({
             <div className="mt-1 text-sm text-foreground/80">
               {q.prompt_latex ? <MathExpr latex={q.prompt_latex} /> : q.prompt}
             </div>
-            <span className="mt-auto pt-4 text-sm font-semibold text-teal-700 group-hover:text-teal-800 dark:text-teal-300">
+            <span className="mt-auto pt-4 text-sm font-semibold text-brand-700 group-hover:text-brand-800 dark:text-brand-300">
               Practise this question →
             </span>
           </Link>

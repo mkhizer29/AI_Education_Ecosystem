@@ -62,7 +62,7 @@ export function Tabs<T extends string>({
             onKeyDown={(e) => onKeyDown(e, index)}
             className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
               selected
-                ? "bg-brand-900 text-white shadow-[0_6px_16px_-8px_rgb(15_59_56/0.8)] [&_svg]:text-yellow-300"
+                ? "bg-brand-900 text-white shadow-[0_6px_16px_-8px_rgb(15_59_56/0.8)] [&_svg]:text-sun-300"
                 : "text-ink-muted hover:bg-brand-50 hover:text-ink"
             }`}
           >

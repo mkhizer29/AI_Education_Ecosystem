@@ -33,7 +33,7 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
     return (
       <div className="mx-auto max-w-xl space-y-4">
         <ErrorNotice error={lesson.error} onRetry={lesson.reload} />
-        <Link href="/student" className="text-sm font-medium text-teal-700 hover:underline dark:text-teal-300">
+        <Link href="/student" className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-300">
           ← Back to all lessons
         </Link>
       </div>
@@ -55,7 +55,7 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
       aria-selected={tab === value}
       onClick={() => setTab(value)}
       className={`flex-1 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-        tab === value ? "bg-teal-700 text-white dark:bg-teal-400 dark:text-teal-950" : "text-muted"
+        tab === value ? "bg-brand-gradient text-white" : "text-muted"
       }`}
     >
       {label}
@@ -69,10 +69,10 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
           <Link href={homeHref} className="text-sm font-medium text-muted hover:text-foreground">
             ← All lessons
           </Link>
-          <p className="mt-3 text-xs font-medium uppercase tracking-wider text-teal-700 dark:text-teal-300">
+          <p className="mt-3 text-xs font-medium uppercase tracking-wider text-brand-700 dark:text-brand-300">
             {topic.status === "success" ? topic.data.name : "Lesson"}
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{lesson.data.title}</h1>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{lesson.data.title}</h1>
         </div>
         {topic.status === "success" && topic.data.objectives.length > 0 && (
           <details className="group max-w-md rounded-2xl border border-border bg-surface px-4 py-2.5 text-sm paper">
@@ -91,13 +91,13 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
       </header>
 
       {questionId && (
-        <p role="status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-yellow-300/70 bg-yellow-50 px-4 py-2.5 text-sm dark:border-yellow-500/30 dark:bg-yellow-500/10">
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-sun-300/70 bg-sun-50 px-4 py-2.5 text-sm dark:border-sun-500/30 dark:bg-sun-500/10">
           <Sticker kind="target" size={22} float={false} />
           <span>
             Asking about practice question{" "}
             <strong>{question.status === "success" ? question.data.title : questionId}</strong>
           </span>
-          <Link href={`/student/practice/${questionId}?topic=${topicId}`} className="ml-auto font-medium text-teal-700 hover:underline dark:text-teal-300">
+          <Link href={`/student/practice/${questionId}?topic=${topicId}`} className="ml-auto font-medium text-brand-700 hover:underline dark:text-brand-300">
             Back to the question
           </Link>
         </p>
@@ -118,7 +118,7 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
 
       <Link
         href={`/student/practice?topic=${topicId}`}
-        className="lift group flex items-center gap-4 rounded-3xl border border-yellow-300/70 bg-yellow-50 p-5 hover:border-yellow-400 dark:border-yellow-500/30 dark:bg-yellow-500/10"
+        className="lift group flex items-center gap-4 rounded-3xl border border-sun-300/70 bg-sun-50 p-5 hover:border-sun-400 dark:border-sun-500/30 dark:bg-sun-500/10"
       >
         <Sticker kind="target" size={48} tilt={8} float={false} />
         <span className="flex-1">

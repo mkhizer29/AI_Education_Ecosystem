@@ -60,7 +60,7 @@ export function BoardToolbar({
   }, [confirming]);
 
   const btn =
-    "grid size-8 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-40";
+    "grid size-8 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -73,7 +73,7 @@ export function BoardToolbar({
             aria-label={t.label}
             title={t.label}
             onClick={() => onToolChange(t.id)}
-            className={`${btn} ${tool === t.id ? "bg-teal-700 text-white dark:bg-teal-400 dark:text-teal-950" : "text-muted hover:bg-border/50 hover:text-foreground"}`}
+            className={`${btn} ${tool === t.id ? "bg-brand-gradient text-white" : "text-muted hover:bg-border/50 hover:text-foreground"}`}
           >
             <Icon d={t.icon} />
           </button>
@@ -91,7 +91,7 @@ export function BoardToolbar({
               aria-label={COLOR_NAMES[c] ?? c}
               title={COLOR_NAMES[c] ?? c}
               onClick={() => onColorChange(c)}
-              className={`size-6 rounded-full border-2 transition-transform focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600 ${
+              className={`size-6 rounded-full border-2 transition-transform focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600 ${
                 color === c ? "scale-110 border-foreground" : "border-white shadow-sm dark:border-surface"
               }`}
               style={{ backgroundColor: c }}

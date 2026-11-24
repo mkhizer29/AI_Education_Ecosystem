@@ -5,7 +5,7 @@ import { boardAt, type BoardItem, type BoardOp, type HighlightColor } from "./bo
 import { VisualRenderer } from "./visuals/registry";
 
 const HIGHLIGHT: Record<HighlightColor, string> = {
-  yellow: "bg-yellow-100/90 ring-yellow-400 dark:bg-yellow-500/20 dark:ring-yellow-500/60",
+  yellow: "bg-sun-100/90 ring-sun-400 dark:bg-sun-500/20 dark:ring-sun-500/60",
   green: "bg-emerald-100/90 ring-emerald-400 dark:bg-emerald-500/20 dark:ring-emerald-500/60",
   red: "bg-rose-100/90 ring-rose-400 dark:bg-rose-500/20 dark:ring-rose-500/60",
   blue: "bg-sky-100/90 ring-sky-400 dark:bg-sky-500/20 dark:ring-sky-500/60",
@@ -59,7 +59,7 @@ export function AIBoard({
           type="button"
           onClick={() => set(upTo + 1)}
           disabled={upTo >= total}
-          className="rounded-lg bg-teal-700 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-teal-400 dark:text-teal-950"
+          className="rounded-lg bg-brand-gradient shadow-glow px-3.5 py-1.5 text-sm font-medium text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Next step
         </button>
@@ -89,7 +89,7 @@ function BoardRow({ item, index, newGroup }: { item: BoardItem; index: number; n
           hl ? `ring-2 ${HIGHLIGHT[hl.color]}` : ""
         }`}
       >
-        <span className="mt-0.5 grid size-7 place-items-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800 dark:bg-teal-900 dark:text-teal-100">
+        <span className="mt-0.5 grid size-7 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800 dark:bg-brand-900 dark:text-brand-100">
           {index + 1}
         </span>
         <div className="min-w-0">

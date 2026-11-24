@@ -1,11 +1,11 @@
 import { initials } from "../lib/format";
 
-// Brand tints: sage, teal, sun and peach (matching the sticker fills).
+// Brand tints: lavender, gold, mint and peach (matching the art-tile fills).
 const tints = [
-  "bg-[#ccfbf1] text-teal-900",
-  "bg-[#fde68a] text-amber-900",
-  "bg-[#e0ece5] text-brand-800",
-  "bg-[#fed7aa] text-orange-900",
+  "bg-[#e4dcff] text-brand-900",
+  "bg-[#ffe7a8] text-amber-900",
+  "bg-[#c9f5e6] text-emerald-900",
+  "bg-[#ffd9cc] text-orange-900",
 ];
 
 function tintFor(seed: string): string {

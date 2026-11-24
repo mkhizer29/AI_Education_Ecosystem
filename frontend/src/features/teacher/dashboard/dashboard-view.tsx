@@ -88,37 +88,38 @@ export function DashboardView() {
     <div className="space-y-8">
       {/* Greeting */}
       <header className="brand-rise">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-          {greeting}, {name}
+        <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+          {greeting}, <span className="text-gradient">{name}</span>
         </h1>
-        <p className="mt-1 text-sm text-ink-muted">Cambridge IGCSE Mathematics · {topicName(topicId)}</p>
+        <p className="mt-1.5 text-[15px] text-ink-muted">Cambridge IGCSE Mathematics · {topicName(topicId)}</p>
       </header>
 
       {/* Hero */}
       <section
-        className="brand-rise relative overflow-hidden rounded-[28px] bg-brand-900 px-6 py-8 text-teal-50 sm:px-10 sm:py-10"
+        className="brand-rise aurora rounded-[28px] px-6 py-9 shadow-lift sm:px-10 sm:py-11"
         style={{ "--delay": "60ms" } as CSSProperties}
       >
-        <div aria-hidden className="pointer-events-none absolute -top-20 -right-10 size-72 rounded-full bg-yellow-300/20 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute right-64 -bottom-24 size-60 rounded-full bg-teal-400/20 blur-3xl" />
         <div className="relative flex flex-wrap items-center justify-between gap-8">
           <div className="max-w-lg">
-            <p className="text-xs font-semibold tracking-[0.12em] text-yellow-300 uppercase">Teacher workspace</p>
-            <h2 className="mt-2 font-display text-3xl leading-tight font-semibold tracking-tight text-white sm:text-[34px]">
-              Your teaching space.
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold tracking-[0.12em] text-sun-300 uppercase ring-1 ring-white/15 backdrop-blur">
+              <span aria-hidden className="size-1.5 rounded-full bg-sun-300 motion-safe:animate-pulse" />
+              Teacher workspace
+            </p>
+            <h2 className="mt-4 font-display text-4xl leading-[1.05] font-extrabold tracking-tight text-white sm:text-5xl">
+              Your teaching, <span className="text-gradient-light">amplified.</span>
             </h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-teal-50/75">
+            <p className="mt-3 text-[15px] leading-relaxed text-white/75">
               Everything you need to review lessons, support students and plan what&apos;s next.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <ButtonLink href="/teacher/recordings/new" variant="sun" icon={<CloudUpload className="size-4" aria-hidden />}>
+              <ButtonLink href="/teacher/recordings/new" variant="sun" className="shine" icon={<CloudUpload className="size-4" aria-hidden />}>
                 Upload lesson
               </ButtonLink>
               <Link
                 href="/teacher/assistant"
-                className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium text-white ring-1 ring-white/25 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-white/5 px-5 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300"
               >
-                <Sparkles className="size-4 text-yellow-300" aria-hidden />
+                <Sparkles className="size-4 text-sun-300" aria-hidden />
                 Ask Virtual TA
               </Link>
             </div>
@@ -308,7 +309,7 @@ export function DashboardView() {
 
       {/* Quick actions */}
       <section aria-labelledby="quick-actions">
-        <h2 id="quick-actions" className="font-display text-lg font-semibold text-ink">
+        <h2 id="quick-actions" className="font-display text-lg font-bold text-ink">
           Quick actions
         </h2>
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

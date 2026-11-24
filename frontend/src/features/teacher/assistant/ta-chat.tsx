@@ -97,7 +97,7 @@ export function TAChat({
           </div>
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center px-2 py-8 text-center">
-            <span className="grid size-16 place-items-center rounded-3xl bg-brand-900 text-yellow-300 shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_18px_36px_-16px_rgb(15_59_56/0.9)] motion-safe:animate-float">
+            <span className="grid size-16 place-items-center rounded-3xl bg-brand-900 text-sun-300 shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_18px_36px_-16px_rgb(106_63_238/0.55)] motion-safe:animate-float">
               <Sparkles className="size-7" aria-hidden />
             </span>
             <p className="mt-5 font-display text-xl font-medium text-ink">Ask about this lesson</p>
@@ -126,7 +126,7 @@ export function TAChat({
                 <div key={m.id} className="flex justify-end gap-3">
                   <p
                     dir="auto"
-                    className="max-w-[80%] rounded-[22px] rounded-br-md bg-brand-600 px-4 py-3 text-[15px] leading-relaxed break-words text-white shadow-[0_10px_24px_-14px_rgb(15_59_56/0.9)]"
+                    className="max-w-[80%] rounded-[22px] rounded-br-md bg-brand-gradient shadow-glow px-4 py-3 text-[15px] leading-relaxed break-words text-white shadow-[0_10px_24px_-14px_rgb(106_63_238/0.55)]"
                   >
                     {m.text}
                   </p>
@@ -154,7 +154,7 @@ export function TAChat({
             const { answer } = m;
             return (
               <div key={m.id} className="flex gap-3" data-testid="ta-answer">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-900 text-yellow-300">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-900 text-sun-300">
                   <Sparkles className="size-3.5" aria-hidden />
                 </span>
                 <div className="max-w-[85%] min-w-0 rounded-[22px] rounded-tl-md border border-brand-100 bg-white px-4 py-3 shadow-soft">

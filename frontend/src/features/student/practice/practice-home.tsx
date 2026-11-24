@@ -21,13 +21,16 @@ export function PracticeHome() {
 
   return (
     <div className="space-y-6">
-      <section className="rise-in relative overflow-hidden rounded-[2rem] border border-yellow-300/60 bg-yellow-50 px-6 py-8 sm:px-10 dark:border-yellow-500/25 dark:bg-yellow-500/10">
-        <div className="flex flex-wrap items-center justify-between gap-6">
+      <section className="paper rise-in relative overflow-hidden rounded-[28px] border border-border bg-[var(--surface)] px-6 py-9 sm:px-10">
+        <div aria-hidden className="aurora-light pointer-events-none absolute inset-0" />
+        <div className="relative flex flex-wrap items-center justify-between gap-6">
           <div className="max-w-xl">
-            <p className="text-sm font-medium text-yellow-900/70 dark:text-yellow-100/70">
+            <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-[11px] font-bold tracking-wider text-brand-700 uppercase ring-1 ring-brand-100 dark:bg-brand-500/15 dark:text-brand-200 dark:ring-brand-500/25">
               {topic.status === "success" ? topic.data.name : "Practice"}
             </p>
-            <h1 className="mt-1.5 text-3xl font-semibold tracking-tight">Practise exam-style questions</h1>
+            <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Practise <span className="text-gradient">exam-style</span> questions
+            </h1>
             <p className="mt-2 text-[15px] text-muted">
               Original questions in the style of the exam. Work step by step — you&apos;ll get
               checks and hints as you go.

@@ -78,7 +78,7 @@ export function ErrorNotice({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-3 rounded-lg border border-current/25 px-3 py-1.5 text-xs font-medium hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:hover:bg-white/10"
+          className="mt-3 rounded-lg border border-current/25 px-3 py-1.5 text-xs font-medium hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:hover:bg-white/10"
         >
           Try again
         </button>
@@ -100,7 +100,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 export function ComingIn({ issue, className = "" }: { issue: string; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full bg-yellow-100 px-2 py-0.5 text-[11px] font-medium text-yellow-800 dark:bg-yellow-950/60 dark:text-yellow-200 ${className}`}
+      className={`inline-flex items-center rounded-full bg-sun-100 px-2 py-0.5 text-[11px] font-medium text-sun-800 dark:bg-sun-950/60 dark:text-sun-200 ${className}`}
     >
       Coming in {issue}
     </span>
