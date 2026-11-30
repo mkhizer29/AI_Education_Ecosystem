@@ -12,6 +12,7 @@ import {
 import type { ChatMessage, LessonContext } from "@/lib/api/types";
 
 import { useLessonSession, type InputMode } from "../lib/use-lesson-session";
+import { TutorAvatar } from "./tutor-avatar";
 import { MathText } from "../ui/math";
 import { ErrorNotice } from "../ui/states";
 import { Sticker } from "../ui/stickers";
@@ -185,6 +186,7 @@ export function ConversationView({
           <SessionBadge status={state.status} />
         </div>
       </header>
+      <TutorAvatar speaking={synthesis.speakingId !== null} />
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
         {!showConversation ? (

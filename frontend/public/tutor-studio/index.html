@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#faf9f6">
+<title>Classroom studio · Aurora</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header>
+<div class="bar">
+<div class="brand">
+<span class="mark">✳</span>Aurora</div>
+<nav class="tabs" aria-label="Student workspace">
+<button data-tab="home">Classroom</button>
+<button data-tab="cast">Tutor cast</button>
+</nav>
+<a hidden id="returnLink" class="change" href="/student">Student home</a>
+</div>
+</header>
+<main>
+<div class="top">
+<div>
+<div class="eyebrow">Student workspace</div>
+<h1 id="heading">Classroom studio</h1>
+</div>
+<span class="qualification">Cambridge IGCSE</span>
+</div>
+<section class="view" id="home">
+<div class="grid">
+<article class="hero">
+<div class="heroCopy">
+<span class="tag">Guided lesson</span>
+<h2>Two equations.<br>One solution.</h2>
+<p>Explore two bookshelves, follow a worked example, then solve a new problem on your own.</p>
+<button class="action" id="start">
+<span class="play">▶</span> <span id="startText">Start lesson</span>
+</button>
+</div>
+<div class="stage">
+<div class="orbit">
+</div>
+<span class="formula">x + y = 10</span>
+<span class="star">✧</span>
+<img id="heroImg" alt="">
+</div>
+</article>
+<aside class="panel">
+<div class="eyebrow">Personalise</div>
+<h2>Your tutor</h2>
+<div class="tutor">
+<img class="thumb" id="thumb" alt="">
+<div>
+<b id="name">
+</b>
+<span id="role" class="muted">
+</span>
+</div>
+</div>
+<button class="change" data-tab="cast">Change character</button>
+<hr class="divider">
+<label class="label" for="style">Teaching style</label>
+<select id="style">
+<option>Spill the tea</option>
+<option>Step by step</option>
+<option>Exam coach</option>
+</select>
+<label class="label" for="voiceChoice">Narrator voice</label>
+<select id="voiceChoice"><option value="">Automatic</option></select>
+<button class="change" id="previewVoice">Preview voice</button><small role="status" id="voiceStatus"></small>
+<span class="label">Speaking pace</span>
+<div class="speed" id="speed">
+</div>
+</aside>
+</div>
+<section class="lesson">
+<div class="eyebrow">Simultaneous equations</div>
+<h2>Lesson path</h2>
+<div class="cards" id="cards">
+</div>
+</section>
+</section>
+<section class="view" id="cast" hidden>
+<p>Pick the character you want beside your whiteboard.</p>
+<div class="avatars" id="avatars">
+</div>
+</section>
+<section class="view" id="room" hidden>
+<button class="change" data-tab="home">Back to classroom</button>
+<div class="lesson">
+<div class="eyebrow" id="stepLabel">
+</div>
+<h2 id="stepTitle">
+</h2>
+<div class="room-nav" aria-label="Lesson chapters"></div>
+<div class="board">
+  <article class="teaching">
+    <div class="mini" id="phase"></div>
+    <h3 id="conceptTitle"></h3>
+    <p id="explanation"></p>
+    <section id="shelves" hidden>
+      <div class="shelf"><b>Upper shelf</b><div id="upperBooks"></div><output id="upperCount"></output></div>
+      <div class="shelf"><b>Lower shelf</b><div id="lowerBooks"></div><output id="lowerCount"></output></div>
+      <label for="split" class="label">Move books between shelves</label>
+      <input type="range" min="0" max="10" value="5" id="split">
+      <p id="shelfResult" role="status"></p>
+    </section>
+    <div class="paper" id="boardPaper">
+      <span class="mini board-label">Tutor whiteboard</span>
+      <div id="writingStage">
+        <svg id="writing" viewBox="0 0 600 320" aria-hidden="true"></svg>
+        <iframe id="coachAvatar" title="3D tutor writing on the board" tabindex="-1"></iframe>
+      </div>
+      <span id="eq" class="sr-only"></span>
+      <canvas id="ink" aria-label="Drawing layer"></canvas>
+    </div>
+    <div class="boardtools" id="inkTools"><button class="secondary" id="pen" aria-pressed="false">Draw</button><button class="secondary" id="clear">Clear ink</button></div>
+    <p id="note" class="key-note"></p>
+    <form id="form" hidden>
+      <div class="prices"><label>Notebook price (Rs)<input id="answerX" inputmode="decimal" autocomplete="off" required></label>
+      <label>Pen price (Rs)<input id="answerY" inputmode="decimal" autocomplete="off" required></label></div>
+      <div class="boardtools"><button class="action">Check my answer</button><button class="secondary" type="button" id="hint">Show a hint</button></div>
+      <p id="feedback" role="status" class="feedback"></p>
+    </form>
+    <div class="lesson-controls"><button class="secondary" id="back">Previous</button><button class="action" id="next">See the worked example</button></div>
+  </article>
+  <aside class="coach">
+    <span class="mini">Tutor transcript</span>
+    <b id="coachName"></b><p id="talk"></p>
+    <button class="secondary" id="voice">Listen to explanation</button><small role="status" id="playStatus"></small>
+    <div id="cueButtons" aria-label="Replay a board line"></div>
+    <details class="lesson-notes"><summary>Read lesson notes</summary><ol id="notes"></ol></details>
+  </aside>
+</div>
+</div></section></main>
+<script src="whiteboard.js"></script>
+<script src="narrator.js"></script>
+<script src="studio.js"></script>
+</body></html>

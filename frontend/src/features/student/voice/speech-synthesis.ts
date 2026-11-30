@@ -4,7 +4,7 @@
  * `SpeechPlayer` plays one message at a time: starting a new message stops the previous one,
  * so audio never overlaps. Long replies are split into sentence-sized chunks because some
  * browsers silently stop long utterances. Voices load asynchronously in Chromium, so the
- * voice is chosen when playback starts, preferring a local English voice.
+ * voice is chosen when playback starts, preferring an enhanced English voice when available.
  */
 
 export const DEFAULT_SPEECH_LANG = "en-GB";
@@ -29,7 +29,7 @@ export function getSpeechSynthesis(
   return { synth: w.speechSynthesis, Utterance: w.SpeechSynthesisUtterance as UtteranceConstructor };
 }
 
-/** Prefer the requested locale, then any English voice; local voices before network ones. */
+/** Prefer enhanced voices among language matches, then locale and local availability. */
 export function pickVoice(
   voices: readonly SpeechSynthesisVoice[],
   lang: string = DEFAULT_SPEECH_LANG,
@@ -43,6 +43,8 @@ export function pickVoice(
     if (l === wanted) s += 4;
     else if (l.startsWith(`${base}-`) || l === base) s += 2;
     else return -1;
+    if (/natural|neural|premium|enhanced|online/i.test(v.name)) s += 20;
+    else if (/^Google/i.test(v.name)) s += 8;
     if (v.localService) s += 1;
     if (v.default) s += 0.5;
     return s;
@@ -121,7 +123,12 @@ export class SpeechPlayer {
     const token = ++this.token;
     const lang = this.options.lang ?? DEFAULT_SPEECH_LANG;
     if (this.voices.length === 0) this.voices = this.synth.getVoices();
-    const voice = pickVoice(this.voices, lang);
+    let selectedVoice: SpeechSynthesisVoice | undefined;
+    try {
+      const uri = JSON.parse(localStorage.getItem("aurora-studio-voice") ?? "null");
+      selectedVoice = this.voices.find(v => v.voiceURI === uri && v.lang.split(/[-_]/)[0] === lang.split(/[-_]/)[0]);
+    } catch { /* Browser storage may be disabled. */ }
+    const voice = selectedVoice ?? pickVoice(this.voices, lang);
     this.setSpeaking(id);
 
     chunks.forEach((chunk, index) => {
