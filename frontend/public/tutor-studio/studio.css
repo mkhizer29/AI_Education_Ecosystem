@@ -124,3 +124,26 @@ select,input{background:#fafbf9;border:1px solid #cfd7d6;border-radius:9px;paddi
 @media(prefers-reduced-motion:reduce){*{animation:none!important}
 }
  
+.room-nav,.lesson-controls,.prices{display:flex;gap:10px;flex-wrap:wrap}
+.room-nav{margin:4px 0 24px}
+.room-nav button{border-radius:18px;padding:7px 13px;font-size:14px;background:#edf1ef;color:#314b5b}
+.room-nav [aria-current=step]{background:#163a50;color:white}
+.teaching{min-width:0}.teaching h3{font-size:clamp(23px,3vw,32px);letter-spacing:-1px;line-height:1.16;margin:6px 0 12px}
+.teaching>p{max-width:68ch}.board{align-items:start}
+#shelves{background:#edf5f0;border:1px solid #d3e2d9;border-radius:17px;padding:18px 20px}
+.shelf{display:grid;grid-template-columns:88px 1fr 24px;gap:10px;align-items:end;margin:10px 0 17px}
+.shelf b{font-size:14px}.shelf>div{height:41px;border-bottom:4px solid #9a7559;display:flex;gap:3px;align-items:end}.book{display:inline-block;width:clamp(7px,1.2vw,16px);height:34px;background:#32778b;border-radius:3px 3px 0 0;border-top:4px solid #85b9be}
+.book:nth-child(3n+2){height:29px;background:#d48041;border-color:#f4af70}.book:nth-child(3n){height:36px;background:#6e9368;border-color:#b9d0a4}
+#split{padding:4px 0;accent-color:#1d6779}#shelfResult{margin:3px 0;font-size:15px}
+.key-note{border-left:3px solid #e49452;padding:6px 12px;color:#3c505b}
+.lesson-controls{border-top:1px solid #dee5e1;padding-top:17px;justify-content:space-between;align-items:center;margin-top:16px}
+button:disabled{opacity:.52;cursor:default}.prices label{font-size:14px;font-weight:700;flex:1;min-width:130px}.prices input{display:block;margin-top:6px}
+.coach small,#voiceStatus{display:block}.coach .secondary{margin:10px 0 4px}.coach p{font-size:16px}.coach iframe{float:none}
+@media(max-width:760px){.board .coach{grid-row:1;display:flow-root}.coach iframe{float:left;width:90px;height:85px;margin-right:12px}.room-nav{gap:5px}.room-nav button{font-size:13px;padding:6px 9px}.shelf{grid-template-columns:74px 1fr 20px}.teaching .eq{font-size:25px}.bar .change{margin-left:auto}}
+#boardPaper{padding:0;min-height:0;margin-top:14px}.board-label{position:absolute;top:10px;left:16px;z-index:1}
+#writingStage{position:relative;aspect-ratio:600/320;overflow:hidden}#writing{width:100%;height:100%;display:block}
+#coachAvatar{position:absolute;width:23%;height:43.125%;border:0;pointer-events:none;left:69%;top:22%}
+.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.coach b{display:block;font-size:23px;margin:5px 0}.boardtools{flex-wrap:wrap}
+#ink{z-index:2}.coach .mini{display:block}.lesson-controls .action{margin-left:auto}
+#cueButtons{display:flex;gap:7px;margin-top:14px;flex-wrap:wrap}#cueButtons button{background:#fff;border:1px solid #b8cdd4;border-radius:16px;font-size:13px;padding:4px 9px}#cueButtons [aria-current=true]{background:#20475b;color:white}.lesson-notes{margin-top:14px;font-size:15px}.lesson-notes summary{cursor:pointer;font-weight:600}.lesson-notes ol{padding-left:20px}.lesson-notes li{margin-bottom:9px}

@@ -13,6 +13,8 @@ portrait.src = "tutor" + id + ".webp";
 portrait.alt = tutor.name;
 const canvas = document.getElementById("avatar");
 const gl = canvas.getContext("webgl", {alpha:true, antialias:true, premultipliedAlpha:false});
+const boardMode = new URLSearchParams(location.search).has("board");
+if (boardMode) document.getElementById("reset").hidden = true;
 startAvatar();
 
 function startAvatar() {
@@ -48,10 +50,14 @@ function startAvatar() {
   for(const s of [-1,1]) {
     solid([s*.39,-1.43,.08],[.31,.35,.42],tutor.shell,.85,s*.14);
     solid([s*.72,-.42,0],[.26,.26,.28],dark);
-    solid([s*.94,s===1?-.23:-.53,0],[.23,.43,.26],tutor.shell,.88,s===1?-1:-.75);
+    solid([s*.94,s===1?-.23:-.53,0],[.23,.43,.26],tutor.shell,.88,s===1?-1:-.75,s===-1?3:0);
     const x=s*1.19, y=s===1?.03:-.81;
-    solid([x,y,0],[.22,.19,.23],tutor.trim,.76);
-    solid([x+s*.04,y+(s===1?.18:-.17),.03],[.23,.26,.23],tutor.shell,.9);
+    solid([x,y,0],[.22,.19,.23],tutor.trim,.76,0,s===-1?3:0);
+    solid([x+s*.04,y+(s===1?.18:-.17),.03],[.23,.26,.23],tutor.shell,.9,0,s===-1?3:0);
+    if(s===-1 && boardMode){
+      solid([-1.40,-1.12,.16],[.058,.36,.058],dark,.76,-.73,3);
+      solid([-1.62,-1.37,.16],[.04,.11,.04],tutor.trim,.85,-.73,3);
+    }
     if(s===1) {
       solid([x-.04,y+.47,.05],[.084,.22,.096],tutor.shell,.9,.18);
       solid([x+.17,y+.45,.05],[.084,.22,.096],tutor.shell,.9,-.26);
@@ -82,7 +88,7 @@ function startAvatar() {
   const draw=gl?makeGpuRenderer(mesh):makeCanvasRenderer(mesh);
   if(!draw){canvas.hidden=true;document.getElementById("reset").hidden=true;return}
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-  let yaw=.25, startX=null, speaking=false, active=true, frame=0, previous=-100;
+  let gesture="idle", yaw=boardMode?-.2:.25, startX=null, speaking=false, active=true, frame=0, previous=-100;
   canvas.onpointerdown=e=>{startX=e.clientX;canvas.setPointerCapture(e.pointerId)};
   canvas.onpointermove=e=>{if(startX!==null){yaw+=(e.clientX-startX)*.012; startX=e.clientX; schedule()}};
   canvas.onpointercancel=canvas.onpointerup=()=>{startX=null};
@@ -93,7 +99,9 @@ function startAvatar() {
   };
   document.getElementById("reset").onclick=()=>{yaw=.25;schedule()};
   window.addEventListener("message",e=>{
-    if(e.source===parent && e.origin===location.origin && e.data?.type==="tutor-speaking"){
+    if(e.source!==parent || e.origin!==location.origin)return;
+    if(e.data?.type==="board-gesture"){gesture=e.data.gesture; schedule()}
+    if(e.data?.type==="tutor-speaking"){
       speaking=e.data.active===true; schedule();
     }
   });
@@ -107,7 +115,9 @@ function startAvatar() {
     const w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     const motion=reduce.matches?0:t*.001;
-    draw(w,h,yaw,motion,speaking && !reduce.matches);
+    const arm=gesture==="write"?-.85+.10*Math.sin(motion*13):gesture==="point"?-1.18:-.05;
+    const nod=gesture==="nod"?.12*Math.sin(motion*7):0;
+    draw(w,h,yaw,motion,speaking && !reduce.matches,arm,.149+nod);
     portrait.hidden=true;
     if(!reduce.matches)schedule();
   }
@@ -123,18 +133,22 @@ function makeGpuRenderer(mesh){
   const vertexSource = `
     attribute vec3 pos, normal, color;
     attribute float group;
-    uniform float yaw, bob, aspect, blink, mouth;
+    uniform float yaw, bob, aspect, blink, mouth, arm, tilt;
     varying vec3 n, c;
     void main() {
-      vec3 p=pos;
+      vec3 p=pos; vec3 norm=normal;
+      if(group==3.){
+        mat2 rot=mat2(cos(arm),sin(arm),-sin(arm),cos(arm));
+        p.xy=vec2(-.72,-.42)+rot*(p.xy-vec2(-.72,-.42)); norm.xy=rot*norm.xy;
+      }
       if(group==1.) p.y=.82+(p.y-.82)*blink;
       if(group==2.) p.y=.53+(p.y-.53)*mouth;
       mat3 spin=mat3(cos(yaw),0.,-sin(yaw), 0.,1.,0., sin(yaw),0.,cos(yaw));
-      mat3 pitch=mat3(1.,0.,0., 0.,.989,.148, 0.,-.148,.989);
+      mat3 pitch=mat3(1.,0.,0., 0.,cos(tilt),sin(tilt), 0.,-sin(tilt),cos(tilt));
       vec3 q=pitch*spin*p;
       float fit=min(1.,aspect/.89);
       gl_Position=vec4(q.x*.48*fit/aspect,(q.y-.25+bob)*.48*fit,-q.z*.2,1.);
-      n=pitch*spin*normal; c=color;
+      n=pitch*spin*norm; c=color;
     }`;
   const fragmentSource = `
     precision mediump float;
@@ -162,10 +176,11 @@ function makeGpuRenderer(mesh){
     const index=gl.getAttribLocation(program,name);
     gl.enableVertexAttribArray(index); gl.vertexAttribPointer(index,size,gl.FLOAT,false,40,offset);
   }
-  const uniforms=Object.fromEntries(["yaw","bob","aspect","blink","mouth"].map(k=>[k,gl.getUniformLocation(program,k)]));
+  const uniforms=Object.fromEntries(["yaw","bob","aspect","blink","mouth","arm","tilt"].map(k=>[k,gl.getUniformLocation(program,k)]));
   gl.enable(gl.DEPTH_TEST);
   const count=mesh.length/10;
-  return function draw(w,h,yaw,motion,speaking){
+  return function draw(w,h,yaw,motion,speaking,arm,tilt){
+    gl.uniform1f(uniforms.arm,arm);gl.uniform1f(uniforms.tilt,tilt);
     gl.viewport(0,0,w,h);
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(uniforms.yaw,yaw+Math.sin(motion*1.1)*.035);
@@ -186,25 +201,33 @@ function makeCanvasRenderer(mesh) {
     const points=[0,10,20].map(offset=>mesh.slice(i+offset,i+offset+3));
     triangles.push({points, normal:mesh.slice(i+3,i+6), color:mesh.slice(i+6,i+9), group:mesh[i+9]});
   }
-  return function draw(w,h,yaw,time,speaking){
+  return function draw(w,h,yaw,time,speaking,arm,tilt){
+    const ct=Math.cos(tilt), st=Math.sin(tilt);
     yaw+=.035*Math.sin(time*1.1);
     const co=Math.cos(yaw), si=Math.sin(yaw), scale=Math.min(h,w/.89)*.24;
     const bob=.045*Math.sin(time*2), blink=1-.88*Math.pow(Math.max(0,Math.sin(time*1.3)),100);
     const mouth=speaking?1.8+1.15*Math.sin(time*19):1;
     const visible=[];
     for(const t of triangles){
-      const [a,b,c]=t.normal, nz=-si*a+co*c;
-      if(.148*b+.989*nz<-.08)continue;
-      const nx=co*a+si*c, ny=.989*b-.148*nz;
+      let [a,b,c]=t.normal;
+      const ac=Math.cos(arm), as=Math.sin(arm);
+      if(t.group===3)[a,b]=[ac*a-as*b,as*a+ac*b];
+      const nz=-si*a+co*c;
+      if(st*b+ct*nz<-.08)continue;
+      const nx=co*a+si*c, ny=ct*b-st*nz;
       const intensity=.66+.39*Math.max(0,-.44*nx+.67*ny+.60*nz);
       const fill="rgb("+t.color.map(v=>Math.min(255,Math.round(255*v*intensity))).join(",")+")";
       let depth=0;
       const pts=t.points.map(([x,y,z])=>{
+        if(t.group===3){
+          const dx=x+.72,dy=y+.42;
+          x=-.72+ac*dx-as*dy; y=-.42+as*dx+ac*dy;
+        }
         if(t.group===1)y=.82+(y-.82)*blink;
         if(t.group===2)y=.53+(y-.53)*mouth;
         const side=co*x+si*z, front=-si*x+co*z;
-        depth+=.148*y+.989*front;
-        return [w*.5+side*scale,h*.5-(.989*y-.148*front-.25+bob)*scale];
+        depth+=st*y+ct*front;
+        return [w*.5+side*scale,h*.5-(ct*y-st*front-.25+bob)*scale];
       });
       visible.push({pts,depth,fill});
     }
