@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#faf9f6">
+<title>Classroom studio · Aurora</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header>
+<div class="bar">
+<div class="brand">
+<span class="mark">✳</span>Aurora</div>
+<nav class="tabs" aria-label="Student workspace">
+<button data-tab="home">Classroom</button>
+<button data-tab="cast">Tutor cast</button>
+</nav>
+<a hidden id="returnLink" class="change" href="/student">Student home</a>
+</div>
+</header>
+<main>
+<div class="top">
+<div>
+<div class="eyebrow">Student workspace</div>
+<h1 id="heading">Classroom studio</h1>
+</div>
+<span class="qualification">Cambridge IGCSE</span>
+</div>
+<section class="view" id="home">
+<div class="grid">
+<article class="hero">
+<div class="heroCopy">
+<span class="tag">Guided lesson</span>
+<h2>Two equations.<br>One solution.</h2>
+<p>Find the pair of values that makes both equations true, with your tutor by your side.</p>
+<button class="action" id="start">
+<span class="play">▶</span> <span id="startText">Start lesson</span>
+</button>
+</div>
+<div class="stage">
+<div class="orbit">
+</div>
+<span class="formula">x + y = 7</span>
+<span class="star">✧</span>
+<img id="heroImg" alt="">
+</div>
+</article>
+<aside class="panel">
+<div class="eyebrow">Personalise</div>
+<h2>Your tutor</h2>
+<div class="tutor">
+<img class="thumb" id="thumb" alt="">
+<div>
+<b id="name">
+</b>
+<span id="role" class="muted">
+</span>
+</div>
+</div>
+<button class="change" data-tab="cast">Change character</button>
+<hr class="divider">
+<label class="label" for="style">Teaching style</label>
+<select id="style">
+<option>Spill the tea</option>
+<option>Step by step</option>
+<option>Exam coach</option>
+</select>
+<span class="label">Speaking pace</span>
+<div class="speed" id="speed">
+</div>
+</aside>
+</div>
+<section class="lesson">
+<div class="eyebrow">Simultaneous equations</div>
+<h2>Lesson path</h2>
+<div class="cards" id="cards">
+</div>
+</section>
+</section>
+<section class="view" id="cast" hidden>
+<p>Pick the character you want beside your whiteboard.</p>
+<div class="avatars" id="avatars">
+</div>
+</section>
+<section class="view" id="room" hidden>
+<button class="change" data-tab="home">Back to classroom</button>
+<div class="lesson">
+<div class="eyebrow" id="stepLabel">
+</div>
+<h2 id="stepTitle">
+</h2>
+<div class="board">
+<div>
+<div class="paper">
+<span class="mini">Whiteboard</span>
+<div id="eq" class="eq">
+</div>
+<canvas id="ink" aria-label="Drawing layer">
+</canvas>
+</div>
+<div class="boardtools">
+<button class="secondary" id="pen" aria-pressed="false">Draw</button>
+<button class="secondary" id="clear">Clear ink</button>
+<button class="secondary" id="voice">Read aloud</button>
+</div>
+</div>
+<aside class="coach">
+<iframe id="coachAvatar" title="Rotatable 3D tutor">
+</iframe>
+<b id="coachName">
+</b>
+<p id="talk">
+</p>
+</aside>
+</div>
+<h3 id="question">
+</h3>
+<form class="answer" id="form">
+<input id="answer" type="text" inputmode="decimal" aria-label="Numeric answer" placeholder="Your answer" required autocomplete="off">
+<button class="action">Check</button>
+</form>
+<p id="feedback" class="feedback" role="status">
+</p>
+<button class="secondary" id="hint">Show a hint</button> <button class="action" id="next" hidden>Continue</button>
+</div>
+</section>
+</main>
+<script src="studio.js">
+</script>
+</body>
+</html>
