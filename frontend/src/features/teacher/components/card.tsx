@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 
 /** White card on the airy canvas: soft hairline border and a gentle violet-tinted shadow. */
 export function Card({ className = "", ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={`rounded-[24px] border border-line bg-white shadow-soft ${className}`} {...rest} />;
+  return <div className={`rounded-xl border border-line bg-white shadow-soft ${className}`} {...rest} />;
 }
 
 export function CardHeader({

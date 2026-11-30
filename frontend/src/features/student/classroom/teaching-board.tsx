@@ -83,8 +83,10 @@ export function TeachingBoard({
       role="tab"
       aria-selected={current === value}
       onClick={() => setView({ value, ops: timeline.length })}
-      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-        current === value ? "bg-brand-gradient text-white" : "text-muted hover:text-foreground"
+      className={`border-b-2 px-1 pb-1 text-sm transition-colors ${
+        current === value
+          ? "border-accent font-semibold text-foreground"
+          : "border-transparent text-muted hover:text-foreground"
       }`}
     >
       {label}
@@ -94,7 +96,7 @@ export function TeachingBoard({
   return (
     <section
       aria-labelledby="board-title"
-      className="flex min-h-[28rem] flex-col overflow-hidden rounded-3xl border border-border bg-surface paper lg:min-h-[max(32rem,calc(100dvh-9rem))]"
+      className="flex min-h-[28rem] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:min-h-[max(32rem,calc(100dvh-12rem))]"
     >
       <header className="space-y-3 border-b border-border px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -104,7 +106,7 @@ export function TeachingBoard({
               {lesson.title}
             </h2>
           </div>
-          <div role="tablist" aria-label="Board view" className="flex rounded-full border border-border bg-background p-0.5">
+          <div role="tablist" aria-label="Board view" className="flex gap-4">
             {tab("live", "Live board")}
             {tab("example", "Worked example")}
             {tab("graph", "Graph")}
@@ -134,7 +136,7 @@ export function TeachingBoard({
                   <p className="mt-1 text-sm text-muted">
                     {sessionActive
                       ? "Ask for a step-by-step explanation and the equations and highlights show up on this board."
-                      : "Start the lesson with the AI instructor, then ask for a step-by-step explanation."}
+                      : "Start the lesson and the tutor will write its working here."}
                   </p>
                   <p className="mt-3 text-xs text-muted">You can draw on the board at any time with the tools above.</p>
                 </div>
@@ -154,7 +156,7 @@ export function TeachingBoard({
 
       <footer className="border-t border-border bg-background/60 px-5 py-2.5 text-xs text-muted">
         {current === "live"
-          ? "Built from the AI instructor's replies in this session. Your marks are kept for this session in this browser tab."
+          ? "Written by the tutor during this session. Your marks are kept for this session in this browser tab."
           : current === "graph"
             ? "Your own graphs. Switch to Read mode to type or use the sliders; your marks are kept for this lesson in this tab."
             : "Worked example from the curriculum. Your marks are kept for this lesson in this browser tab."}
@@ -188,7 +190,7 @@ function WorkedExampleView({ lesson }: { lesson: Lesson }) {
                   aria-selected={i === exampleIndex}
                   onClick={() => setExampleIndex(i)}
                   className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                    i === exampleIndex ? "bg-brand-gradient text-white" : "border border-border text-muted hover:text-foreground"
+                    i === exampleIndex ? "bg-accent text-white" : "border border-border text-muted hover:text-foreground"
                   }`}
                 >
                   Example {i + 1}
@@ -227,7 +229,7 @@ function WorkedExampleSteps({ example }: { example: WorkedExample }) {
             key={step.index}
             className="board-step grid grid-cols-[2rem_1fr] items-start gap-3 rounded-xl px-2 py-2 sm:grid-cols-[2rem_minmax(8rem,auto)_1fr] sm:items-center"
           >
-            <span className="grid size-7 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800 dark:bg-brand-950 dark:text-brand-200">
+            <span className="font-display text-sm text-muted tabular-nums">
               {i + 1}
             </span>
             <span className="text-lg">{step.latex ? <MathExpr latex={step.latex} /> : <code>{step.expression}</code>}</span>
@@ -249,7 +251,7 @@ function WorkedExampleSteps({ example }: { example: WorkedExample }) {
           type="button"
           onClick={() => setShown((n) => Math.min(total, n + 1))}
           disabled={done}
-          className="rounded-lg bg-brand-gradient shadow-glow px-3.5 py-1.5 text-sm font-medium text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-md bg-accent px-3.5 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40 dark:text-[#151412]"
         >
           Next step
         </button>

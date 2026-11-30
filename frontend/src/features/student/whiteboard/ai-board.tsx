@@ -5,10 +5,10 @@ import { boardAt, type BoardItem, type BoardOp, type HighlightColor } from "./bo
 import { VisualRenderer } from "./visuals/registry";
 
 const HIGHLIGHT: Record<HighlightColor, string> = {
-  yellow: "bg-sun-100/90 ring-sun-400 dark:bg-sun-500/20 dark:ring-sun-500/60",
-  green: "bg-emerald-100/90 ring-emerald-400 dark:bg-emerald-500/20 dark:ring-emerald-500/60",
-  red: "bg-rose-100/90 ring-rose-400 dark:bg-rose-500/20 dark:ring-rose-500/60",
-  blue: "bg-sky-100/90 ring-sky-400 dark:bg-sky-500/20 dark:ring-sky-500/60",
+  yellow: "bg-sun-100/70 border-sun-400 dark:bg-sun-500/15",
+  green: "bg-emerald-50 border-emerald-500 dark:bg-emerald-500/10",
+  red: "bg-rose-50 border-rose-500 dark:bg-rose-500/10",
+  blue: "bg-brand-50 border-brand-500 dark:bg-brand-500/15",
 };
 
 /**
@@ -35,7 +35,7 @@ export function AIBoard({
   return (
     <div className="space-y-4">
       {items.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
+        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
           {upTo === 0 ? "Press Next step to start the working." : "The instructor cleared the board."}
         </p>
       ) : (
@@ -59,7 +59,7 @@ export function AIBoard({
           type="button"
           onClick={() => set(upTo + 1)}
           disabled={upTo >= total}
-          className="rounded-lg bg-brand-gradient shadow-glow px-3.5 py-1.5 text-sm font-medium text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-md bg-accent px-3.5 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40 dark:text-[#151412]"
         >
           Next step
         </button>
@@ -85,11 +85,11 @@ function BoardRow({ item, index, newGroup }: { item: BoardItem; index: number; n
       className={`board-step ${newGroup ? "mt-5 border-t border-dashed border-border pt-5" : ""}`}
     >
       <div
-        className={`grid grid-cols-[1.75rem_1fr] items-start gap-3 rounded-2xl px-3 py-2.5 transition-colors ${
-          hl ? `ring-2 ${HIGHLIGHT[hl.color]}` : ""
+        className={`grid grid-cols-[1.5rem_1fr] items-start gap-3 border-l-[3px] px-3 py-2 transition-colors ${
+          hl ? HIGHLIGHT[hl.color] : "border-transparent"
         }`}
       >
-        <span className="mt-0.5 grid size-7 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800 dark:bg-brand-900 dark:text-brand-100">
+        <span className="mt-1.5 text-right font-display text-sm text-muted tabular-nums">
           {index + 1}
         </span>
         <div className="min-w-0">
@@ -106,8 +106,8 @@ function BoardRow({ item, index, newGroup }: { item: BoardItem; index: number; n
             <p className="text-[15px] leading-relaxed">{item.text}</p>
           )}
           {hl?.note && (
-            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-surface/80 px-2.5 py-0.5 text-xs font-medium text-foreground/80">
-              <span aria-hidden>✱</span> {hl.note}
+            <p className="mt-0.5 text-sm italic text-muted">
+              {hl.note}
             </p>
           )}
         </div>

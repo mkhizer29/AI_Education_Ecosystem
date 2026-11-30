@@ -14,7 +14,7 @@ import { useLesson, useQuestion, useTopic } from "../lib/curriculum";
 import { useLessonSession } from "../lib/use-lesson-session";
 import { buildTimeline } from "../whiteboard/board-model";
 import { ErrorNotice, LoadingBlock } from "../ui/states";
-import { Sticker } from "../ui/stickers";
+import { TutorProgress } from "../classroom/tutor-progress";
 
 type Tab = "board" | "instructor";
 
@@ -54,8 +54,8 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
       role="tab"
       aria-selected={tab === value}
       onClick={() => setTab(value)}
-      className={`flex-1 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-        tab === value ? "bg-brand-gradient text-white" : "text-muted"
+      className={`flex-1 border-b-2 px-4 py-2 text-sm font-medium ${
+        tab === value ? "border-accent text-foreground" : "border-transparent text-muted"
       }`}
     >
       {label}
@@ -69,15 +69,14 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
           <Link href={homeHref} className="text-sm font-medium text-muted hover:text-foreground">
             ← All lessons
           </Link>
-          <p className="mt-3 text-xs font-medium uppercase tracking-wider text-brand-700 dark:text-brand-300">
+          <p className="mt-3 text-sm text-muted">
             {topic.status === "success" ? topic.data.name : "Lesson"}
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{lesson.data.title}</h1>
+          <h1 className="mt-0.5 font-display text-2xl font-semibold sm:text-[30px]">{lesson.data.title}</h1>
         </div>
         {topic.status === "success" && topic.data.objectives.length > 0 && (
-          <details className="group max-w-md rounded-2xl border border-border bg-surface px-4 py-2.5 text-sm paper">
+          <details className="group max-w-md rounded-lg border border-border bg-surface px-4 py-2.5 text-sm">
             <summary className="flex cursor-pointer list-none items-center gap-2 font-medium">
-              <Sticker kind="check" size={22} float={false} />
               What you&apos;ll learn
               <span aria-hidden className="ml-auto text-muted transition-transform group-open:rotate-180">⌄</span>
             </summary>
@@ -91,8 +90,7 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
       </header>
 
       {questionId && (
-        <p role="status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-sun-300/70 bg-sun-50 px-4 py-2.5 text-sm dark:border-sun-500/30 dark:bg-sun-500/10">
-          <Sticker kind="target" size={22} float={false} />
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm">
           <span>
             Asking about practice question{" "}
             <strong>{question.status === "success" ? question.data.title : questionId}</strong>
@@ -103,8 +101,8 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
         </p>
       )}
 
-      <div role="tablist" aria-label="Lesson view" className="flex rounded-full border border-border bg-surface p-1 lg:hidden">
-        {tabButton("instructor", "AI instructor")}
+      <div role="tablist" aria-label="Lesson view" className="flex border-b border-border lg:hidden">
+        {tabButton("instructor", "Tutor")}
         {tabButton("board", "Board")}
       </div>
 
@@ -118,14 +116,13 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
 
       <Link
         href={`/student/practice?topic=${topicId}`}
-        className="lift group flex items-center gap-4 rounded-3xl border border-sun-300/70 bg-sun-50 p-5 hover:border-sun-400 dark:border-sun-500/30 dark:bg-sun-500/10"
+        className="group flex items-center gap-4 rounded-lg border border-border bg-surface px-5 py-4 hover:border-accent"
       >
-        <Sticker kind="target" size={48} tilt={8} float={false} />
         <span className="flex-1">
           <span className="block font-semibold">Ready to try it yourself?</span>
           <span className="block text-sm text-muted">Practise exam-style questions on this topic.</span>
         </span>
-        <span aria-hidden className="text-xl transition-transform group-hover:translate-x-1">→</span>
+        <span aria-hidden className="text-muted group-hover:text-accent">→</span>
       </Link>
     </div>
   );
@@ -159,7 +156,9 @@ export function LessonWorkspace({
   const sessionId = active && session.state.status === "active" ? session.state.session.session_id : null;
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_25rem]">
+    <div className="space-y-4">
+    <TutorProgress messages={session.messages} />
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_26rem]">
       <div className={`rise-in min-w-0 ${tab === "board" ? "" : "hidden"} lg:block`} style={{ "--delay": "80ms" } as CSSProperties}>
         <TeachingBoard
           lesson={lesson}
@@ -173,6 +172,7 @@ export function LessonWorkspace({
       <div className={`rise-in min-w-0 lg:sticky lg:top-4 ${tab === "instructor" ? "" : "hidden"} lg:block`} style={{ "--delay": "140ms" } as CSSProperties}>
         <ConversationView session={session} lessonTitle={lesson.title} onShowBoard={onShowBoard} />
       </div>
+    </div>
     </div>
   );
 }

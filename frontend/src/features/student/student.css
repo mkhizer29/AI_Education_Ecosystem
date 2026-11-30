@@ -8,35 +8,35 @@
  */
 
 .student-theme {
-  --background: #f6f5fb;
-  --foreground: #1a1638;
+  --background: #f7f5f0;
+  --foreground: #1c1b18;
   --surface: #ffffff;
-  --border: #e9e7f3;
-  --muted: #5d5a78;
-  --accent: #6a3fee;
-  --paper-shadow: 0 1px 2px rgb(40 30 100 / 0.04), 0 8px 24px -12px rgb(40 30 100 / 0.16);
+  --border: #e3dfd5;
+  --muted: #5f5b52;
+  --accent: #1f4e79;
+  --paper-shadow: 0 1px 0 rgb(28 27 24 / 0.04);
   color: var(--foreground);
 }
 
 @media (prefers-color-scheme: dark) {
   .student-theme {
-    --background: #0e0b1f;
-    --foreground: #ecebf7;
-    --surface: #17132e;
-    --border: #2a2550;
-    --muted: #a19dbf;
-    --accent: #a08bff;
-    --paper-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -14px rgb(0 0 0 / 0.6);
+    --background: #151412;
+    --foreground: #ece8df;
+    --surface: #1d1c19;
+    --border: #312f2a;
+    --muted: #a7a194;
+    --accent: #8fb3d9;
+    --paper-shadow: none;
   }
 }
 
 /* The page background behind the student area (the shared <body> keeps its own elsewhere). */
 body:has(.student-theme) {
-  background: #f6f5fb;
+  background: #f7f5f0;
 }
 @media (prefers-color-scheme: dark) {
   body:has(.student-theme) {
-    background: #0e0b1f;
+    background: #151412;
   }
 }
 
@@ -47,12 +47,8 @@ body:has(.student-theme) {
 
 /* Subtle dot grid that gives the teaching area a whiteboard feel. */
 .board-surface {
-  background-image: radial-gradient(
-    color-mix(in oklab, var(--muted) 22%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 22px 22px;
-  background-position: -11px -11px;
+  background-image: linear-gradient(color-mix(in oklab, var(--accent) 9%, transparent) 1px, transparent 1px);
+  background-size: 100% 30px;
 }
 
 /* --- Motion (all of it is switched off for prefers-reduced-motion) ------------------- */
@@ -71,20 +67,18 @@ body:has(.student-theme) {
 
 /* Chat bubbles pop in. */
 .pop-in {
-  animation: pop-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation: pop-in 200ms ease-out both;
 }
 @keyframes pop-in {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.97);
+    transform: translateY(4px);
   }
 }
 
 /* Stickers float slowly at their own tilt (`--tilt`). */
 .sticker {
-  transform: rotate(var(--tilt, 0deg));
-  animation: sticker-float 6s ease-in-out infinite;
-  animation-delay: var(--delay, 0ms);
+  transform: none;
 }
 @keyframes sticker-float {
   0%,
@@ -104,7 +98,7 @@ body:has(.student-theme) {
     border-color 180ms ease;
 }
 .lift:hover {
-  transform: translateY(-2px);
+  transform: none;
 }
 
 /* Newly revealed worked-example steps fade in. */

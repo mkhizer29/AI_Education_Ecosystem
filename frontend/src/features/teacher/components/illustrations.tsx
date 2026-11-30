@@ -18,7 +18,7 @@ export function TeacherHeroArt({ className = "" }: { className?: string }) {
       {/* Lesson card */}
       <div className="absolute top-8 left-10 w-48 rotate-[-4deg] rounded-2xl bg-white p-3.5 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.55)]">
         <div className="flex items-center gap-2">
-          <span className="grid size-7 place-items-center rounded-lg bg-brand-gradient">
+          <span className="grid size-7 place-items-center rounded-lg bg-accent">
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round">
               <path d="M6 12v0M9 9v6M12 6v12M15 9v6M18 11v2" />
             </svg>
@@ -51,7 +51,7 @@ export function TeacherHeroArt({ className = "" }: { className?: string }) {
 export function EmptyArt({ icon, className = "" }: { icon: ReactNode; className?: string }) {
   return (
     <div aria-hidden className={`relative mx-auto h-24 w-32 ${className}`}>
-      <span className="absolute top-3 left-1/2 grid size-16 -translate-x-1/2 place-items-center rounded-[20px] border border-brand-100 bg-gradient-to-br from-white to-brand-50 text-brand-600 shadow-soft [&_svg]:size-6">
+      <span className="absolute top-3 left-1/2 grid size-16 -translate-x-1/2 place-items-center rounded-xl border border-brand-100 bg-gradient-to-br from-white to-brand-50 text-brand-600 shadow-soft [&_svg]:size-6">
         {icon}
       </span>
       <ArtTile kind="star" size={30} tilt={-12} float={false} className="absolute top-0 left-1" />

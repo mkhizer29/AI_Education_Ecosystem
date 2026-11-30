@@ -41,7 +41,7 @@ function Conversation({ recordings, isSample }: { recordings: Recording[]; isSam
                     type="button"
                     aria-current={active ? "true" : undefined}
                     onClick={() => router.replace(`${pathname}?recording=${r.recording_id}`, { scroll: false })}
-                    className={`w-full rounded-[18px] p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                    className={`w-full rounded-xl p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                       active ? "bg-brand-50 ring-1 ring-brand-200" : "hover:bg-brand-50/60"
                     }`}
                   >
@@ -56,7 +56,7 @@ function Conversation({ recordings, isSample }: { recordings: Recording[]; isSam
             })}
           </ul>
         </Card>
-        <div className="relative overflow-hidden rounded-[24px] border border-line bg-paper p-5">
+        <div className="relative overflow-hidden rounded-xl border border-line bg-paper p-5">
           <ShieldCheck className="size-5 text-brand-600" aria-hidden />
           <p className="mt-2 text-sm font-medium text-ink">Grounded, not guessed</p>
           <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">

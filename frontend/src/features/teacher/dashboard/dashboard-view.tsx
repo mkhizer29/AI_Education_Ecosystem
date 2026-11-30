@@ -8,7 +8,6 @@ import {
   ClipboardCheck,
   CloudUpload,
   Lightbulb,
-  Sparkles,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -20,7 +19,6 @@ import { Badge, RecordingStatusBadge, SampleBadge } from "../components/badge";
 import { ButtonLink } from "../components/button";
 import { Card, CardHeader } from "../components/card";
 import { EmptyState } from "../components/empty-state";
-import { TeacherHeroArt } from "../components/illustrations";
 import { QueryView } from "../components/query-view";
 import { StatCard } from "../components/stat-card";
 import { SAMPLE_ASSIGNMENTS, SAMPLE_CLASS_INSIGHTS } from "../demo/sample-data";
@@ -88,43 +86,34 @@ export function DashboardView() {
     <div className="space-y-8">
       {/* Greeting */}
       <header className="brand-rise">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-          {greeting}, <span className="text-gradient">{name}</span>
+        <h1 className="font-display text-3xl font-semibold text-ink">
+          {greeting}, {name}
         </h1>
         <p className="mt-1.5 text-[15px] text-ink-muted">Cambridge IGCSE Mathematics · {topicName(topicId)}</p>
       </header>
 
-      {/* Hero */}
+      {/* Next actions */}
       <section
-        className="brand-rise aurora rounded-[28px] px-6 py-9 shadow-lift sm:px-10 sm:py-11"
-        style={{ "--delay": "60ms" } as CSSProperties}
+        className="brand-rise flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-white px-6 py-5"
+        style={{ "--delay": "40ms" } as CSSProperties}
       >
-        <div className="relative flex flex-wrap items-center justify-between gap-8">
-          <div className="max-w-lg">
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold tracking-[0.12em] text-sun-300 uppercase ring-1 ring-white/15 backdrop-blur">
-              <span aria-hidden className="size-1.5 rounded-full bg-sun-300 motion-safe:animate-pulse" />
-              Teacher workspace
-            </p>
-            <h2 className="mt-4 font-display text-4xl leading-[1.05] font-extrabold tracking-tight text-white sm:text-5xl">
-              Your teaching, <span className="text-gradient-light">amplified.</span>
-            </h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-white/75">
-              Everything you need to review lessons, support students and plan what&apos;s next.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <ButtonLink href="/teacher/recordings/new" variant="sun" className="shine" icon={<CloudUpload className="size-4" aria-hidden />}>
-                Upload lesson
-              </ButtonLink>
-              <Link
-                href="/teacher/assistant"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-white/5 px-5 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300"
-              >
-                <Sparkles className="size-4 text-sun-300" aria-hidden />
-                Ask Virtual TA
-              </Link>
-            </div>
-          </div>
-          <TeacherHeroArt className="mx-auto hidden sm:block lg:mx-0 lg:mr-4" />
+        <div className="max-w-xl">
+          <h2 className="text-lg font-semibold text-ink">Review a lesson or check on the class</h2>
+          <p className="mt-1 text-[15px] text-ink-muted">
+            Upload a recording to get a transcript, summary and feedback, or ask the teaching
+            assistant about a lesson you&apos;ve already uploaded.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink href="/teacher/recordings/new" icon={<CloudUpload className="size-4" aria-hidden />}>
+            Upload lesson
+          </ButtonLink>
+          <Link
+            href="/teacher/assistant"
+            className="inline-flex h-11 items-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:border-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Ask the teaching assistant
+          </Link>
         </div>
       </section>
 
@@ -324,7 +313,7 @@ export function DashboardView() {
             <Link
               key={href}
               href={href}
-              className="group flex items-center gap-4 rounded-[22px] border border-line bg-white p-4 shadow-soft transition duration-200 hover:border-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 motion-safe:hover:-translate-y-0.5"
+              className="group flex items-center gap-4 rounded-xl border border-line bg-white p-4 shadow-soft transition duration-200 hover:border-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 motion-safe:hover:-translate-y-0.5"
             >
               <ArtTile kind={art} size={46} tilt={i % 2 ? 6 : -6} float={false} />
               <span className="min-w-0 flex-1">

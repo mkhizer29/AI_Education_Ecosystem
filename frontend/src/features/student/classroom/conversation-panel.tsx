@@ -14,7 +14,7 @@ import type { ChatMessage, LessonContext } from "@/lib/api/types";
 import { useLessonSession, type InputMode } from "../lib/use-lesson-session";
 import { MathText } from "../ui/math";
 import { ErrorNotice } from "../ui/states";
-import { Sticker } from "../ui/stickers";
+import { latestTurn, TutorReplies, VerdictLine } from "./tutor-turn";
 import { useReadAloudPreference } from "../voice/read-aloud-preference";
 import { spokenTextFor } from "../voice/spoken-text";
 import { useSpeechRecognition } from "../voice/use-speech-recognition";
@@ -80,6 +80,8 @@ export function ConversationView({
     },
   });
   const listening = recognition.status === "listening" || recognition.status === "processing";
+  const turn = latestTurn(messages);
+  const awaiting = turn?.events.find((e) => e.type === "await_input");
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -153,19 +155,13 @@ export function ConversationView({
   return (
     <section
       aria-labelledby="instructor-title"
-      className="flex h-[36rem] flex-col overflow-hidden rounded-3xl border border-border bg-surface paper lg:h-[calc(100dvh-9rem)] lg:min-h-[32rem]"
+      className="flex h-[36rem] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:h-[calc(100dvh-12rem)] lg:min-h-[32rem]"
     >
       <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span
-            aria-hidden
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-sun-400 text-sm font-semibold text-white"
-          >
-            AI
-          </span>
           <div className="min-w-0">
-            <h2 id="instructor-title" className="text-sm font-bold">
-              AI instructor
+            <h2 id="instructor-title" className="font-display text-base font-semibold">
+              Your tutor
             </h2>
             <p className="truncate text-xs text-muted">{lessonTitle ?? "Choose a lesson"}</p>
           </div>
@@ -198,7 +194,7 @@ export function ConversationView({
                 <ErrorNotice error={state.error} onRetry={start} />
                 <p className="mt-3 text-xs text-muted">
                   The lesson content on the board comes from the curriculum and works without the
-                  AI instructor.
+                  tutor.
                 </p>
               </div>
             ) : active ? (
@@ -207,18 +203,18 @@ export function ConversationView({
                 {lessonTitle ?? "this lesson"}.
               </p>
             ) : (
-              <div className="max-w-xs">
-                <Sticker kind="chat" size={64} tilt={-6} className="mb-3" />
-                <p className="text-sm font-medium">Learn with your AI instructor</p>
-                <p className="mt-1 text-sm text-muted">
-                  Start a session to get explanations and ask follow-up questions about this
-                  lesson.
+              <div className="max-w-xs text-left">
+                <p className="font-display text-lg font-semibold">Ready when you are</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  We&apos;ll take it one idea at a time: I explain, we work through an example
+                  together, then you try one. Ask for a hint or a different explanation whenever
+                  you like.
                 </p>
                 <button
                   type="button"
                   onClick={start}
                   disabled={state.status === "starting"}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-gradient shadow-glow px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-60"
+                  className="mt-5 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 dark:text-[#151412]"
                 >
                   {state.status === "starting" ? "Starting…" : "Start lesson"}
                 </button>
@@ -226,7 +222,7 @@ export function ConversationView({
             )}
           </div>
         ) : (
-          <ol className="space-y-3" aria-live="polite">
+          <ol className="space-y-4" aria-live="polite">
             {messages.map((m) => (
               <MessageBubble
                 key={m.message_id}
@@ -239,16 +235,14 @@ export function ConversationView({
             ))}
             {pendingText !== null && (
               <li className="flex justify-end">
-                <div className="max-w-[88%] rounded-2xl rounded-br-md bg-brand-600/80 px-3.5 py-2.5 text-sm leading-relaxed text-white dark:bg-brand-500/80">
+                <div className="max-w-[85%] rounded-lg bg-[var(--background)] px-3.5 py-2 text-[15px] leading-relaxed text-muted ring-1 ring-border">
                   <MathText text={pendingText} />
                 </div>
               </li>
             )}
             {sending && (
               <li className="flex items-center gap-1.5 px-1 text-xs text-muted">
-                <span className="size-1.5 animate-bounce rounded-full bg-brand-400" />
-                <span className="size-1.5 animate-bounce rounded-full bg-brand-400 [animation-delay:120ms]" />
-                <span className="size-1.5 animate-bounce rounded-full bg-brand-400 [animation-delay:240ms]" />
+                <span className="italic">Tutor is writing…</span>
                 <span className="sr-only">Instructor is replying</span>
               </li>
             )}
@@ -256,8 +250,15 @@ export function ConversationView({
         )}
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-2 border-t border-border bg-background/50 p-3">
+      <form onSubmit={onSubmit} className="space-y-2 border-t border-border p-3">
         {sendError && <ErrorNotice error={sendError} compact />}
+        {active && turn && (
+          <TutorReplies
+            turn={turn}
+            disabled={sending || listening}
+            onReply={(text) => void submitText(text, "text")}
+          />
+        )}
         <label htmlFor="student-message" className="sr-only">
           Message the AI instructor
         </label>
@@ -277,10 +278,11 @@ export function ConversationView({
             listening
               ? "Listening…"
               : active
-                ? "Ask a question… (Enter to send)"
+                ? (awaiting?.type === "await_input" && awaiting.placeholder) ||
+                  "Type your answer or a question… (Enter to send)"
                 : "Start the lesson to ask questions"
           }
-          className="block w-full resize-none rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-60"
+          className="block w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 text-[15px] outline-none placeholder:text-muted focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"
         />
         <div className="flex flex-wrap items-center gap-2">
           <VoiceControls
@@ -298,7 +300,7 @@ export function ConversationView({
           <button
             type="submit"
             disabled={!active || sending || listening || draft.trim() === ""}
-            className="ml-auto rounded-xl bg-brand-gradient shadow-glow px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-40"
+            className="ml-auto rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 dark:text-[#151412]"
           >
             Send
           </button>
@@ -328,12 +330,12 @@ function SessionBadge({ status }: { status: string }) {
     idle: ["Not started", "bg-border/70 text-muted"],
     restoring: ["Reopening…", "bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200"],
     starting: ["Connecting…", "bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200"],
-    active: ["Live", "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"],
+    active: ["Live", "text-emerald-700 dark:text-emerald-300"],
     failed: ["Unavailable", "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"],
   };
   const [label, cls] = styles[status] ?? styles.idle;
   return (
-    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${cls}`}>{label}</span>
+    <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-medium ${cls}`}>{label}</span>
   );
 }
 
@@ -354,19 +356,18 @@ function MessageBubble({
   return (
     <li className={`pop-in flex ${mine ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+        className={
           mine
-            ? "rounded-br-md bg-brand-gradient text-white"
-            : `rounded-bl-md border bg-background ${
-                speaking ? "border-brand-400 ring-2 ring-brand-400/30" : "border-border"
+            ? "max-w-[85%] rounded-lg bg-[var(--background)] px-3.5 py-2 text-[15px] leading-relaxed ring-1 ring-border"
+            : `w-full border-l-2 pl-3.5 text-[15px] leading-relaxed ${
+                speaking ? "border-accent" : "border-border"
               }`
-        }`}
+        }
       >
         {mine && message.input_mode === "voice" && (
-          <span className="mb-0.5 block text-[10px] font-medium uppercase tracking-wide text-white/75">
-            Spoken
-          </span>
+          <span className="mb-0.5 block text-[11px] text-muted">Spoken</span>
         )}
+        {!mine && message.tutor && <VerdictLine turn={message.tutor} />}
         <MathText text={message.text} />
         {!mine && (
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">

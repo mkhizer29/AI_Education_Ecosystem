@@ -1,12 +1,11 @@
-import { ArtTile } from "@/components/brand-art";
-
 /**
- * Decorative "stickers" for the student screens: the shared brand art tiles (components/brand-art)
- * under the names the student area already uses. Purely decorative (aria-hidden).
+ * Decorative stickers used to sit on the student screens. The Notebook design drops purely
+ * decorative art, so this renders nothing; call sites are kept so layouts stay unchanged.
  */
 export type StickerKind = "bulb" | "pencil" | "equation" | "star" | "chat" | "check" | "target";
 
-export function Sticker(props: {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function Sticker(_props: {
   kind: StickerKind;
   size?: number;
   tilt?: number;
@@ -14,5 +13,5 @@ export function Sticker(props: {
   float?: boolean;
   className?: string;
 }) {
-  return <ArtTile {...props} />;
+  return null;
 }

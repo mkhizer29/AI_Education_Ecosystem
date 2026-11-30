@@ -60,7 +60,7 @@ function ObservationCard({
   return (
     <li
       data-testid={suggestion ? "feedback-suggestion" : "feedback-observation"}
-      className={`rounded-[22px] border p-5 ${
+      className={`rounded-xl border p-5 ${
         suggestion ? "border-dashed border-brand-300 bg-paper" : "border-brand-100 bg-white"
       }`}
     >

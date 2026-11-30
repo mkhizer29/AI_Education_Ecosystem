@@ -73,10 +73,10 @@ export function AssignmentsView() {
                       const target =
                         a.target.type === "practice"
                           ? `${questionIds.length} practice ${questionIds.length === 1 ? "question" : "questions"}`
-                          : (lessons.find((l) => l.lesson_id === a.target.lesson_id)?.title ?? "AI revision lesson");
+                          : (lessons.find((l) => l.lesson_id === a.target.lesson_id)?.title ?? "Guided revision lesson");
                       const focus = misconceptions.find((m) => m.misconception_id === a.focus_misconception_id)?.label;
                       return (
-                        <li key={a.assignment_id} className="rounded-[20px] border border-brand-100 p-4">
+                        <li key={a.assignment_id} className="rounded-xl border border-brand-100 p-4">
                           <div className="flex items-center justify-between gap-3">
                             <span className="flex min-w-0 items-center gap-2.5">
                               <Avatar name={name} seed={a.student_id} size="sm" />
