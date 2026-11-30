@@ -1,0 +1,93 @@
+{
+  "contract": "ClassLearningSignals",
+  "description": "Virtual TA: which students need attention, from tutor evidence.",
+  "example": {
+    "class_id": "cls_demo_grade10",
+    "topic_id": "topic_simultaneous_linear_equations",
+    "students": [
+      {
+        "student": {
+          "user_id": "stu_demo_ali",
+          "role": "student",
+          "display_name": "Ali (demo student)"
+        },
+        "status": "progressing",
+        "headline": "Ali is progressing (1/2 correct). Next focus: Scaling an equation.",
+        "overall_mastery": 0.5698,
+        "weak_units": [
+          {
+            "unit_id": "unit_sle_scaling",
+            "title": "Scaling an equation",
+            "concept_id": "concept_sle_scaling",
+            "mastery": 0.5698,
+            "status": "developing",
+            "evidence_count": 2
+          }
+        ],
+        "active_misconceptions": [
+          {
+            "misconception_id": "misc_sle_partial_scaling",
+            "label": "Scales only some terms",
+            "concept_id": "concept_sle_scaling",
+            "occurrences": 1,
+            "last_seen_at": "2026-11-30T08:52:34Z",
+            "resolved": false,
+            "examples": [
+              "6x + 6y = 27"
+            ]
+          }
+        ],
+        "struggles": [],
+        "pace": {
+          "label": "unknown",
+          "avg_response_seconds": 70.0,
+          "avg_attempts_per_question": 2.0,
+          "questions_answered": 2
+        },
+        "last_active_at": "2026-11-30T08:53:04Z"
+      },
+      {
+        "student": {
+          "user_id": "stu_demo_hamza",
+          "role": "student",
+          "display_name": "Hamza (demo student)"
+        },
+        "status": "not_started",
+        "headline": "Hamza hasn't used the AI tutor on this topic yet.",
+        "overall_mastery": null,
+        "weak_units": [],
+        "active_misconceptions": [],
+        "struggles": [],
+        "pace": {
+          "label": "unknown",
+          "avg_response_seconds": null,
+          "avg_attempts_per_question": null,
+          "questions_answered": 0
+        },
+        "last_active_at": null
+      },
+      {
+        "student": {
+          "user_id": "stu_demo_sara",
+          "role": "student",
+          "display_name": "Sara (demo student)"
+        },
+        "status": "not_started",
+        "headline": "Sara hasn't used the AI tutor on this topic yet.",
+        "overall_mastery": null,
+        "weak_units": [],
+        "active_misconceptions": [],
+        "struggles": [],
+        "pace": {
+          "label": "unknown",
+          "avg_response_seconds": null,
+          "avg_attempts_per_question": null,
+          "questions_answered": 0
+        },
+        "last_active_at": null
+      }
+    ],
+    "needs_attention_count": 0,
+    "generated_at": "2026-11-30T08:51:50.886947Z"
+  }
+}

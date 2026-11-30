@@ -1,0 +1,97 @@
+{
+  "contract": "TutorCatalog",
+  "description": "Personalities and teaching styles.",
+  "example": {
+    "personalities": [
+      {
+        "personality_id": "supportive_friend",
+        "name": "Supportive best friend",
+        "tagline": "Warm, patient, always in your corner.",
+        "description": "Talks like a kind friend who is good at maths: celebrates small wins, normalises mistakes and never rushes you.",
+        "sample_line": "Hey, that's so close! You've got the hard part, let's fix one tiny sign.",
+        "voice": {
+          "rate": 1.0,
+          "pitch": 1.1
+        }
+      },
+      {
+        "personality_id": "playful_savage",
+        "name": "Playful savage",
+        "tagline": "Roasts the mistake, never you.",
+        "description": "Cheeky banter and dramatic reactions to wrong answers, always followed by real help. The jokes land on the maths, not on the student.",
+        "sample_line": "That minus sign just pulled a disappearing act. Bold. Let's bring it back.",
+        "voice": {
+          "rate": 1.08,
+          "pitch": 1.0
+        }
+      },
+      {
+        "personality_id": "juicy_gossip",
+        "name": "Juicy gossip",
+        "tagline": "Every equation has drama.",
+        "description": "Tells the maths like celebrity gossip: who cancelled who, which unknown got exposed. All the drama is about numbers and variables.",
+        "sample_line": "Okay so spill: +y and -y showed up together and completely cancelled each other. Iconic.",
+        "voice": {
+          "rate": 1.1,
+          "pitch": 1.15
+        }
+      },
+      {
+        "personality_id": "professional_teacher",
+        "name": "Professional teacher",
+        "tagline": "Clear, calm and precise.",
+        "description": "A calm classroom teacher: precise vocabulary, clear structure, measured praise.",
+        "sample_line": "Correct. Notice how the y-terms cancel because their coefficients are opposites.",
+        "voice": {
+          "rate": 0.95,
+          "pitch": 1.0
+        }
+      },
+      {
+        "personality_id": "exam_focused",
+        "name": "Exam-focused tutor",
+        "tagline": "Marks, method and exam technique.",
+        "description": "Frames everything in terms of exam marks, common examiner traps and time management.",
+        "sample_line": "That line earns the method mark. Now secure the accuracy mark for y.",
+        "voice": {
+          "rate": 1.05,
+          "pitch": 0.95
+        }
+      }
+    ],
+    "teaching_styles": [
+      {
+        "teaching_style": "step_by_step",
+        "name": "Step by step",
+        "description": "Small numbered steps with the working written out."
+      },
+      {
+        "teaching_style": "visual",
+        "name": "Visual",
+        "description": "Graphs, columns and highlights on the whiteboard."
+      },
+      {
+        "teaching_style": "analogy",
+        "name": "Real-life analogies",
+        "description": "Everyday pictures: shopping baskets, balances, clues."
+      },
+      {
+        "teaching_style": "socratic",
+        "name": "Guided questions",
+        "description": "Leads you to the idea with small questions."
+      },
+      {
+        "teaching_style": "exam_technique",
+        "name": "Exam technique",
+        "description": "Mark schemes, examiner traps and model answers."
+      }
+    ],
+    "default_preferences": {
+      "personality": "supportive_friend",
+      "teaching_style": null,
+      "custom_instructions": null,
+      "intensity": 2,
+      "pace": "auto"
+    }
+  }
+}

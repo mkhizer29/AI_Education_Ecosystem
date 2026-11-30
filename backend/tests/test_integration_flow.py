@@ -78,7 +78,11 @@ def test_student_practice_to_teacher_revision_and_back(app_client: TestClient) -
     session = ok(
         c.post(
             f"{API}/instructor/sessions",
-            json={"student_id": ALI, "context": {"topic_id": TOPIC, "lesson_id": LESSON}},
+            json={
+                "student_id": ALI,
+                "mode": "chat",
+                "context": {"topic_id": TOPIC, "lesson_id": LESSON},
+            },
         ),
         201,
     )

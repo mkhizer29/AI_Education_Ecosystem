@@ -1,0 +1,258 @@
+{
+  "contract": "LessonSession",
+  "description": "Adaptive session as created: the tutor's opening turn explains one idea in beats (speak, then write that line on the board) and ends with await_input.",
+  "example": {
+    "session_id": "ses_9aa7c14c309846f4",
+    "student_id": "stu_demo_ali",
+    "context": {
+      "topic_id": "topic_simultaneous_linear_equations",
+      "lesson_id": "lesson_sle_elimination_intro",
+      "question_id": null,
+      "assignment_id": null,
+      "focus_misconception_id": "misc_sle_partial_scaling"
+    },
+    "status": "active",
+    "mode": "adaptive",
+    "tutor": {
+      "session_id": "ses_9aa7c14c309846f4",
+      "phase": "teaching",
+      "preferences": {
+        "personality": "playful_savage",
+        "teaching_style": null,
+        "custom_instructions": "Use cricket examples.",
+        "intensity": 2,
+        "pace": "auto"
+      },
+      "custom_instructions_adjusted": false,
+      "current_unit_id": "unit_sle_scaling",
+      "units": [
+        {
+          "unit_id": "unit_sle_solution_meaning",
+          "title": "What a solution means",
+          "concept_id": null,
+          "status": "not_started",
+          "mastery": 0.25,
+          "questions_asked": 0,
+          "correct_answers": 0
+        },
+        {
+          "unit_id": "unit_sle_eliminate_by_adding",
+          "title": "Eliminate by adding",
+          "concept_id": "concept_sle_elimination",
+          "status": "not_started",
+          "mastery": 0.25,
+          "questions_asked": 0,
+          "correct_answers": 0
+        },
+        {
+          "unit_id": "unit_sle_back_substitution",
+          "title": "Back-substitution",
+          "concept_id": "concept_sle_back_substitution",
+          "status": "not_started",
+          "mastery": 0.25,
+          "questions_asked": 0,
+          "correct_answers": 0
+        },
+        {
+          "unit_id": "unit_sle_eliminate_by_subtracting",
+          "title": "Eliminate by subtracting",
+          "concept_id": "concept_sle_elimination",
+          "status": "not_started",
+          "mastery": 0.25,
+          "questions_asked": 0,
+          "correct_answers": 0
+        },
+        {
+          "unit_id": "unit_sle_scaling",
+          "title": "Scaling an equation",
+          "concept_id": "concept_sle_scaling",
+          "status": "in_progress",
+          "mastery": 0.25,
+          "questions_asked": 0,
+          "correct_answers": 0
+        },
+        {
+          "unit_id": "unit_sle_full_solve",
+          "title": "Solve a pair from start to finish",
+          "concept_id": "concept_sle_elimination",
+          "status": "not_started",
+          "mastery": 0.25,
+          "questions_asked": 0,
+          "correct_answers": 0
+        }
+      ],
+      "pending_question": null,
+      "pace": "unknown",
+      "strategy": "step_by_step"
+    },
+    "messages": [
+      {
+        "message_id": "msg_c9babed0be9c4774",
+        "session_id": "ses_9aa7c14c309846f4",
+        "role": "instructor",
+        "text": "Ali! Simultaneous equations. Two equations, two unknowns, zero chill. Let's go. New boss level: Scaling an equation.\n\nIf no coefficients match, make them match.\n\nIn $2x + y = 7$ and $3x + 2y = 12$, multiply the whole first equation by 2: $4x + 2y = 14$.\n\nEvery term is multiplied, on both sides, including the number.\n\nNow both have $2y$, so you can subtract.",
+        "input_mode": null,
+        "speech_text": "Ali! Simultaneous equations. Two equations, two unknowns, zero chill. Let's go. New boss level: Scaling an equation. If no coefficients match, make them match. In 2x plus y equals 7 and 3x plus 2y equals 12, multiply the whole first equation by 2: 4x plus 2y equals 14. Every term is multiplied, on both sides, including the number. Now both have 2y, so you can subtract.",
+        "whiteboard_actions": [
+          {
+            "type": "clear",
+            "action_id": "wb_001"
+          },
+          {
+            "type": "write_math",
+            "action_id": "wb_002",
+            "latex": "2x + y = 7",
+            "label": null
+          },
+          {
+            "type": "write_math",
+            "action_id": "wb_003",
+            "latex": "3x + 2y = 12",
+            "label": null
+          },
+          {
+            "type": "write_math",
+            "action_id": "wb_004",
+            "latex": "2 \\times (2x + y) = 2 \\times 7",
+            "label": null
+          },
+          {
+            "type": "write_math",
+            "action_id": "wb_005",
+            "latex": "4x + 2y = 14",
+            "label": null
+          },
+          {
+            "type": "highlight",
+            "action_id": "wb_006",
+            "target_action_id": "wb_005",
+            "color": "green",
+            "note": "now 2y matches"
+          }
+        ],
+        "tutor": {
+          "move": "introduce",
+          "phase": "teaching",
+          "stage": "explore",
+          "unit_id": "unit_sle_scaling",
+          "unit_title": "Scaling an equation",
+          "concept_id": "concept_sle_scaling",
+          "unit_index": 4,
+          "unit_count": 6,
+          "mastery": 0.25,
+          "strategy": "step_by_step",
+          "personality": "playful_savage",
+          "rendered_by": "offline",
+          "awaiting_question_id": null,
+          "assessment": null,
+          "events": [
+            {
+              "type": "clear_board",
+              "event_id": "ev_001",
+              "beat": 0,
+              "action_id": "wb_001",
+              "gesture": "idle"
+            },
+            {
+              "type": "speak",
+              "event_id": "ev_002",
+              "beat": 0,
+              "text": "Ali! Simultaneous equations. Two equations, two unknowns, zero chill. Let's go. New boss level: Scaling an equation.",
+              "speech_text": "Ali! Simultaneous equations. Two equations, two unknowns, zero chill. Let's go. New boss level: Scaling an equation.",
+              "tone": "playful",
+              "gesture": "wave"
+            },
+            {
+              "type": "speak",
+              "event_id": "ev_003",
+              "beat": 1,
+              "text": "If no coefficients match, make them match.",
+              "speech_text": "If no coefficients match, make them match.",
+              "tone": "neutral",
+              "gesture": "explain"
+            },
+            {
+              "type": "write_board",
+              "event_id": "ev_004",
+              "beat": 1,
+              "action_id": "wb_002",
+              "gesture": "write"
+            },
+            {
+              "type": "speak",
+              "event_id": "ev_005",
+              "beat": 2,
+              "text": "In $2x + y = 7$ and $3x + 2y = 12$, multiply the whole first equation by 2: $4x + 2y = 14$.",
+              "speech_text": "In 2x plus y equals 7 and 3x plus 2y equals 12, multiply the whole first equation by 2: 4x plus 2y equals 14.",
+              "tone": "neutral",
+              "gesture": "write"
+            },
+            {
+              "type": "write_board",
+              "event_id": "ev_006",
+              "beat": 2,
+              "action_id": "wb_003",
+              "gesture": "write"
+            },
+            {
+              "type": "speak",
+              "event_id": "ev_007",
+              "beat": 3,
+              "text": "Every term is multiplied, on both sides, including the number.",
+              "speech_text": "Every term is multiplied, on both sides, including the number.",
+              "tone": "neutral",
+              "gesture": "write"
+            },
+            {
+              "type": "write_board",
+              "event_id": "ev_008",
+              "beat": 3,
+              "action_id": "wb_004",
+              "gesture": "write"
+            },
+            {
+              "type": "speak",
+              "event_id": "ev_009",
+              "beat": 4,
+              "text": "Now both have $2y$, so you can subtract.",
+              "speech_text": "Now both have 2y, so you can subtract.",
+              "tone": "neutral",
+              "gesture": "write"
+            },
+            {
+              "type": "write_board",
+              "event_id": "ev_010",
+              "beat": 4,
+              "action_id": "wb_005",
+              "gesture": "write"
+            },
+            {
+              "type": "highlight",
+              "event_id": "ev_011",
+              "beat": 4,
+              "action_id": "wb_006",
+              "gesture": "point"
+            },
+            {
+              "type": "await_input",
+              "event_id": "ev_012",
+              "question_id": null,
+              "accepts": [
+                "text",
+                "voice"
+              ],
+              "placeholder": null,
+              "suggestions": [
+                "Got it, show me an example",
+                "Explain it differently",
+                "I already know this"
+              ]
+            }
+          ]
+        },
+        "created_at": "2026-11-30T08:51:49Z"
+      }
+    ],
+    "created_at": "2026-11-30T08:51:50.628903Z"
+  }
+}

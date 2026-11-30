@@ -5,6 +5,8 @@
   same Groq key and process-wide rate-limit pacer as the teacher Virtual TA, so one `.env`
   powers both modules. Added during prototype integration.
 - `AnthropicTeachingModel` (`LLM_PROVIDER=anthropic`, optional): Claude via the `anthropic` SDK.
+- `LocalTeachingModel` (`LLM_PROVIDER=ollama` or `openai_compatible`, free, no key): any local
+  OpenAI-compatible server such as Ollama, LM Studio or llama.cpp (`LLM_BASE_URL`).
 To switch provider, add another class with the same `generate` method and a branch in
 `create_teaching_model`.
 
@@ -334,6 +336,77 @@ class GroqTeachingModel:
         )
 
 
+# --- Local OpenAI-compatible servers (free, offline-capable) ----------------------------------
+
+DEFAULT_LOCAL_BASE_URL = "http://localhost:11434/v1"  # Ollama
+DEFAULT_LOCAL_MODEL = "llama3.1:8b"
+LOCAL_TIMEOUT_S = 120.0  # CPU-only laptops are slow; the tutor falls back to built-in wording
+
+
+class LocalTeachingModel:
+    """Any OpenAI-compatible `/chat/completions` server: Ollama, LM Studio, llama.cpp, vLLM.
+
+    Uses httpx (already installed with the Groq/Anthropic SDKs): no extra dependency. Asks for
+    JSON-schema output and retries once with plain JSON mode for servers without schema support.
+    """
+
+    def __init__(self, base_url: str, model: str, api_key: str = "", client: Any = None) -> None:
+        import httpx
+
+        self._httpx = httpx
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+        headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+        self._client = client or httpx.Client(timeout=LOCAL_TIMEOUT_S, headers=headers)
+
+    def _post(self, body: dict[str, Any]) -> Any:
+        return self._client.post(f"{self.base_url}/chat/completions", json=body)
+
+    def generate(self, *, system: str, messages: list[dict[str, Any]]) -> str:
+        h = self._httpx
+        body: dict[str, Any] = {
+            "model": self.model,
+            "messages": [{"role": "system", "content": system}, *messages],
+            "temperature": 0.6,
+            "stream": False,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "instructor_reply", "schema": REPLY_SCHEMA},
+            },
+        }
+        try:
+            response = self._post(body)
+            if response.status_code == 400:  # server without json_schema support
+                body["response_format"] = {"type": "json_object"}
+                response = self._post(body)
+        except h.TimeoutException as exc:
+            raise provider_unavailable(
+                "The local AI model took too long to answer.", "timeout"
+            ) from exc
+        except h.HTTPError as exc:
+            raise provider_unavailable(
+                f"Couldn't reach the local AI server at {self.base_url}. Is it running?",
+                "connection",
+            ) from exc
+        if response.status_code == 404:
+            raise AppError(
+                503,
+                "ai_not_configured",
+                f"The local AI server has no model '{self.model}'. Pull it first, e.g. "
+                f"`ollama pull {self.model}`.",
+                {"capability": "LLM", "variables": ["LLM_MODEL"], "reason": "model_unavailable"},
+            )
+        if response.status_code >= 400:
+            logger.error("Local LLM error %s", response.status_code)
+            raise provider_unavailable("The local AI model returned an error.", "provider_error")
+        try:
+            return response.json()["choices"][0]["message"]["content"] or ""
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise provider_unavailable(
+                "The local AI model returned an unexpected response.", "bad_response"
+            ) from exc
+
+
 def create_teaching_model(settings: Settings) -> TeachingModel:
     """Build the configured model. Missing credentials -> 503 `ai_not_configured`."""
     require_llm(settings)
@@ -349,11 +422,17 @@ def create_teaching_model(settings: Settings) -> TeachingModel:
         return AnthropicTeachingModel(
             settings.llm_api_key, settings.llm_model.strip() or DEFAULT_ANTHROPIC_MODEL
         )
+    if provider in ("ollama", "openai_compatible", "lmstudio", "llamacpp"):
+        return LocalTeachingModel(
+            settings.llm_base_url.strip() or DEFAULT_LOCAL_BASE_URL,
+            settings.llm_model.strip() or DEFAULT_LOCAL_MODEL,
+            settings.llm_api_key,
+        )
     raise AppError(
         503,
         "ai_not_configured",
         f"LLM_PROVIDER '{settings.llm_provider}' is not supported by the instructor yet. "
-        "Use 'groq' or 'anthropic'.",
+        "Use 'groq', 'anthropic', 'ollama' or 'openai_compatible'.",
         {"capability": "LLM", "variables": ["LLM_PROVIDER"], "reason": "unsupported_provider"},
     )
 

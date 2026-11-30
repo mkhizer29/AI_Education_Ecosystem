@@ -243,6 +243,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/instructor/sessions/{session_id}/tutor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [Tutor] Plan progress, pending question and preferences of an adaptive session */
+        get: operations["get_tutor_state_api_v1_instructor_sessions__session_id__tutor_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** [Tutor] Change personality, teaching style, intensity, pace or custom instructions */
+        patch: operations["update_tutor_preferences_api_v1_instructor_sessions__session_id__tutor_patch"];
+        trace?: never;
+    };
+    "/api/v1/instructor/tutor/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [Tutor] Personalities and teaching styles the student can pick */
+        get: operations["get_catalog_api_v1_instructor_tutor_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/practice/attempts": {
         parameters: {
             query?: never;
@@ -371,6 +406,40 @@ export interface paths {
         };
         /** [P15] Mistake/misconception evidence for one student and topic */
         get: operations["get_student_topic_evidence_api_v1_students__student_id__topics__topic_id__evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{student_id}/topics/{topic_id}/learning-memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [Tutor] What the tutor remembers: mastery, misconceptions, pace, preferred style */
+        get: operations["get_learning_memory_api_v1_students__student_id__topics__topic_id__learning_memory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/classes/{class_id}/topics/{topic_id}/learning-signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [Virtual TA] Students who need attention, from adaptive-tutor evidence */
+        get: operations["get_learning_signals_api_v1_teacher_classes__class_id__topics__topic_id__learning_signals_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -576,6 +645,21 @@ export interface components {
              */
             target: "question" | "whiteboard";
         };
+        /** AskQuestionEvent */
+        AskQuestionEvent: {
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            question: components["schemas"]["TutorQuestion"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ask_question";
+        };
         /**
          * AssignmentTarget
          * @description What the student opens: practice questions (P05) or an AI revision lesson (P02).
@@ -724,6 +808,34 @@ export interface components {
              */
             topic_id: string;
         };
+        /**
+         * AwaitInputEvent
+         * @description Always the last event of an adaptive turn: stop talking and wait for the student.
+         */
+        AwaitInputEvent: {
+            /** Accepts */
+            accepts?: ("text" | "voice")[];
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /** Placeholder */
+            placeholder?: string | null;
+            /** Question Id */
+            question_id?: string | null;
+            /**
+             * Suggestions
+             * @description Quick replies, e.g. 'Give me a hint'.
+             */
+            suggestions?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "await_input";
+        };
         /** Board */
         Board: {
             /**
@@ -813,8 +925,35 @@ export interface components {
             speech_text?: string | null;
             /** Text */
             text: string;
+            /** @description Adaptive sessions, instructor messages only: the structured turn (move, assessment, ordered events). Null in chat mode. */
+            tutor?: components["schemas"]["TutorTurn"] | null;
             /** Whiteboard Actions */
-            whiteboard_actions?: (components["schemas"]["WriteMathAction"] | components["schemas"]["WriteTextAction"] | components["schemas"]["HighlightAction"] | components["schemas"]["ClearBoardAction"])[];
+            whiteboard_actions?: (components["schemas"]["WriteMathAction"] | components["schemas"]["WriteTextAction"] | components["schemas"]["HighlightAction"] | components["schemas"]["ClearBoardAction"] | components["schemas"]["PlotFunctionAction"] | components["schemas"]["DrawGeometryAction"])[];
+        };
+        /** ClassLearningSignals */
+        ClassLearningSignals: {
+            /**
+             * Class Id
+             * @description Prefixed identifier: `cls_...` (lowercase letters, digits, _).
+             * @example cls_demo_grade10
+             */
+            class_id: string;
+            /**
+             * Generated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            generated_at: string;
+            /** Needs Attention Count */
+            needs_attention_count: number;
+            /** Students */
+            students: components["schemas"]["StudentLearningSignal"][];
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
         };
         /** ClassMisconceptionSummary */
         ClassMisconceptionSummary: {
@@ -831,8 +970,13 @@ export interface components {
              * @example misc_sle_subtraction_sign_error
              */
             misconception_id: string;
-            /** Occurrences */
+            /**
+             * Occurrences
+             * @description Practice steps plus adaptive-tutor answers.
+             */
             occurrences: number;
+            /** Tutor Occurrences */
+            tutor_occurrences?: number;
         };
         /** ClassRoster */
         ClassRoster: {
@@ -873,6 +1017,8 @@ export interface components {
             student_count: number;
             /** Students With Attempts */
             students_with_attempts: number;
+            /** Students With Tutor Activity */
+            students_with_tutor_activity?: number;
             /**
              * Topic Id
              * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
@@ -893,6 +1039,34 @@ export interface components {
              * @enum {string}
              */
             type: "clear";
+        };
+        /** ClearBoardEvent */
+        ClearBoardEvent: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Beat */
+            beat: number;
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Gesture
+             * @default idle
+             * @enum {string}
+             */
+            gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "clear_board";
         };
         /**
          * Concept
@@ -915,6 +1089,31 @@ export interface components {
              * @example topic_simultaneous_linear_equations
              */
             topic_id: string;
+        };
+        /** ConceptMastery */
+        ConceptMastery: {
+            /** Concept Id */
+            concept_id?: string | null;
+            /** Evidence Count */
+            evidence_count: number;
+            /**
+             * Mastery
+             * @description 0.0–1.0.
+             */
+            mastery: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "weak" | "developing" | "secure" | "not_started";
+            /** Title */
+            title: string;
+            /**
+             * Unit Id
+             * @description Prefixed identifier: `unit_...` (lowercase letters, digits, _).
+             * @example unit_sle_elimination_add
+             */
+            unit_id: string;
         };
         /** ContentSource */
         ContentSource: {
@@ -982,6 +1181,60 @@ export interface components {
             /** Teachers */
             teachers: components["schemas"]["UserSummary"][];
         };
+        /** DrawDiagramEvent */
+        DrawDiagramEvent: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Beat */
+            beat: number;
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Gesture
+             * @default write
+             * @enum {string}
+             */
+            gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "draw_diagram";
+        };
+        /** DrawGeometryAction */
+        DrawGeometryAction: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Circles */
+            circles?: components["schemas"]["GeoCircle"][];
+            /** Points */
+            points: components["schemas"]["GeoPoint"][];
+            /** Polygons */
+            polygons?: components["schemas"]["GeoPolygon"][];
+            /** Right Angles */
+            right_angles?: components["schemas"]["GeoRightAngle"][];
+            /** Segments */
+            segments?: components["schemas"]["GeoSegment"][];
+            /** Title */
+            title?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "draw_geometry";
+        };
         /** ErrorBody */
         ErrorBody: {
             /**
@@ -1035,6 +1288,70 @@ export interface components {
             segment_id?: string | null;
             /** Start Ms */
             start_ms: number;
+        };
+        /** FeedbackEvent */
+        FeedbackEvent: {
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            misconception?: components["schemas"]["TutorMisconception"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "feedback";
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "correct" | "partially_correct" | "incorrect" | "unclear";
+        };
+        /** GeoCircle */
+        GeoCircle: {
+            /** Center */
+            center: string;
+            /** Radius */
+            radius: number;
+        };
+        /** GeoPoint */
+        GeoPoint: {
+            /** Id */
+            id: string;
+            /** Label */
+            label?: string | null;
+            /**
+             * X
+             * @description 0-10 drawing box, y up.
+             */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** GeoPolygon */
+        GeoPolygon: {
+            /** Points */
+            points: string[];
+        };
+        /** GeoRightAngle */
+        GeoRightAngle: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            /** Vertex */
+            vertex: string;
+        };
+        /** GeoSegment */
+        GeoSegment: {
+            /** From */
+            from: string;
+            /** Label */
+            label?: string | null;
+            /** To */
+            to: string;
         };
         /** HealthResponse */
         HealthResponse: {
@@ -1090,6 +1407,34 @@ export interface components {
              */
             type: "highlight";
         };
+        /** HighlightEvent */
+        HighlightEvent: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Beat */
+            beat: number;
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Gesture
+             * @default point
+             * @enum {string}
+             */
+            gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "highlight";
+        };
         /**
          * Hint
          * @description Returned by the hint endpoint and stored on the attempt (hint state lives server-side).
@@ -1137,6 +1482,29 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** HintEvent */
+        HintEvent: {
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Level
+             * @description 1 nudge, 2 guided, 3 explicit next step.
+             */
+            level: number;
+            /** Speech Text */
+            speech_text: string;
+            /** Text */
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "give_hint";
+        };
         /** HintRequest */
         HintRequest: {
             /**
@@ -1144,6 +1512,34 @@ export interface components {
              * @description Step the hint is about; null means 'help with the next step'.
              */
             step_id?: string | null;
+        };
+        /** IncorrectAnswerRecord */
+        IncorrectAnswerRecord: {
+            /**
+             * Answered At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            answered_at: string;
+            /** Diagnosis */
+            diagnosis?: string | null;
+            /** Misconception Id */
+            misconception_id?: string | null;
+            /** Question */
+            question: string;
+            /** Student Answer */
+            student_answer: string;
+            /**
+             * Unit Id
+             * @description Prefixed identifier: `unit_...` (lowercase letters, digits, _).
+             * @example unit_sle_elimination_add
+             */
+            unit_id: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "correct" | "partially_correct" | "incorrect" | "unclear";
         };
         /** LearningObjective */
         LearningObjective: {
@@ -1166,6 +1562,20 @@ export interface components {
              * @example topic_simultaneous_linear_equations
              */
             topic_id: string;
+        };
+        /** LearningPace */
+        LearningPace: {
+            /** Avg Attempts Per Question */
+            avg_attempts_per_question?: number | null;
+            /** Avg Response Seconds */
+            avg_response_seconds?: number | null;
+            /**
+             * Label
+             * @enum {string}
+             */
+            label: "needs_more_time" | "steady" | "quick" | "unknown";
+            /** Questions Answered */
+            questions_answered: number;
         };
         /** Lesson */
         Lesson: {
@@ -1244,6 +1654,12 @@ export interface components {
             /** Messages */
             messages?: components["schemas"]["ChatMessage"][];
             /**
+             * Mode
+             * @description adaptive or chat (see the request).
+             * @enum {string}
+             */
+            mode?: "adaptive" | "chat";
+            /**
              * Session Id
              * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
              * @example ses_3f9a1c2b7d4e4b0a
@@ -1260,6 +1676,8 @@ export interface components {
              * @example stu_demo_ali
              */
             student_id: string;
+            /** @description Adaptive sessions only: plan progress and pending question. */
+            tutor?: components["schemas"]["TutorSessionState"] | null;
         };
         /** LessonSummary */
         LessonSummary: {
@@ -1284,7 +1702,8 @@ export interface components {
         };
         /**
          * MasteryEstimate
-         * @description Optional in the prototype (null). Knowledge tracing arrives in A04.
+         * @description Null until the student has answered adaptive-tutor questions on the topic; then a Bayesian
+         *     knowledge-tracing estimate (`method: "bkt_tutor"`) averaged over the topic's tutor units.
          */
         MasteryEstimate: {
             /** Evidence Count */
@@ -1325,7 +1744,10 @@ export interface components {
         MisconceptionEvidence: {
             /** Concept Id */
             concept_id?: string | null;
-            /** Examples */
+            /**
+             * Examples
+             * @description Practice steps only (may be empty).
+             */
             examples: components["schemas"]["StepEvidence"][];
             /** Label */
             label: string;
@@ -1341,8 +1763,16 @@ export interface components {
              * @example misc_sle_subtraction_sign_error
              */
             misconception_id: string;
-            /** Occurrences */
+            /**
+             * Occurrences
+             * @description Practice steps plus adaptive-tutor answers.
+             */
             occurrences: number;
+            /**
+             * Tutor Occurrences
+             * @description How many of `occurrences` came from adaptive-tutor answers.
+             */
+            tutor_occurrences?: number;
         };
         /** MisconceptionMatch */
         MisconceptionMatch: {
@@ -1359,6 +1789,150 @@ export interface components {
              * @example misc_sle_subtraction_sign_error
              */
             misconception_id: string;
+        };
+        /** MisconceptionRecord */
+        MisconceptionRecord: {
+            /** Concept Id */
+            concept_id?: string | null;
+            /**
+             * Examples
+             * @description The student's own answers.
+             */
+            examples?: string[];
+            /** Label */
+            label: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            last_seen_at: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
+            /** Occurrences */
+            occurrences: number;
+            /**
+             * Resolved
+             * @description Two or more later correct answers on the same concept.
+             */
+            resolved: boolean;
+        };
+        /** PersonalityProfile */
+        PersonalityProfile: {
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /**
+             * Personality Id
+             * @enum {string}
+             */
+            personality_id: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /** Sample Line */
+            sample_line: string;
+            /** Tagline */
+            tagline: string;
+            voice: components["schemas"]["VoiceHints"];
+        };
+        /** PlotAnimation */
+        PlotAnimation: {
+            /**
+             * Parameter
+             * @description Not x, y or e.
+             */
+            parameter: string;
+        };
+        /** PlotFunctionAction */
+        PlotFunctionAction: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            animate?: components["schemas"]["PlotAnimation"] | null;
+            /** Functions */
+            functions: components["schemas"]["PlotFunctionSpec"][];
+            /** Parameters */
+            parameters?: components["schemas"]["PlotParameter"][];
+            /** Points */
+            points?: components["schemas"]["PlotPoint"][];
+            /** Title */
+            title?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "plot_function";
+            /** X Range */
+            x_range?: number[];
+            /** Y Range */
+            y_range?: number[];
+        };
+        /** PlotFunctionSpec */
+        PlotFunctionSpec: {
+            /**
+             * Expression
+             * @description Right-hand side in x, e.g. '2*x + 1'.
+             */
+            expression: string;
+            /** Label */
+            label?: string | null;
+        };
+        /** PlotGraphEvent */
+        PlotGraphEvent: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Beat */
+            beat: number;
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Gesture
+             * @default point
+             * @enum {string}
+             */
+            gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "plot_graph";
+        };
+        /** PlotParameter */
+        PlotParameter: {
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+            /**
+             * Name
+             * @description Not x, y or e.
+             */
+            name: string;
+            /** Value */
+            value: number;
+        };
+        /** PlotPoint */
+        PlotPoint: {
+            /** Label */
+            label?: string | null;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /** ProviderStatus */
         ProviderStatus: {
@@ -1596,6 +2170,51 @@ export interface components {
             /** Annotations */
             annotations: components["schemas"]["Annotation"][];
         };
+        /**
+         * SpeakEvent
+         * @description One spoken beat. Board events that follow it (until the next `speak`) belong to the same
+         *     beat: write them while this line is being said.
+         */
+        SpeakEvent: {
+            /**
+             * Beat
+             * @description Beat number within the turn (0-based).
+             */
+            beat: number;
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Gesture
+             * @default explain
+             * @enum {string}
+             */
+            gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
+            /**
+             * Speech Text
+             * @description Plain words for text-to-speech.
+             */
+            speech_text: string;
+            /**
+             * Text
+             * @description Chat wording, with inline $LaTeX$.
+             */
+            text: string;
+            /**
+             * Tone
+             * @default neutral
+             * @enum {string}
+             */
+            tone: "neutral" | "encouraging" | "celebrating" | "playful" | "serious" | "curious";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "speak";
+        };
         /** StartAttemptRequest */
         StartAttemptRequest: {
             /** Assignment Id */
@@ -1623,6 +2242,14 @@ export interface components {
         /** StartLessonSessionRequest */
         StartLessonSessionRequest: {
             context: components["schemas"]["LessonContext"];
+            /**
+             * Mode
+             * @description adaptive: the teaching engine leads one concept at a time and opens the lesson itself; chat: the original free-form P02 conversation.
+             * @enum {string}
+             */
+            mode?: "adaptive" | "chat";
+            /** @description Adaptive mode only. Defaults: supportive_friend, auto pace. */
+            preferences?: components["schemas"]["TutorPreferences"] | null;
             /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
@@ -1693,6 +2320,28 @@ export interface components {
              */
             step_id: string;
         };
+        /** StruggleSignal */
+        StruggleSignal: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "repeated_misconception" | "stuck_on_question" | "unit_not_mastered" | "many_alternative_requests" | "low_confidence";
+            /** Message */
+            message: string;
+            /** Misconception Id */
+            misconception_id?: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            occurred_at: string;
+            /** Session Id */
+            session_id?: string | null;
+            /** Unit Id */
+            unit_id?: string | null;
+        };
         /** StudentAttemptHistory */
         StudentAttemptHistory: {
             /** Attempts */
@@ -1705,6 +2354,68 @@ export interface components {
             student_id: string;
             /** Topic Id */
             topic_id?: string | null;
+        };
+        /** StudentLearningMemory */
+        StudentLearningMemory: {
+            /** Alternative Explanations Requested */
+            alternative_explanations_requested: number;
+            /** Concepts */
+            concepts: components["schemas"]["ConceptMastery"][];
+            /** Correct Answers */
+            correct_answers: number;
+            /** Hints Used */
+            hints_used: number;
+            /** Misconceptions */
+            misconceptions: components["schemas"]["MisconceptionRecord"][];
+            pace: components["schemas"]["LearningPace"];
+            /** Questions Answered */
+            questions_answered: number;
+            /** Recent Incorrect Answers */
+            recent_incorrect_answers: components["schemas"]["IncorrectAnswerRecord"][];
+            /** Sessions Count */
+            sessions_count: number;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            teaching_style: components["schemas"]["TeachingStyleMemory"];
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Weak Unit Ids */
+            weak_unit_ids: string[];
+        };
+        /** StudentLearningSignal */
+        StudentLearningSignal: {
+            /** Active Misconceptions */
+            active_misconceptions: components["schemas"]["MisconceptionRecord"][];
+            /**
+             * Headline
+             * @description One plain-English sentence for the teacher.
+             */
+            headline: string;
+            /** Last Active At */
+            last_active_at?: string | null;
+            /** Overall Mastery */
+            overall_mastery?: number | null;
+            pace: components["schemas"]["LearningPace"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "needs_attention" | "progressing" | "secure" | "not_started";
+            /** Struggles */
+            struggles: components["schemas"]["StruggleSignal"][];
+            student: components["schemas"]["UserSummary"];
+            /** Weak Units */
+            weak_units: components["schemas"]["ConceptMastery"][];
         };
         /** StudentMessageRequest */
         StudentMessageRequest: {
@@ -1759,6 +2470,21 @@ export interface components {
              * @example topic_simultaneous_linear_equations
              */
             topic_id: string;
+        };
+        /** StyleEffectiveness */
+        StyleEffectiveness: {
+            /**
+             * Teaching Style
+             * @enum {string}
+             */
+            teaching_style: "step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique";
+            /**
+             * Times Helped
+             * @description Followed by a correct answer.
+             */
+            times_helped: number;
+            /** Times Used */
+            times_used: number;
         };
         /** Subject */
         Subject: {
@@ -1918,6 +2644,35 @@ export interface components {
             observation_id: string;
             /** Text */
             text: string;
+        };
+        /** TeachingStyleMemory */
+        TeachingStyleMemory: {
+            /**
+             * Chosen
+             * @description Set by the student.
+             */
+            chosen?: ("step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique") | null;
+            /** Effectiveness */
+            effectiveness?: components["schemas"]["StyleEffectiveness"][];
+            /**
+             * Inferred
+             * @description The style that has helped this student most.
+             */
+            inferred?: ("step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique") | null;
+            /** Personality */
+            personality?: ("supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused") | null;
+        };
+        /** TeachingStyleProfile */
+        TeachingStyleProfile: {
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /**
+             * Teaching Style
+             * @enum {string}
+             */
+            teaching_style: "step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique";
         };
         /** TopicDetail */
         TopicDetail: {
@@ -2086,6 +2841,280 @@ export interface components {
              */
             uncertain: boolean;
         };
+        /**
+         * TutorAssessment
+         * @description How the engine read the student's message that triggered this turn.
+         */
+        TutorAssessment: {
+            /** Correct Parts */
+            correct_parts?: string[];
+            /**
+             * Diagnosis
+             * @description Short machine-readable reason, e.g. 'sign_error', 'swapped'.
+             */
+            diagnosis?: string | null;
+            /**
+             * Intent
+             * @enum {string}
+             */
+            intent: "answer" | "dont_know" | "ask_hint" | "ask_alternative" | "ask_question" | "ready" | "slow_down" | "speed_up" | "greeting" | "other";
+            /**
+             * Method
+             * @default none
+             * @enum {string}
+             */
+            method: "symbolic" | "rule" | "llm" | "none";
+            misconception?: components["schemas"]["TutorMisconception"] | null;
+            /** Missing Parts */
+            missing_parts?: string[];
+            /** Question Id */
+            question_id?: string | null;
+            /** Response Seconds */
+            response_seconds?: number | null;
+            /** Verdict */
+            verdict?: ("correct" | "partially_correct" | "incorrect" | "unclear") | null;
+        };
+        /** TutorCatalog */
+        TutorCatalog: {
+            default_preferences: components["schemas"]["TutorPreferences"];
+            /** Personalities */
+            personalities: components["schemas"]["PersonalityProfile"][];
+            /** Teaching Styles */
+            teaching_styles: components["schemas"]["TeachingStyleProfile"][];
+        };
+        /** TutorMisconception */
+        TutorMisconception: {
+            /**
+             * Confidence
+             * @description 0.0–1.0.
+             */
+            confidence: number;
+            /** Label */
+            label: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
+        };
+        /**
+         * TutorPreferences
+         * @description How the tutor teaches. Independent of the avatar the student picks.
+         */
+        TutorPreferences: {
+            /**
+             * Custom Instructions
+             * @description Student's own wishes (e.g. 'use cricket examples'). Safety rules still apply.
+             */
+            custom_instructions?: string | null;
+            /**
+             * Intensity
+             * @description How strongly the personality shows.
+             */
+            intensity?: number;
+            /**
+             * Pace
+             * @enum {string}
+             */
+            pace?: "auto" | "slower" | "faster";
+            /**
+             * Personality
+             * @enum {string}
+             */
+            personality?: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /**
+             * Teaching Style
+             * @description Preferred explanation style; null lets the tutor adapt.
+             */
+            teaching_style?: ("step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique") | null;
+        };
+        /**
+         * TutorQuestion
+         * @description A question the tutor asked and is waiting on. The answer key never leaves the server.
+         */
+        TutorQuestion: {
+            /**
+             * Answer Example
+             * @description Shape of a valid answer, e.g. 'x = ..., y = ...' (no values).
+             */
+            answer_example?: string | null;
+            /**
+             * Answer Format
+             * @enum {string}
+             */
+            answer_format: "equation" | "values" | "number" | "choice" | "free_text";
+            /**
+             * Asked At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            asked_at: string;
+            /**
+             * Attempt
+             * @description 1 on first asking; increases after each retry.
+             */
+            attempt: number;
+            /**
+             * Choices
+             * @description Only for answer_format=choice.
+             */
+            choices?: string[];
+            /** Concept Id */
+            concept_id?: string | null;
+            /**
+             * Difficulty
+             * @enum {string}
+             */
+            difficulty: "easy" | "medium" | "hard";
+            /**
+             * Prompt
+             * @description Chat wording, with inline $LaTeX$.
+             */
+            prompt: string;
+            /**
+             * Prompt Speech
+             * @description Plain spoken wording.
+             */
+            prompt_speech: string;
+            /**
+             * Question Id
+             * @description Prefixed identifier: `tq_...` (lowercase letters, digits, _).
+             * @example tq_5b7e2a9c1d3f4e60
+             */
+            question_id: string;
+            /**
+             * Unit Id
+             * @description Prefixed identifier: `unit_...` (lowercase letters, digits, _).
+             * @example unit_sle_elimination_add
+             */
+            unit_id: string;
+            /**
+             * Variables
+             * @description Unknowns the answer uses.
+             */
+            variables?: string[];
+        };
+        /** TutorSessionState */
+        TutorSessionState: {
+            /** Current Unit Id */
+            current_unit_id?: string | null;
+            /**
+             * Custom Instructions Adjusted
+             * @description True when unsafe parts of custom instructions were ignored.
+             * @default false
+             */
+            custom_instructions_adjusted: boolean;
+            /**
+             * Pace
+             * @enum {string}
+             */
+            pace: "needs_more_time" | "steady" | "quick" | "unknown";
+            pending_question?: components["schemas"]["TutorQuestion"] | null;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "teaching" | "awaiting_answer" | "completed";
+            preferences: components["schemas"]["TutorPreferences"];
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique";
+            /** Units */
+            units: components["schemas"]["TutorUnitProgress"][];
+        };
+        /**
+         * TutorTurn
+         * @description Attached to every instructor message of an adaptive session (`ChatMessage.tutor`).
+         */
+        TutorTurn: {
+            assessment?: components["schemas"]["TutorAssessment"] | null;
+            /** Awaiting Question Id */
+            awaiting_question_id?: string | null;
+            /** Concept Id */
+            concept_id?: string | null;
+            /** Events */
+            events: (components["schemas"]["SpeakEvent"] | components["schemas"]["WriteBoardEvent"] | components["schemas"]["HighlightEvent"] | components["schemas"]["PlotGraphEvent"] | components["schemas"]["DrawDiagramEvent"] | components["schemas"]["ClearBoardEvent"] | components["schemas"]["FeedbackEvent"] | components["schemas"]["HintEvent"] | components["schemas"]["AskQuestionEvent"] | components["schemas"]["AwaitInputEvent"])[];
+            /**
+             * Mastery
+             * @description Estimated mastery of the current unit (0-1).
+             */
+            mastery: number;
+            /**
+             * Move
+             * @enum {string}
+             */
+            move: "introduce" | "teach" | "praise_advance" | "praise_practice" | "targeted_feedback" | "hint" | "reteach" | "worked_step" | "answer_question" | "clarify" | "complete";
+            /**
+             * Personality
+             * @enum {string}
+             */
+            personality: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "teaching" | "awaiting_answer" | "completed";
+            /**
+             * Rendered By
+             * @description llm = phrased by the configured model; offline = built-in wording (no key, rate limit or a reply that failed validation).
+             * @enum {string}
+             */
+            rendered_by: "llm" | "offline";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "explore" | "worked_example" | "try_it" | "feedback" | "recap";
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique";
+            /** Unit Count */
+            unit_count: number;
+            /** Unit Id */
+            unit_id?: string | null;
+            /** Unit Index */
+            unit_index: number;
+            /** Unit Title */
+            unit_title?: string | null;
+        };
+        /** TutorUnitProgress */
+        TutorUnitProgress: {
+            /** Concept Id */
+            concept_id?: string | null;
+            /** Correct Answers */
+            correct_answers: number;
+            /**
+             * Mastery
+             * @description 0.0–1.0.
+             */
+            mastery: number;
+            /** Questions Asked */
+            questions_asked: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_started" | "in_progress" | "mastered" | "needs_review";
+            /** Title */
+            title: string;
+            /**
+             * Unit Id
+             * @description Prefixed identifier: `unit_...` (lowercase letters, digits, _).
+             * @example unit_sle_elimination_add
+             */
+            unit_id: string;
+        };
         /** UpdateAssignmentStatusRequest */
         UpdateAssignmentStatusRequest: {
             /**
@@ -2093,6 +3122,28 @@ export interface components {
              * @enum {string}
              */
             status: "assigned" | "in_progress" | "completed";
+        };
+        /**
+         * UpdateTutorPreferencesRequest
+         * @description Partial update: only the fields sent are changed. Send `null` to clear an optional field.
+         */
+        UpdateTutorPreferencesRequest: {
+            /** Custom Instructions */
+            custom_instructions?: string | null;
+            /** Intensity */
+            intensity?: number | null;
+            /** Pace */
+            pace?: ("auto" | "slower" | "faster") | null;
+            /** Personality */
+            personality?: ("supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused") | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /** Teaching Style */
+            teaching_style?: ("step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique") | null;
         };
         /** UserSummary */
         UserSummary: {
@@ -2109,6 +3160,16 @@ export interface components {
              */
             user_id: string;
         };
+        /**
+         * VoiceHints
+         * @description Suggested text-to-speech settings (browser `speechSynthesis` rate/pitch scale).
+         */
+        VoiceHints: {
+            /** Pitch */
+            pitch: number;
+            /** Rate */
+            rate: number;
+        };
         /** WorkedExample */
         WorkedExample: {
             /** Problem */
@@ -2119,6 +3180,37 @@ export interface components {
             steps: components["schemas"]["ReferenceStep"][];
             /** Title */
             title: string;
+        };
+        /**
+         * WriteBoardEvent
+         * @description Reveal a `write_math` / `write_text` whiteboard action of this message.
+         */
+        WriteBoardEvent: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Beat */
+            beat: number;
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Gesture
+             * @default write
+             * @enum {string}
+             */
+            gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "write_board";
         };
         /** WriteMathAction */
         WriteMathAction: {
@@ -3064,6 +4156,157 @@ export interface operations {
             };
         };
     };
+    get_tutor_state_api_v1_instructor_sessions__session_id__tutor_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorSessionState"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_tutor_preferences_api_v1_instructor_sessions__session_id__tutor_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTutorPreferencesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorSessionState"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_catalog_api_v1_instructor_tutor_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorCatalog"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     start_attempt_api_v1_practice_attempts_post: {
         parameters: {
             query?: never;
@@ -3616,6 +4859,112 @@ export interface operations {
             };
             /** @description Required AI provider is not configured. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_learning_memory_api_v1_students__student_id__topics__topic_id__learning_memory_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentLearningMemory"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_learning_signals_api_v1_teacher_classes__class_id__topics__topic_id__learning_signals_get: {
+        parameters: {
+            query?: {
+                teacher_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `cls_...` (lowercase letters, digits, _). */
+                class_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassLearningSignals"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

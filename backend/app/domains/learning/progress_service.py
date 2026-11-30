@@ -15,6 +15,7 @@ from app.contracts.learning import (
     ClassRoster,
     ClassTopicInsights,
     CreateRevisionAssignmentRequest,
+    MasteryEstimate,
     MisconceptionEvidence,
     RevisionAssignment,
     RevisionAssignmentList,
@@ -39,6 +40,7 @@ from app.db.models import (
     UserRow,
 )
 from app.domains.learning import mappers
+from app.domains.tutor import signals as tutor_signals
 
 MAX_EVIDENCE_EXAMPLES = 3
 _STATUS_ORDER = {"assigned": 0, "in_progress": 1, "completed": 2}
@@ -157,23 +159,34 @@ def get_student_topic_evidence(db: Session, student_id: str, topic_id: str) -> S
     grouped: dict[str, list[AttemptStepRow]] = defaultdict(list)
     for s in _evidence_steps(steps):
         grouped[s.misconception_id].append(s)
-    info = mappers.misconceptions_by_id(db, grouped)
-    misconceptions = [
-        MisconceptionEvidence(
-            misconception_id=mid,
-            label=info[mid].label,
-            concept_id=info[mid].concept_id,
-            occurrences=len(rows),
-            last_seen_at=mappers.as_utc(rows[0].submitted_at),
-            examples=[
-                StepEvidence(attempt_id=r.attempt_id, step_id=r.id, expression=r.expression)
-                for r in rows[:MAX_EVIDENCE_EXAMPLES]
-            ],
+    # Adaptive-tutor answers diagnosed with a misconception count as evidence too.
+    tutor_rows = defaultdict(list)
+    for e in tutor_signals.misconception_events(db, [student_id], topic_id):
+        tutor_rows[e.misconception_id].append(e)
+    info = mappers.misconceptions_by_id(db, set(grouped) | set(tutor_rows))
+    misconceptions = []
+    for mid in set(grouped) | set(tutor_rows):
+        if mid not in info:
+            continue
+        rows, tutored = grouped.get(mid, []), tutor_rows.get(mid, [])
+        seen = [mappers.as_utc(r.submitted_at) for r in rows[:1]]
+        seen += [mappers.as_utc(e.created_at) for e in tutored[:1]]
+        misconceptions.append(
+            MisconceptionEvidence(
+                misconception_id=mid,
+                label=info[mid].label,
+                concept_id=info[mid].concept_id,
+                occurrences=len(rows) + len(tutored),
+                tutor_occurrences=len(tutored),
+                last_seen_at=max(seen),
+                examples=[
+                    StepEvidence(attempt_id=r.attempt_id, step_id=r.id, expression=r.expression)
+                    for r in rows[:MAX_EVIDENCE_EXAMPLES]
+                ],
+            )
         )
-        for mid, rows in grouped.items()
-        if mid in info
-    ]
     misconceptions.sort(key=lambda m: (-m.occurrences, m.misconception_id))
+    estimate = tutor_signals.mastery_estimate(db, student_id, topic_id)
     return StudentTopicEvidence(
         student_id=student_id,
         topic_id=topic_id,
@@ -182,7 +195,9 @@ def get_student_topic_evidence(db: Session, student_id: str, topic_id: str) -> S
         incorrect_steps=sum(s.verdict == "incorrect" for s in steps),
         hints_used=sum(len(hints[a]) for a in ids),
         misconceptions=misconceptions,
-        mastery=None,
+        mastery=MasteryEstimate(value=estimate[0], method="bkt_tutor", evidence_count=estimate[1])
+        if estimate
+        else None,
         generated_at=utcnow(),
     )
 
@@ -212,27 +227,40 @@ def get_class_topic_insights(db: Session, class_id: str, topic_id: str) -> Class
     grouped: dict[str, list[AttemptStepRow]] = defaultdict(list)
     for s in _evidence_steps(steps):
         grouped[s.misconception_id].append(s)
-    info = mappers.misconceptions_by_id(db, grouped)
-    summaries = [
-        ClassMisconceptionSummary(
-            misconception_id=mid,
-            label=info[mid].label,
-            concept_id=info[mid].concept_id,
-            affected_student_ids=sorted({student_of[r.attempt_id] for r in rows}),
-            occurrences=len(rows),
-            example=StepEvidence(
-                attempt_id=rows[0].attempt_id, step_id=rows[0].id, expression=rows[0].expression
-            ),
+    tutor_events = tutor_signals.misconception_events(db, student_ids, topic_id)
+    tutor_rows = defaultdict(list)
+    for e in tutor_events:
+        tutor_rows[e.misconception_id].append(e)
+    info = mappers.misconceptions_by_id(db, set(grouped) | set(tutor_rows))
+    summaries = []
+    for mid in set(grouped) | set(tutor_rows):
+        if mid not in info:
+            continue
+        rows, tutored = grouped.get(mid, []), tutor_rows.get(mid, [])
+        summaries.append(
+            ClassMisconceptionSummary(
+                misconception_id=mid,
+                label=info[mid].label,
+                concept_id=info[mid].concept_id,
+                affected_student_ids=sorted(
+                    {student_of[r.attempt_id] for r in rows} | {e.student_id for e in tutored}
+                ),
+                occurrences=len(rows) + len(tutored),
+                tutor_occurrences=len(tutored),
+                example=StepEvidence(
+                    attempt_id=rows[0].attempt_id, step_id=rows[0].id, expression=rows[0].expression
+                )
+                if rows
+                else None,
+            )
         )
-        for mid, rows in grouped.items()
-        if mid in info
-    ]
     summaries.sort(key=lambda m: (-len(m.affected_student_ids), -m.occurrences, m.misconception_id))
     return ClassTopicInsights(
         class_id=class_id,
         topic_id=topic_id,
         student_count=len(student_ids),
         students_with_attempts=len(set(student_of.values())),
+        students_with_tutor_activity=tutor_signals.active_students(db, student_ids, topic_id),
         misconceptions=summaries,
         generated_at=utcnow(),
     )

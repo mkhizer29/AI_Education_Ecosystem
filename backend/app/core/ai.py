@@ -15,9 +15,20 @@ def _status(provider: str, key: str) -> ProviderStatus:
     return ProviderStatus(provider=provider or None, configured=bool(provider and key))
 
 
+# LLM providers that run locally (free, no key): Ollama, LM Studio, llama.cpp server, vLLM.
+LOCAL_LLM_PROVIDERS = {"ollama", "openai_compatible", "lmstudio", "llamacpp"}
+
+
+def _llm_status(settings: Settings) -> ProviderStatus:
+    provider = settings.llm_provider.strip().lower()
+    if provider in LOCAL_LLM_PROVIDERS:
+        return ProviderStatus(provider=provider, configured=True)
+    return _status(settings.llm_provider, settings.llm_api_key)
+
+
 def ai_status(settings: Settings) -> AIConfigurationStatus:
     return AIConfigurationStatus(
-        llm=_status(settings.llm_provider, settings.llm_api_key),
+        llm=_llm_status(settings),
         speech_to_text=_status(settings.stt_provider, settings.stt_api_key),
         text_to_speech=_status(settings.tts_provider, settings.tts_api_key),
     )

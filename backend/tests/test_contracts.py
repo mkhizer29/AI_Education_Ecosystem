@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel
 
-from app.contracts import common, curriculum, instructor, learning, practice, teacher
+from app.contracts import common, curriculum, instructor, learning, practice, teacher, tutor
 from app.core.config import REPO_ROOT
 from app.db.seed import load_seed_files
 from app.scripts.export_openapi import OPENAPI_PATH, build_openapi, render
@@ -17,7 +17,7 @@ FIXTURES = sorted(FIXTURE_DIR.rglob("*.json"))
 
 CONTRACTS: dict[str, type[BaseModel]] = {
     name: obj
-    for module in (common, curriculum, instructor, practice, teacher, learning)
+    for module in (common, curriculum, instructor, practice, teacher, learning, tutor)
     for name, obj in inspect.getmembers(module, inspect.isclass)
     if issubclass(obj, BaseModel) and obj.__module__ == module.__name__
 }

@@ -29,8 +29,13 @@ router = APIRouter(prefix="/instructor", tags=["instructor"], responses=PLACEHOL
     status_code=201,
     summary="[P02] Start a lesson session",
 )
-def start_session(body: StartLessonSessionRequest, db: DbSession) -> LessonSession:
-    return service.start_session(db, body)
+def start_session(
+    body: StartLessonSessionRequest,
+    db: DbSession,
+    settings: AppSettings,
+    model_factory: Annotated[ModelFactory, Depends(get_model_factory)],
+) -> LessonSession:
+    return service.start_session(db, body, settings, model_factory)
 
 
 @router.get(

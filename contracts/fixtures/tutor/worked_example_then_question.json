@@ -1,0 +1,205 @@
+{
+  "contract": "StudentMessageResponse",
+  "description": "After 'ok': a worked example written line by line, then a fresh question (ask_question) and await_input.",
+  "example": {
+    "student_message": {
+      "message_id": "msg_504d114fed624494",
+      "session_id": "ses_9aa7c14c309846f4",
+      "role": "student",
+      "text": "ok, show me an example",
+      "input_mode": "text",
+      "speech_text": null,
+      "whiteboard_actions": [],
+      "tutor": null,
+      "created_at": "2026-11-30T08:51:54Z"
+    },
+    "instructor_message": {
+      "message_id": "msg_86517509a08e44ad",
+      "session_id": "ses_9aa7c14c309846f4",
+      "role": "instructor",
+      "text": "Watch closely. I'll do one, then it's your turn to shine.\n\nWatch this one. Multiply every term of $x + 3y = 6$ by $2$.\n\nMultiply all three terms by $2$: $2x + 6y = 12$.\n\nYour turn. Multiply every term of $3x + 3y = 27$ by $2$. Write the new equation.",
+      "input_mode": null,
+      "speech_text": "Watch closely. I'll do one, then it's your turn to shine. Watch this one. Multiply every term of x plus 3y equals 6 by 2. Multiply all three terms by 2: 2 x plus 6 y equals 12. Your turn. Multiply every term of 3 x plus 3 y equals 27 by 2. Write the new equation.",
+      "whiteboard_actions": [
+        {
+          "type": "clear",
+          "action_id": "wb_001"
+        },
+        {
+          "type": "write_math",
+          "action_id": "wb_002",
+          "latex": "x + 3y = 6 \\quad (\\times 2)",
+          "label": null
+        },
+        {
+          "type": "write_math",
+          "action_id": "wb_003",
+          "latex": "2 \\times (x + 3y) = 2 \\times 6",
+          "label": null
+        },
+        {
+          "type": "write_math",
+          "action_id": "wb_004",
+          "latex": "2x + 6y = 12",
+          "label": "\\times 2"
+        },
+        {
+          "type": "highlight",
+          "action_id": "wb_005",
+          "target_action_id": "wb_004",
+          "color": "green",
+          "note": "every term scaled"
+        },
+        {
+          "type": "write_math",
+          "action_id": "wb_006",
+          "latex": "3x + 3y = 27 \\quad (\\times 2)",
+          "label": null
+        }
+      ],
+      "tutor": {
+        "move": "teach",
+        "phase": "awaiting_answer",
+        "stage": "worked_example",
+        "unit_id": "unit_sle_scaling",
+        "unit_title": "Scaling an equation",
+        "concept_id": "concept_sle_scaling",
+        "unit_index": 4,
+        "unit_count": 6,
+        "mastery": 0.25,
+        "strategy": "step_by_step",
+        "personality": "playful_savage",
+        "rendered_by": "offline",
+        "awaiting_question_id": "tq_efb6e393096441d3",
+        "assessment": {
+          "intent": "ready",
+          "question_id": null,
+          "verdict": null,
+          "misconception": null,
+          "diagnosis": null,
+          "correct_parts": [],
+          "missing_parts": [],
+          "method": "none",
+          "response_seconds": null
+        },
+        "events": [
+          {
+            "type": "clear_board",
+            "event_id": "ev_001",
+            "beat": 0,
+            "action_id": "wb_001",
+            "gesture": "idle"
+          },
+          {
+            "type": "speak",
+            "event_id": "ev_002",
+            "beat": 0,
+            "text": "Watch closely. I'll do one, then it's your turn to shine.",
+            "speech_text": "Watch closely. I'll do one, then it's your turn to shine.",
+            "tone": "playful",
+            "gesture": "explain"
+          },
+          {
+            "type": "speak",
+            "event_id": "ev_003",
+            "beat": 1,
+            "text": "Watch this one. Multiply every term of $x + 3y = 6$ by $2$.",
+            "speech_text": "Watch this one. Multiply every term of x plus 3y equals 6 by 2.",
+            "tone": "neutral",
+            "gesture": "point"
+          },
+          {
+            "type": "write_board",
+            "event_id": "ev_004",
+            "beat": 1,
+            "action_id": "wb_002",
+            "gesture": "write"
+          },
+          {
+            "type": "speak",
+            "event_id": "ev_005",
+            "beat": 2,
+            "text": "Multiply all three terms by $2$: $2x + 6y = 12$.",
+            "speech_text": "Multiply all three terms by 2: 2 x plus 6 y equals 12.",
+            "tone": "neutral",
+            "gesture": "write"
+          },
+          {
+            "type": "write_board",
+            "event_id": "ev_006",
+            "beat": 2,
+            "action_id": "wb_003",
+            "gesture": "write"
+          },
+          {
+            "type": "write_board",
+            "event_id": "ev_007",
+            "beat": 2,
+            "action_id": "wb_004",
+            "gesture": "write"
+          },
+          {
+            "type": "highlight",
+            "event_id": "ev_008",
+            "beat": 2,
+            "action_id": "wb_005",
+            "gesture": "point"
+          },
+          {
+            "type": "speak",
+            "event_id": "ev_009",
+            "beat": 3,
+            "text": "Your turn. Multiply every term of $3x + 3y = 27$ by $2$. Write the new equation.",
+            "speech_text": "Your turn. Multiply every term of 3 x plus 3 y equals 27 by 2. Write the new equation.",
+            "tone": "curious",
+            "gesture": "point"
+          },
+          {
+            "type": "write_board",
+            "event_id": "ev_010",
+            "beat": 3,
+            "action_id": "wb_006",
+            "gesture": "write"
+          },
+          {
+            "type": "ask_question",
+            "event_id": "ev_011",
+            "question": {
+              "question_id": "tq_efb6e393096441d3",
+              "unit_id": "unit_sle_scaling",
+              "concept_id": "concept_sle_scaling",
+              "prompt": "Multiply every term of $3x + 3y = 27$ by $2$. Write the new equation.",
+              "prompt_speech": "Multiply every term of 3 x plus 3 y equals 27 by 2. Write the new equation.",
+              "answer_format": "equation",
+              "variables": [
+                "x",
+                "y"
+              ],
+              "choices": [],
+              "answer_example": "?x + ?y = ?",
+              "difficulty": "easy",
+              "attempt": 1,
+              "asked_at": "2026-11-30T08:51:54Z"
+            }
+          },
+          {
+            "type": "await_input",
+            "event_id": "ev_012",
+            "question_id": "tq_efb6e393096441d3",
+            "accepts": [
+              "text",
+              "voice"
+            ],
+            "placeholder": "Type your answer, e.g. ?x + ?y = ?",
+            "suggestions": [
+              "Give me a hint",
+              "Explain it differently",
+              "I don't know"
+            ]
+          }
+        ]
+      },
+      "created_at": "2026-11-30T08:51:54Z"
+    }
+  }
+}

@@ -11,6 +11,7 @@ features are delivered by the Linear issues P01–P16.
 | [docs/api-contracts.md](docs/api-contracts.md) | Every endpoint, payload, ID and error — the cross-team agreement |
 | [docs/architecture.md](docs/architecture.md) | Structure, technology decisions, integration loop |
 | [docs/team-workflow.md](docs/team-workflow.md) | Who works where, branches, contract changes, PRs |
+| [docs/adaptive-tutor.md](docs/adaptive-tutor.md) | Adaptive AI tutor: teaching engine, personalities, tutor events contract for the classroom/avatar, learning memory, teacher signals |
 | [docs/teacher-processing.md](docs/teacher-processing.md) | Lesson transcription and summaries (P08): Groq keys, FFmpeg, limits, troubleshooting |
 
 ## Requirements
@@ -124,6 +125,7 @@ keys — those come from the provider's developer console.
 | Area | State |
 |---|---|
 | Health, curriculum read API, dev identities | ✅ implemented |
+| Adaptive tutor: one-concept-at-a-time teaching, answer checking + misconception diagnosis, personalities, learning memory, Virtual TA learning signals | ✅ implemented — works with no API key; Groq or local Ollama for natural wording ([docs/adaptive-tutor.md](docs/adaptive-tutor.md)) |
 | Student classroom, AI teaching conversation, voice, whiteboard, practice (P01–P05) | ✅ implemented — AI conversation on Groq (default, free tier) or Anthropic (see `.env.example`) |
 | Practice engine (step checking, hints, attempts) and learning progress (P13–P15) | ✅ implemented |
 | Teacher dashboard, recordings, transcription, Virtual TA, teaching feedback (P06–P10) | ✅ implemented — Groq free tier |
