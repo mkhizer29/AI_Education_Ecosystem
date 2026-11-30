@@ -310,6 +310,7 @@ def test_graph_is_a_valid_plot_function_action(client: TestClient) -> None:
     message = client.get(f"{API}/instructor/sessions/{sid}").json()["messages"][0]
     plot = next(a for a in message["whiteboard_actions"] if a["type"] == "plot_function")
     assert len(plot["functions"]) == 2 and plot["points"][0]["label"] == "(7, 3)"
+    assert [f["label"] for f in plot["functions"]] == ["-x + 10", "x - 4"]
     assert any(e["type"] == "plot_graph" for e in message["tutor"]["events"])
 
 

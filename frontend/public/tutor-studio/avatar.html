@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interactive tutor character</title>
+<style>
+* {box-sizing:border-box}
+html,body {height:100%;margin:0;overflow:hidden;font:13px "IBM Plex Sans",system-ui,sans-serif;color:#1c1b18}
+main {height:100%;position:relative;display:grid;place-items:center}
+canvas,img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+canvas {cursor:grab;touch-action:pan-y}
+canvas:active {cursor:grabbing}
+button {position:absolute;bottom:4px;right:4px;background:#fff;color:#1c1b18;border:1px solid #e3dfd5;border-radius:6px;padding:3px 8px;font:12px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}
+</style>
+</head>
+<body><main><img id="portrait" alt=""><canvas id="avatar" tabindex="0" aria-label="3D tutor. Drag horizontally or use the left and right arrow keys to rotate."></canvas><button id="reset" type="button">Reset view</button></main>
+<script src="avatar.js"></script>
+</body></html>

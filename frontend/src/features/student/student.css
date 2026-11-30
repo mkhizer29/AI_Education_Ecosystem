@@ -47,8 +47,72 @@ body:has(.student-theme) {
 
 /* Subtle dot grid that gives the teaching area a whiteboard feel. */
 .board-surface {
-  background-image: linear-gradient(color-mix(in oklab, var(--accent) 9%, transparent) 1px, transparent 1px);
-  background-size: 100% 30px;
+  /* A whiteboard: plain white with a faint grid, like a real classroom board. */
+  background-color: #fdfdfb;
+  background-image:
+    linear-gradient(rgb(31 78 121 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(31 78 121 / 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+@media (prefers-color-scheme: dark) {
+  .board-surface {
+    background-color: #1b1a17;
+  }
+}
+
+/* Marker ink on the board. */
+.board-ink {
+  color: #1f3a5f;
+}
+@media (prefers-color-scheme: dark) {
+  .board-ink {
+    color: #cfe0f2;
+  }
+}
+
+/* Writing: the line is revealed left to right while a marker tip moves along it. */
+.write-in {
+  clip-path: inset(0 100% 0 0);
+  animation: write-wipe var(--write-ms, 1100ms) linear forwards;
+}
+@keyframes write-wipe {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.write-pen {
+  position: absolute;
+  top: 55%;
+  left: 0;
+  pointer-events: none;
+  transform: translate(-2px, -18px);
+  animation: pen-move var(--write-ms, 1100ms) linear forwards;
+}
+@keyframes pen-move {
+  0% {
+    left: 0;
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+/* Highlighter: the colour is swiped in behind the line. */
+.marker-swipe {
+  background-image: linear-gradient(var(--marker), var(--marker));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  animation: marker-swipe 500ms ease-out both;
+}
+@keyframes marker-swipe {
+  from {
+    background-size: 0% 100%;
+  }
 }
 
 /* --- Motion (all of it is switched off for prefers-reduced-motion) ------------------- */
@@ -121,6 +185,15 @@ body:has(.student-theme) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .write-in {
+    clip-path: none;
+  }
+  .write-pen {
+    display: none;
+  }
+  .write-in,
+  .write-pen,
+  .marker-swipe,
   .rise-in,
   .pop-in,
   .sticker,

@@ -44,14 +44,19 @@ export function useSpeechSynthesis(options: { lang?: string; rate?: number } = {
 
   /** Speak `text` for message `id` (stops anything playing). False if it couldn't start. */
   const speak = useCallback(
-    (id: string, text: string): boolean => {
+    (
+      id: string,
+      text: string,
+      onDone?: () => void,
+      tone?: { rate?: number; pitch?: number },
+    ): boolean => {
       const p = player();
       if (!p) {
         setError("unsupported");
         return false;
       }
       setError(null);
-      return p.speak(id, text);
+      return p.speak(id, text, onDone, tone);
     },
     [player],
   );

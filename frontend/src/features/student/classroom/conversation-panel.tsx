@@ -9,17 +9,38 @@ import {
   type KeyboardEvent,
 } from "react";
 
+import { api, unwrap } from "@/lib/api/client";
 import type { ChatMessage, LessonContext } from "@/lib/api/types";
 
 import { useLessonSession, type InputMode } from "../lib/use-lesson-session";
 import { MathText } from "../ui/math";
 import { ErrorNotice } from "../ui/states";
+import { CharacterPicker, TutorAvatar } from "./tutor-avatar";
+import type { AvatarGesture } from "./turn-player";
+import { useTurnPlayer } from "./turn-player";
 import { latestTurn, TutorReplies, VerdictLine } from "./tutor-turn";
 import { useReadAloudPreference } from "../voice/read-aloud-preference";
 import { spokenTextFor } from "../voice/spoken-text";
 import { useSpeechRecognition } from "../voice/use-speech-recognition";
 import { useSpeechSynthesis } from "../voice/use-speech-synthesis";
 import { SpeakerIcon, VoiceControls, VoiceStatus } from "../voice/voice-controls";
+
+/** Tutor personalities (GET /instructor/tutor/catalog has descriptions and sample lines). */
+const TUTOR_STYLES = [
+  ["supportive_friend", "Supportive friend"],
+  ["playful_savage", "Playful savage"],
+  ["juicy_gossip", "Juicy gossip"],
+  ["professional_teacher", "Professional teacher"],
+  ["exam_focused", "Exam coach"],
+] as const;
+
+export type AvatarState = {
+  talking: boolean;
+  gesture: AvatarGesture;
+  status: string;
+  playing: boolean;
+  onSkip: () => void;
+};
 
 /** Pause before a spoken question is sent, so the student can stop or edit it. */
 export const AUTO_SEND_MS = 3000;
@@ -50,11 +71,21 @@ export function ConversationView({
   session,
   lessonTitle,
   onShowBoard,
+  onBoardReveal,
+  layout = "panel",
+  onAvatar,
 }: {
   session: LessonSessionApi;
   lessonTitle: string | null;
   /** Offered on replies with board steps (e.g. to switch to the Board tab on phones). */
   onShowBoard?: () => void;
+  /** Adaptive tutor playback: which board actions of `messageId` are written so far (null = all). */
+  onBoardReveal?: (messageId: string | null, revealed: string[] | null) => void;
+  /** panel: a chat column (default). stage: the tutor on top of the lesson, latest turn large,
+   * earlier messages folded away under "Conversation so far". */
+  layout?: "panel" | "stage";
+  /** When given, the avatar is drawn elsewhere (at the whiteboard) from this live state. */
+  onAvatar?: (avatar: AvatarState | null) => void;
 }) {
   const { state, messages, pendingText, sending, sendError, start, send, reset } = session;
   const [draft, setDraft] = useState("");
@@ -83,6 +114,62 @@ export function ConversationView({
   const turn = latestTurn(messages);
   const awaiting = turn?.events.find((e) => e.type === "await_input");
 
+  // Adaptive tutor: play each new turn beat by beat (speech, board writing, avatar gestures).
+  const player = useTurnPlayer({
+    speak: synthesis.speak,
+    stopSpeech: synthesis.stop,
+    voiceOn: autoSpeak && synthesis.supported,
+  });
+  const playedRef = useRef<string | null>(null);
+  const latestInstructor = [...messages].reverse().find((m) => m.role === "instructor") ?? null;
+  const playLatest = useEffectEvent((message: ChatMessage) => player.play(message));
+  useEffect(() => {
+    if (!latestInstructor?.tutor || session.lastUpdate !== "reply") return;
+    if (playedRef.current === latestInstructor.message_id) return;
+    playedRef.current = latestInstructor.message_id;
+    playLatest(latestInstructor);
+  }, [latestInstructor, session.lastUpdate]);
+  const playback = player.playback;
+  const [style, setStyle] = useState<string | null>(null);
+  const avatarVisible = active && Boolean(turn);
+  const avatarTalking = player.playing && (playback?.talking ?? false);
+  const avatarGesture: AvatarGesture = player.playing ? (playback?.gesture ?? "idle") : "idle";
+  const reportReveal = useEffectEvent((id: string | null, revealed: string[] | null) =>
+    onBoardReveal?.(id, revealed),
+  );
+  useEffect(() => {
+    reportReveal(playback?.messageId ?? null, playback?.revealed ?? null);
+  }, [playback?.messageId, playback?.revealed]);
+  const avatarStatus = player.playing
+    ? playback?.gesture === "write"
+      ? "Writing on the board…"
+      : playback?.gesture === "point"
+        ? "Showing you on the board…"
+        : "Explaining…"
+    : sending
+      ? "Reading your answer…"
+      : turn?.awaiting_question_id
+        ? "Your turn. I'm waiting for your answer."
+        : turn?.phase === "completed"
+          ? "Lesson complete. Ask me anything."
+          : "Tell me when you're ready.";
+  const reportAvatar = useEffectEvent(() =>
+    onAvatar?.(
+      avatarVisible
+        ? {
+            talking: avatarTalking,
+            gesture: avatarGesture,
+            status: avatarStatus,
+            playing: player.playing,
+            onSkip: player.skip,
+          }
+        : null,
+    ),
+  );
+  useEffect(() => {
+    reportAvatar();
+  }, [avatarVisible, avatarTalking, avatarGesture, avatarStatus, player.playing]);
+
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); // only the chat scrolls
@@ -97,7 +184,8 @@ export function ConversationView({
     if (!reply) return; // keep the draft so it can be resent
     setDraft("");
     setDraftMode("text");
-    if (autoSpeak) synthesis.speak(reply.message_id, spokenTextFor(reply));
+    // Adaptive turns are played by the turn player (see the effect above).
+    if (autoSpeak && !reply.tutor) synthesis.speak(reply.message_id, spokenTextFor(reply));
   }
 
   const sendSpokenDraft = useEffectEvent(() => {
@@ -135,6 +223,15 @@ export function ConversationView({
   }
 
   function onSpeakMessage(message: ChatMessage) {
+    if (message.tutor) {
+      // Replay the whole turn: speech, board writing and gestures.
+      if (player.playing && playback?.messageId === message.message_id) player.skip();
+      else {
+        recognition.cancel();
+        player.play(message);
+      }
+      return;
+    }
     if (synthesis.speakingId === message.message_id) {
       synthesis.stop();
       return;
@@ -144,6 +241,7 @@ export function ConversationView({
   }
 
   function onReset() {
+    player.skip();
     recognition.cancel();
     synthesis.stop();
     setAutoSending(false);
@@ -152,38 +250,7 @@ export function ConversationView({
     reset();
   }
 
-  return (
-    <section
-      aria-labelledby="instructor-title"
-      className="flex h-[36rem] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:h-[calc(100dvh-12rem)] lg:min-h-[32rem]"
-    >
-      <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="min-w-0">
-            <h2 id="instructor-title" className="font-display text-base font-semibold">
-              Your tutor
-            </h2>
-            <p className="truncate text-xs text-muted">{lessonTitle ?? "Choose a lesson"}</p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {active && (
-            <button
-              type="button"
-              onClick={onReset}
-              disabled={sending}
-              title="Start a new conversation for this lesson"
-              className="rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-border/50 hover:text-foreground disabled:opacity-40"
-            >
-              Start over
-            </button>
-          )}
-          <SessionBadge status={state.status} />
-        </div>
-      </header>
-
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
-        {!showConversation ? (
+  const startArea = (
           <div className="flex h-full flex-col items-center justify-center text-center">
             {state.status === "restoring" ? (
               <p role="status" className="text-sm text-muted">
@@ -221,35 +288,9 @@ export function ConversationView({
               </div>
             )}
           </div>
-        ) : (
-          <ol className="space-y-4" aria-live="polite">
-            {messages.map((m) => (
-              <MessageBubble
-                key={m.message_id}
-                message={m}
-                canSpeak={synthesis.supported}
-                speaking={synthesis.speakingId === m.message_id}
-                onSpeak={() => onSpeakMessage(m)}
-                onShowBoard={onShowBoard}
-              />
-            ))}
-            {pendingText !== null && (
-              <li className="flex justify-end">
-                <div className="max-w-[85%] rounded-lg bg-[var(--background)] px-3.5 py-2 text-[15px] leading-relaxed text-muted ring-1 ring-border">
-                  <MathText text={pendingText} />
-                </div>
-              </li>
-            )}
-            {sending && (
-              <li className="flex items-center gap-1.5 px-1 text-xs text-muted">
-                <span className="italic">Tutor is writing…</span>
-                <span className="sr-only">Instructor is replying</span>
-              </li>
-            )}
-          </ol>
-        )}
-      </div>
+  );
 
+  const composer = (
       <form onSubmit={onSubmit} className="space-y-2 border-t border-border p-3">
         {sendError && <ErrorNotice error={sendError} compact />}
         {active && turn && (
@@ -321,6 +362,249 @@ export function ConversationView({
           onDismissSynthesisError={synthesis.clearError}
         />
       </form>
+  );
+
+  if (layout === "stage") {
+    const latest = latestInstructor;
+    const earlier = messages.filter((m) => m !== latest);
+    const playingLatest = latest !== null && player.playing && playback?.messageId === latest.message_id;
+    // While a turn plays, show only the lines said so far; afterwards the whole reply.
+    const spoken =
+      playingLatest && latest?.tutor
+        ? latest.tutor.events
+            .filter((e) => e.type === "speak" && e.beat <= (playback?.beat ?? 0))
+            .map((e) => (e.type === "speak" ? e.text : ""))
+        : null;
+    const boardSteps = latest?.whiteboard_actions?.length ?? 0;
+    return (
+      <section aria-labelledby="instructor-title" className="rounded-xl border border-border bg-surface">
+        <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-2.5">
+          <h2 id="instructor-title" className="text-base font-semibold">
+            Your tutor
+          </h2>
+          <div className="flex shrink-0 items-center gap-2">
+            {onAvatar && active && latest?.tutor && <CharacterPicker />}
+            {active && latest?.tutor && state.status === "active" && (
+              <label className="flex items-center gap-1.5 text-xs text-muted">
+                Style
+                <select
+                  className="rounded border border-border bg-surface px-1.5 py-0.5 text-xs text-foreground"
+                  value={style ?? latest.tutor.personality}
+                  onChange={(e) => {
+                    const personality = e.target.value as NonNullable<ChatMessage["tutor"]>["personality"];
+                    setStyle(personality);
+                    const bold = personality === "playful_savage" || personality === "juicy_gossip";
+                    void unwrap(
+                      api.PATCH("/api/v1/instructor/sessions/{session_id}/tutor", {
+                        params: { path: { session_id: state.session.session_id } },
+                        body: {
+                          student_id: state.session.student_id,
+                          personality,
+                          intensity: bold ? 3 : 2,
+                        },
+                      }),
+                    ).catch(() => setStyle(null));
+                  }}
+                >
+                  {TUTOR_STYLES.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {active && (
+              <button
+                type="button"
+                onClick={onReset}
+                disabled={sending}
+                title="Start a new conversation for this lesson"
+                className="rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-border/50 hover:text-foreground disabled:opacity-40"
+              >
+                Start over
+              </button>
+            )}
+            <SessionBadge status={state.status} />
+          </div>
+        </header>
+
+        {!showConversation ? (
+          <div className="px-5 py-8">{startArea}</div>
+        ) : (
+          <div className="flex gap-4 px-5 pt-3 pb-1">
+            {latest?.tutor && !onAvatar && (
+              <TutorAvatar
+                layout="figure"
+                talking={player.playing && (playback?.talking ?? false)}
+                gesture={player.playing ? (playback?.gesture ?? "idle") : "idle"}
+                status={avatarStatus}
+                playing={player.playing}
+                onSkip={player.skip}
+              />
+            )}
+            <div className="min-w-0 flex-1" aria-live="polite">
+              {latest ? (
+                <>
+                  {latest.tutor && <VerdictLine turn={latest.tutor} />}
+                  <div className="max-h-44 space-y-1 overflow-y-auto pr-2 text-base leading-relaxed [&_p]:my-1">
+                    {spoken ? (
+                      spoken.map((line, i) => <MathText key={i} text={line} />)
+                    ) : (
+                      <MathText text={latest.text} />
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
+                    <span>{avatarStatus}</span>
+                    {(synthesis.supported || latest.tutor) && (
+                      <button
+                        type="button"
+                        onClick={() => onSpeakMessage(latest)}
+                        aria-label={playingLatest ? "Stop reading this reply" : "Read this reply aloud"}
+                        className="inline-flex items-center gap-1 font-medium hover:text-foreground"
+                      >
+                        <SpeakerIcon off={playingLatest} />
+                        {playingLatest ? "Stop" : latest.tutor ? "Replay" : "Listen"}
+                      </button>
+                    )}
+                    {playingLatest && (
+                      <button type="button" onClick={player.skip} className="font-medium hover:text-foreground">
+                        Skip to the end
+                      </button>
+                    )}
+                    {boardSteps > 0 &&
+                      (onShowBoard ? (
+                        <button type="button" onClick={onShowBoard} className="font-medium hover:text-foreground">
+                          {boardSteps} step{boardSteps === 1 ? "" : "s"} on the board
+                        </button>
+                      ) : (
+                        <span>
+                          {boardSteps} step{boardSteps === 1 ? "" : "s"} on the board
+                        </span>
+                      ))}
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-muted">
+                  Your session has started. Type or speak a question about {lessonTitle ?? "this lesson"}.
+                </p>
+              )}
+              {pendingText !== null && (
+                <p className="mt-3 text-[15px] text-muted">
+                  You: <MathText text={pendingText} />
+                </p>
+              )}
+              {sending && <p className="mt-1 text-sm italic text-muted">Tutor is writing…</p>}
+            </div>
+          </div>
+        )}
+
+        {composer}
+
+        {earlier.length > 0 && (
+          <details className="group border-t border-border">
+            <summary className="cursor-pointer list-none px-5 py-2.5 text-sm text-muted hover:text-foreground">
+              <span aria-hidden className="mr-1.5 inline-block transition-transform group-open:rotate-90">›</span>
+              Conversation so far ({earlier.length} messages)
+            </summary>
+            <ol className="max-h-80 space-y-4 overflow-y-auto px-5 pb-4">
+              {earlier.map((m) => (
+                <MessageBubble
+                  key={m.message_id}
+                  message={m}
+                  canSpeak={synthesis.supported || Boolean(m.tutor)}
+                  speaking={
+                    m.tutor
+                      ? player.playing && playback?.messageId === m.message_id
+                      : synthesis.speakingId === m.message_id
+                  }
+                  onSpeak={() => onSpeakMessage(m)}
+                  onShowBoard={onShowBoard}
+                />
+              ))}
+            </ol>
+          </details>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <section
+      aria-labelledby="instructor-title"
+      className="flex h-[36rem] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:h-[calc(100dvh-12rem)] lg:min-h-[32rem]"
+    >
+      <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="min-w-0">
+            <h2 id="instructor-title" className="font-display text-base font-semibold">
+              Your tutor
+            </h2>
+            <p className="truncate text-xs text-muted">{lessonTitle ?? "Choose a lesson"}</p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {active && (
+            <button
+              type="button"
+              onClick={onReset}
+              disabled={sending}
+              title="Start a new conversation for this lesson"
+              className="rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-border/50 hover:text-foreground disabled:opacity-40"
+            >
+              Start over
+            </button>
+          )}
+          <SessionBadge status={state.status} />
+        </div>
+      </header>
+      {active && turn && (
+        <TutorAvatar
+          talking={player.playing && (playback?.talking ?? false)}
+          gesture={player.playing ? (playback?.gesture ?? "idle") : "idle"}
+          status={avatarStatus}
+          playing={player.playing}
+          onSkip={player.skip}
+        />
+      )}
+
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
+        {!showConversation ? (
+          startArea
+        ) : (
+          <ol className="space-y-4" aria-live="polite">
+            {messages.map((m) => (
+              <MessageBubble
+                key={m.message_id}
+                message={m}
+                canSpeak={synthesis.supported || Boolean(m.tutor)}
+                speaking={
+                  m.tutor
+                    ? player.playing && playback?.messageId === m.message_id
+                    : synthesis.speakingId === m.message_id
+                }
+                onSpeak={() => onSpeakMessage(m)}
+                onShowBoard={onShowBoard}
+              />
+            ))}
+            {pendingText !== null && (
+              <li className="flex justify-end">
+                <div className="max-w-[85%] rounded-lg bg-[var(--background)] px-3.5 py-2 text-[15px] leading-relaxed text-muted ring-1 ring-border">
+                  <MathText text={pendingText} />
+                </div>
+              </li>
+            )}
+            {sending && (
+              <li className="flex items-center gap-1.5 px-1 text-xs text-muted">
+                <span className="italic">Tutor is writing…</span>
+                <span className="sr-only">Instructor is replying</span>
+              </li>
+            )}
+          </ol>
+        )}
+      </div>
+
+      {composer}
     </section>
   );
 }

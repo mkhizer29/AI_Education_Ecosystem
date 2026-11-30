@@ -8,7 +8,8 @@ import { useMemo, useState } from "react";
 import type { Lesson } from "@/lib/api/types";
 import { DEMO } from "@/lib/demo";
 
-import { ConversationView } from "../classroom/conversation-panel";
+import { ConversationView, type AvatarState } from "../classroom/conversation-panel";
+import { TutorAvatar } from "../classroom/tutor-avatar";
 import { TeachingBoard } from "../classroom/teaching-board";
 import { useLesson, useQuestion, useTopic } from "../lib/curriculum";
 import { useLessonSession } from "../lib/use-lesson-session";
@@ -48,20 +49,6 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
   }
 
   const homeHref = `/student?topic=${topicId}`;
-  const tabButton = (value: Tab, label: string) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={tab === value}
-      onClick={() => setTab(value)}
-      className={`flex-1 border-b-2 px-4 py-2 text-sm font-medium ${
-        tab === value ? "border-accent text-foreground" : "border-transparent text-muted"
-      }`}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <div className="space-y-5">
       <header className="rise-in flex flex-wrap items-end justify-between gap-4">
@@ -101,10 +88,6 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
         </p>
       )}
 
-      <div role="tablist" aria-label="Lesson view" className="flex border-b border-border lg:hidden">
-        {tabButton("instructor", "Tutor")}
-        {tabButton("board", "Board")}
-      </div>
 
       <LessonWorkspace
         key={`${topicId}:${lessonId}:${questionId ?? ""}`}
@@ -114,16 +97,6 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
         onShowBoard={() => setTab("board")}
       />
 
-      <Link
-        href={`/student/practice?topic=${topicId}`}
-        className="group flex items-center gap-4 rounded-lg border border-border bg-surface px-5 py-4 hover:border-accent"
-      >
-        <span className="flex-1">
-          <span className="block font-semibold">Ready to try it yourself?</span>
-          <span className="block text-sm text-muted">Practise exam-style questions on this topic.</span>
-        </span>
-        <span aria-hidden className="text-muted group-hover:text-accent">→</span>
-      </Link>
     </div>
   );
 }
@@ -152,28 +125,94 @@ export function LessonWorkspace({
     question_id: questionId,
   });
   const timeline = useMemo(() => buildTimeline(session.messages), [session.messages]);
+  // While the tutor plays a turn, the board shows only what it has written so far.
+  const [reveal, setReveal] = useState<{ messageId: string | null; ids: string[] | null }>({
+    messageId: null,
+    ids: null,
+  });
+  const controlledUpTo = useMemo(() => {
+    if (!reveal.messageId || reveal.ids === null) return null;
+    const own = timeline.filter((op) => op.messageId === reveal.messageId);
+    if (own.length === 0) return null;
+    const shown = own.filter((op) => reveal.ids!.some((id) => op.key.endsWith(`:${id}`))).length;
+    return timeline.length - own.length + shown;
+  }, [reveal, timeline]);
+  const adaptive = session.messages.some((m) => m.tutor);
+  const [avatar, setAvatar] = useState<AvatarState | null>(null);
   const active = session.state.status === "active";
   const sessionId = active && session.state.status === "active" ? session.state.session.session_id : null;
 
+  const latestTurn = [...session.messages].reverse().find((m) => m.role === "instructor")?.tutor;
+  const lessonDone = latestTurn?.phase === "completed";
+  void tab; // the stacked layout shows the tutor and the board together on every screen size
+  const showBoard = () => {
+    document.getElementById("lesson-board")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    onShowBoard();
+  };
+
   return (
     <div className="space-y-4">
-    <TutorProgress messages={session.messages} />
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_26rem]">
-      <div className={`rise-in min-w-0 ${tab === "board" ? "" : "hidden"} lg:block`} style={{ "--delay": "80ms" } as CSSProperties}>
+      <TutorProgress messages={session.messages} />
+      <div className="rise-in">
+        <ConversationView
+          session={session}
+          lessonTitle={lesson.title}
+          onShowBoard={showBoard}
+          onBoardReveal={(messageId, ids) => setReveal({ messageId, ids })}
+          layout="stage"
+          onAvatar={setAvatar}
+        />
+      </div>
+      <div id="lesson-board" className="rise-in scroll-mt-4" style={{ "--delay": "60ms" } as CSSProperties}>
         <TeachingBoard
           lesson={lesson}
           timeline={timeline}
           studentId={DEMO.studentId}
           sessionId={sessionId}
           sessionActive={active}
-          stepNewReplies={session.lastUpdate === "reply"}
+          stepNewReplies={session.lastUpdate === "reply" && !adaptive}
+          controlledUpTo={controlledUpTo}
+          onTakeOver={() => setReveal({ messageId: null, ids: null })}
+          presenter={avatar && <TutorAvatar layout="board" {...avatar} />}
         />
       </div>
-      <div className={`rise-in min-w-0 lg:sticky lg:top-4 ${tab === "instructor" ? "" : "hidden"} lg:block`} style={{ "--delay": "140ms" } as CSSProperties}>
-        <ConversationView session={session} lessonTitle={lesson.title} onShowBoard={onShowBoard} />
+      <PracticeNext topicId={lesson.topic_id} done={lessonDone} />
+    </div>
+  );
+}
+
+/**
+ * Practice comes after understanding: a quiet link during the lesson, a clear next step once
+ * the tutor has taken the student through every part.
+ */
+function PracticeNext({ topicId, done }: { topicId: string; done: boolean }) {
+  const href = `/student/practice?topic=${topicId}`;
+  if (!done) {
+    return (
+      <p className="text-sm text-muted">
+        Already confident?{" "}
+        <Link href={href} className="font-medium text-accent hover:underline">
+          Skip to practice questions
+        </Link>
+      </p>
+    );
+  }
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-accent bg-surface px-6 py-5">
+      <div>
+        <h2 className="text-lg font-semibold">You&apos;ve finished the lesson</h2>
+        <p className="mt-1 text-[15px] text-muted">
+          Now try exam-style questions on your own. Each line you write is checked, and hints are
+          there if you need them.
+        </p>
       </div>
-    </div>
-    </div>
+      <Link
+        href={href}
+        className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-white hover:bg-brand-700 dark:text-[#151412]"
+      >
+        Start practice questions <span aria-hidden>→</span>
+      </Link>
+    </section>
   );
 }
 
