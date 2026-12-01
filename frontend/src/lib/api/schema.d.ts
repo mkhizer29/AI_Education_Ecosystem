@@ -261,6 +261,40 @@ export interface paths {
         patch: operations["update_tutor_preferences_api_v1_instructor_sessions__session_id__tutor_patch"];
         trace?: never;
     };
+    "/api/v1/instructor/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [Speech] Say one line in the tutor's voice (WAV) */
+        post: operations["speak_api_v1_instructor_speech_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instructor/speech/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [Speech] Natural voices the tutor can use */
+        get: operations["get_catalog_api_v1_instructor_speech_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/instructor/tutor/catalog": {
         parameters: {
             query?: never;
@@ -1608,6 +1642,22 @@ export interface components {
              */
             verdict: "correct" | "partially_correct" | "incorrect" | "unclear";
         };
+        /**
+         * InteractionTarget
+         * @description One clickable part of a `label_diagram` question.
+         */
+        InteractionTarget: {
+            /**
+             * Part Id
+             * @description Part of `visual.parts` to click (neutral id).
+             */
+            part_id: string;
+            /**
+             * Value
+             * @description Text to send as the answer, e.g. 'A'.
+             */
+            value: string;
+        };
         /** LearningObjective */
         LearningObjective: {
             /**
@@ -2085,6 +2135,38 @@ export interface components {
              */
             topic_id: string;
         };
+        /**
+         * QuestionInteraction
+         * @description How the classroom should let the student answer. Presentation only: the answer is still
+         *     sent as the message text and marked by the engine. Nothing here reveals the answer.
+         */
+        QuestionInteraction: {
+            /**
+             * Allow Working
+             * @description Offer lines for working above the final answer.
+             * @default false
+             */
+            allow_working: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "choice" | "true_false" | "number" | "equation" | "values" | "short_text" | "label_diagram" | "graph_point";
+            /** Targets */
+            targets?: components["schemas"]["InteractionTarget"][];
+            /**
+             * Unit
+             * @description Unit shown beside a number.
+             */
+            unit?: string | null;
+            /**
+             * Visual
+             * @description label_diagram: a `draw_figure` action whose parts are lettered, not named. graph_point: a `plot_function` action without the answer point.
+             */
+            visual?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** QuestionList */
         QuestionList: {
             /** Questions */
@@ -2261,6 +2343,12 @@ export interface components {
              */
             gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
             /**
+             * Pause After Ms
+             * @description Dramatic or thinking pause before the next beat.
+             * @default 0
+             */
+            pause_after_ms: number;
+            /**
              * Speech Text
              * @description Plain words for text-to-speech.
              */
@@ -2281,6 +2369,87 @@ export interface components {
              * @enum {string}
              */
             type: "speak";
+        };
+        /** SpeechCatalog */
+        SpeechCatalog: {
+            /**
+             * Available
+             * @description False: use the browser's voices.
+             */
+            available: boolean;
+            /** Defaults */
+            defaults?: components["schemas"]["SpeechDefault"][];
+            /** Provider */
+            provider?: string | null;
+            /**
+             * Reason
+             * @description Why it isn't available, for the UI.
+             */
+            reason?: string | null;
+            /** Voices */
+            voices?: components["schemas"]["SpeechVoice"][];
+        };
+        /**
+         * SpeechDefault
+         * @description How a personality sounds unless the student picks another voice or speed.
+         */
+        SpeechDefault: {
+            /**
+             * Personality
+             * @enum {string}
+             */
+            personality: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /** Rate */
+            rate: number;
+            /** Voice Id */
+            voice_id: string;
+        };
+        /** SpeechRequest */
+        SpeechRequest: {
+            /**
+             * Language
+             * @constant
+             */
+            language?: "en";
+            /**
+             * Personality
+             * @enum {string}
+             */
+            personality?: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /**
+             * Rate
+             * @description Speed multiplier on top of the personality's.
+             */
+            rate?: number | null;
+            /**
+             * Text
+             * @description Plain words, no LaTeX.
+             */
+            text: string;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone?: "neutral" | "encouraging" | "celebrating" | "playful" | "serious" | "curious";
+            /**
+             * Voice Id
+             * @description Null = the personality's own voice.
+             */
+            voice_id?: string | null;
+        };
+        /** SpeechVoice */
+        SpeechVoice: {
+            /** Description */
+            description: string;
+            /**
+             * Language
+             * @constant
+             */
+            language?: "en";
+            /** Name */
+            name: string;
+            /** Voice Id */
+            voice_id: string;
         };
         /** StartAttemptRequest */
         StartAttemptRequest: {
@@ -2492,6 +2661,11 @@ export interface components {
              * @enum {string}
              */
             input_mode: "text" | "voice";
+            /**
+             * Question Id
+             * @description Adaptive mode: set when the text is an answer submitted through the answer widget of this question. 409 `conflict` when the tutor has already moved on from it.
+             */
+            question_id?: string | null;
             /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
@@ -3034,6 +3208,8 @@ export interface components {
              * @enum {string}
              */
             difficulty: "easy" | "medium" | "hard";
+            /** @description Answer widget for the classroom; null = derive it from format. */
+            interaction?: components["schemas"]["QuestionInteraction"] | null;
             /**
              * Prompt
              * @description Chat wording, with inline $LaTeX$.
@@ -4317,6 +4493,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TutorSessionState"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    speak_api_v1_instructor_speech_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeechRequest"];
+            };
+        };
+        responses: {
+            /** @description A complete WAV file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": unknown;
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_catalog_api_v1_instructor_speech_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeechCatalog"];
                 };
             };
             /** @description Resource not found. */

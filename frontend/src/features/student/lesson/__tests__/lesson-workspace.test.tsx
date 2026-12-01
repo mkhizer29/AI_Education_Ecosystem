@@ -2,7 +2,7 @@
  * Integration: the lesson workspace shares ONE instructor session between the conversation and
  * the whiteboard. API client mocked at the network boundary.
  */
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChatMessage, Lesson, LessonSession } from "@/lib/api/types";
@@ -73,14 +73,14 @@ beforeEach(() => {
 
 describe("lesson workspace (shared session)", () => {
   it("a real reply's whiteboard actions appear on the board, one step at a time", async () => {
-    render(<LessonWorkspace lesson={LESSON} tab="instructor" onShowBoard={() => {}} />);
+    render(<LessonWorkspace lesson={LESSON} />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start lesson" })));
     fireEvent.change(screen.getByLabelText("Message the AI instructor"), {
       target: { value: "Teach me elimination step by step" },
     });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send" })));
 
-    expect(await screen.findByText("Let's eliminate y.")).toBeTruthy();
+    expect(await within(await screen.findByTestId("transcript")).findByText("Let's eliminate y.")).toBeTruthy();
     expect(mocks.POST.mock.calls.filter(([p]) => String(p).endsWith("/messages"))).toHaveLength(1);
     expect(rows()).toHaveLength(1);
     expect(screen.getByText("Equation 1")).toBeTruthy();
@@ -97,8 +97,8 @@ describe("lesson workspace (shared session)", () => {
       SESSION.session_id,
     );
     mocks.GET.mockImplementation(() => ok({ ...SESSION, messages: history }));
-    render(<LessonWorkspace lesson={LESSON} tab="board" onShowBoard={() => {}} />);
-    expect(await screen.findByText("Here you go.")).toBeTruthy();
+    render(<LessonWorkspace lesson={LESSON} />);
+    expect(await within(await screen.findByTestId("transcript")).findByText("Here you go.")).toBeTruthy();
     expect(rows()).toHaveLength(2);
     expect(rows()[0].getAttribute("data-highlight")).toBe("yellow");
   });
@@ -110,8 +110,8 @@ describe("lesson workspace (shared session)", () => {
       SESSION.session_id,
     );
     mocks.GET.mockImplementation(() => ok({ ...SESSION, messages: history }));
-    render(<LessonWorkspace lesson={LESSON} tab="board" onShowBoard={() => {}} />);
-    await screen.findByText("Here you go.");
+    render(<LessonWorkspace lesson={LESSON} />);
+    await within(await screen.findByTestId("transcript")).findByText("Here you go.");
     fireEvent.click(screen.getByRole("button", { name: "Start over" }));
     expect(rows()).toHaveLength(0);
     expect(screen.getByRole("button", { name: "Start lesson" })).toBeTruthy();

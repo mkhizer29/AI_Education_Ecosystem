@@ -60,8 +60,14 @@ class Settings(BaseSettings):
     stt_requests_per_minute: int = Field(default=18, ge=1)
     llm_requests_per_minute: int = Field(default=25, ge=1)
     llm_tokens_per_minute: int = Field(default=7_000, ge=500)
+    # Tutor narration. Blank = the browser's voices. kokoro = local, free, offline (see
+    # requirements-tts.txt); openai_compatible = any local speech server (TTS_BASE_URL).
     tts_provider: str = ""
     tts_api_key: str = ""
+    tts_base_url: str = ""
+    tts_model: str = ""
+    tts_voices: str = ""  # comma-separated voice names of an openai_compatible server
+    tts_threads: int = Field(default=0, ge=0, le=64)  # CPU threads for kokoro; 0 = automatic
 
     # --- Media processing (P08) ---
     # Path to an ffmpeg executable; blank = `ffmpeg` on PATH, then the bundled imageio-ffmpeg.

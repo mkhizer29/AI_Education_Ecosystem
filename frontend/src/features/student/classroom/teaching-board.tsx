@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import type { Lesson } from "@/lib/api/types";
 
@@ -9,7 +9,7 @@ import { EmptyState } from "../ui/states";
 import { AIBoard } from "../whiteboard/ai-board";
 import { AnnotationLayer } from "../whiteboard/annotation-layer";
 import { annotationStorageKey, PEN_COLORS, HIGHLIGHTER_COLORS, type Tool } from "../whiteboard/annotations";
-import type { BoardOp } from "../whiteboard/board-model";
+import { boardPages, type BoardOp } from "../whiteboard/board-model";
 import { BoardToolbar } from "../whiteboard/board-toolbar";
 import { GraphLab } from "../whiteboard/graph-lab";
 import { useAnnotations } from "../whiteboard/use-annotations";
@@ -35,6 +35,10 @@ export function TeachingBoard({
   controlledUpTo = null,
   onTakeOver,
   presenter = null,
+  dock = null,
+  overlay = null,
+  live = false,
+  fill = false,
 }: {
   lesson: Lesson;
   timeline?: readonly BoardOp[];
@@ -49,9 +53,17 @@ export function TeachingBoard({
   onTakeOver?: () => void;
   /** Drawn standing in the board's bottom-right corner on the live view (the tutor character). */
   presenter?: ReactNode;
+  /** The student's turn, at the bottom of the board. */
+  dock?: ReactNode;
+  /** Shown over the middle of the board (before the lesson starts). */
+  overlay?: ReactNode;
+  /** The tutor is presenting right now. */
+  live?: boolean;
+  /** Fill the classroom instead of being a card of its own. */
+  fill?: boolean;
 }) {
   const [view, setView] = useState<{ value: View; ops: number }>({
-    value: timeline.length > 0 ? "live" : "example",
+    value: timeline.length > 0 || lesson.worked_examples.length === 0 ? "live" : "example",
     ops: timeline.length,
   });
   const [reveal, setReveal] = useState({ upTo: timeline.length, known: timeline.length });
@@ -69,6 +81,12 @@ export function TeachingBoard({
     current = timeline.length > view.ops ? "live" : current;
     setView({ value: current, ops: timeline.length });
   }
+
+  // Earlier boards: what was on the board before each time it was cleared.
+  const pages = useMemo(() => boardPages(timeline), [timeline]);
+  const [review, setReview] = useState<{ page: number; ops: number } | null>(null);
+  const reviewing = review && review.page < pages.length - 1 ? review.page : null;
+  const shownPage = reviewing ?? pages.length - 1;
 
   const [tool, setTool] = useState<Tool>("read");
   const [penColor, setPenColor] = useState<string>(PEN_COLORS[0]);
@@ -105,17 +123,25 @@ export function TeachingBoard({
   return (
     <section
       aria-labelledby="board-title"
-      className="flex h-[36rem] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:h-[calc(100dvh-12rem)] lg:min-h-[32rem]"
+      className={
+        fill
+          ? "flex min-h-0 flex-1 flex-col overflow-hidden"
+          : "flex h-[36rem] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:h-[calc(100dvh-12rem)] lg:min-h-[32rem]"
+      }
     >
-      <header className="space-y-3 border-b border-border px-5 py-3">
+      <header
+        className={`border-b border-border ${
+          fill ? "flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-1.5" : "space-y-3 px-5 py-3"
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
+          <div className={fill ? "sr-only" : "min-w-0"}>
             <p className="text-xs font-medium text-brand-700 dark:text-brand-300">Whiteboard</p>
             <h2 id="board-title" className="truncate text-base font-bold">
               {lesson.title}
             </h2>
           </div>
-          <div role="tablist" aria-label="Board view" className="flex gap-4">
+          <div role="tablist" aria-label="Board view" className={fill ? "flex gap-2.5 [&>button]:text-[13px]" : "flex gap-4"}>
             {tab("live", "Live board")}
             {tab("example", "Worked example")}
             {tab("graph", "Graph")}
@@ -131,12 +157,47 @@ export function TeachingBoard({
           hasMarks={notes.strokes.length > 0}
           onClear={notes.clear}
         />
+        {current === "live" && pages.length > 1 && (
+          <div className="ml-auto flex items-center gap-1 text-[13px]" role="group" aria-label="Earlier boards">
+            <button
+              type="button"
+              aria-label="Previous board"
+              disabled={shownPage === 0}
+              onClick={() => setReview({ page: shownPage - 1, ops: timeline.length })}
+              className="rounded px-1.5 py-0.5 hover:bg-border/50 disabled:opacity-40"
+            >
+              ‹
+            </button>
+            <span className="text-muted">
+              Board {shownPage + 1} of {pages.length}
+            </span>
+            <button
+              type="button"
+              aria-label="Next board"
+              disabled={shownPage === pages.length - 1}
+              onClick={() => setReview({ page: shownPage + 1, ops: timeline.length })}
+              className="rounded px-1.5 py-0.5 hover:bg-border/50 disabled:opacity-40"
+            >
+              ›
+            </button>
+            {reviewing !== null && (
+              <button
+                type="button"
+                onClick={() => setReview(null)}
+                className="rounded bg-accent px-2 py-0.5 text-xs font-semibold text-white dark:text-[#151412]"
+              >
+                {live ? "Back to live" : "Back to the board"}
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
-      <div className="relative min-h-0 flex-1" data-board-root>
-      {presenter && current === "live" && (
+      <div className={`relative flex-1 ${fill ? "min-h-[8.5rem] shrink-0 basis-0 sm:min-h-[11rem]" : "min-h-0"}`} data-board-root>
+      {overlay && <div className="absolute inset-0 z-20 grid place-items-center overflow-y-auto p-4">{overlay}</div>}
+      {presenter && (
         // Phones get a smaller tutor in the same corner; its hand still follows the board.
-        <div className="absolute right-1 bottom-0 z-10 origin-bottom-right scale-[0.62] sm:right-2 sm:scale-100">
+        <div className="pointer-events-none absolute right-1 bottom-0 z-10 origin-bottom-right scale-[0.62] sm:right-2 sm:scale-100 [@media(max-height:820px)]:scale-[0.72] max-sm:[@media(max-height:900px)]:scale-[0.55]">
           {presenter}
         </div>
       )}
@@ -149,8 +210,13 @@ export function TeachingBoard({
               {timeline.length > 0 ? (
                 <AIBoard
                   hasPresenter={Boolean(presenter)}
+                  // Looking back at an earlier board never moves the live one.
+                  key={reviewing === null ? "live" : `page-${reviewing}`}
+                  still={reviewing !== null}
+                  steps={!(fill && live)}
+                  clearedNote={fill ? (live ? "Fresh board." : "Fresh board. Your question is below.") : undefined}
                   timeline={timeline}
-                  upTo={controlledUpTo ?? upTo}
+                  upTo={reviewing !== null ? pages[reviewing] : (controlledUpTo ?? upTo)}
                   onUpToChange={(n) => {
                     onTakeOver?.();
                     setReveal({ upTo: n, known: timeline.length });
@@ -181,7 +247,8 @@ export function TeachingBoard({
       </div>
 
       </div>
-      <footer className="border-t border-border bg-background/60 px-5 py-2.5 text-xs text-muted">
+      {dock}
+      <footer className={fill ? "sr-only" : "border-t border-border bg-background/60 px-5 py-2.5 text-xs text-muted"}>
         {current === "live"
           ? "Written by the tutor during this session. Your marks are kept for this session in this browser tab."
           : current === "graph"

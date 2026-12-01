@@ -51,6 +51,7 @@ class QuestionSpec:
     choices: list[str] = field(default_factory=list)
     answer_example: str | None = None
     forbidden: list[str] = field(default_factory=list)  # strings that would reveal the answer
+    interaction: dict[str, Any] | None = None  # QuestionInteraction (no answer inside)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

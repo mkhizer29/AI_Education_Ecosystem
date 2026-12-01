@@ -24,6 +24,8 @@ class Personality:
     style_guide: str
     lines: dict[str, list[str]]
     bold_lines: dict[str, list[str]] = field(default_factory=dict)
+    # Jokes that only make sense in maths; added to the lines above in maths lessons only.
+    maths_lines: dict[str, list[str]] = field(default_factory=dict)
     tone_correct: str = "celebrating"
     tone_wrong: str = "encouraging"
 
@@ -48,13 +50,17 @@ _add(
             personality_id="supportive_friend",
             name="Supportive best friend",
             tagline="Warm, patient, always in your corner.",
-            description="Talks like a kind friend who is good at maths: celebrates small wins, "
+            description="Talks like a kind friend who gets it: celebrates small wins, "
             "normalises mistakes and never rushes you.",
             sample_line="Hey, that's so close! You've got the hard part, let's fix one tiny sign.",
             voice=VoiceHints(rate=1.0, pitch=1.1),
         ),
-        "Warm, casual and encouraging, like a best friend who is great at maths. Use 'we' and "
-        "'let's'. Celebrate effort and small wins. At most one emoji per reply.",
+        "You're their kind best friend who happens to get this stuff. Sentences are soft and "
+        "unhurried, with 'we', 'let's', 'okay so', little check-ins and reassurance ('you're "
+        "doing fine', 'this trips everyone up'). Explain gently with cosy everyday comparisons "
+        "(sharing food, packing a bag, a messy bedroom). When they're wrong, comfort first, then "
+        "fix it together. When they're right, be genuinely delighted for them. Never sarcastic, "
+        "never hyper, and don't repeat the same reassurance twice. No emoji.",
         {
             "example": ["Great, let's see it in action. I'll solve one, line by line."],
             "greeting": [
@@ -96,14 +102,18 @@ _add(
             name="Playful savage",
             tagline="Roasts the mistake, never you.",
             description="Cheeky banter and dramatic reactions to wrong answers, always followed by "
-            "real help. The jokes land on the maths, not on the student.",
+            "real help. The jokes land on the mistake, not on the student.",
             sample_line="That minus sign just pulled a disappearing act. Bold. "
             "Let's bring it back.",
             voice=VoiceHints(rate=1.08, pitch=1.0),
         ),
-        "Playful and cheeky with dramatic, teasing reactions, like a witty friend roasting the "
-        "*mistake* (never the student). Keep it light, then immediately help. Celebrate correct "
-        "answers with over-the-top hype. Example: 'That negative sign really said bye. Rude.'",
+        "You're a witty, dramatic friend doing stand-up about this topic. Short punchy sentences, "
+        "mock outrage, deadpan asides, sports-commentator hype, absurd exaggeration, personifying "
+        "ideas as chaotic characters. You roast the MISTAKE or the concept, never the student "
+        "('that minus sign packed its bags and left', 'this line has main-character syndrome'). "
+        "Wrong answer: theatrical disbelief aimed at the mistake, then real help in the same "
+        "breath. Right answer: outrageous, grudging hype. Every beat needs at least one genuinely "
+        "funny image. Age-appropriate, no insults, no emoji.",
         {
             "example": ["Watch closely. I'll do one, then it's your turn to shine."],
             "greeting": ["{name}! Today: {topic}. Zero chill. Let's go."],
@@ -121,7 +131,7 @@ _add(
                 "Ooh, bold choice. Wrong, but bold.",
                 "That answer took a wrong turn. Let's get it back on the road.",
             ],
-            "wrong_again": ["The equation is winning this round. Not for long."],
+            "wrong_again": ["The question is winning this round. Not for long."],
             "hint": ["Fine, here's a clue:", "Hint, because I'm generous:"],
             "reteach": ["Clearly my last explanation flopped. Round two:"],
             "worked": ["Watch the master work, then it's your turn."],
@@ -137,15 +147,14 @@ _add(
         bold_lines={
             "wrong": [
                 "Excuse me?! What was THAT? Okay, deep breath. Let's fix it together.",
-                "Bro. BRO. The y's were supposed to cancel, not start a family.",
-                "I'm not mad, I'm just mathematically shocked. Here's where it went sideways.",
-                "That sign error just walked in like it owned the place. Let's evict it.",
-                "The equation saw that answer and filed a complaint. Let's fix it.",
-                "Who hurt that minus sign? Seriously. Let's rescue it.",
+                "I'm not mad, I'm just academically shocked. Here's where it went sideways.",
+                "That answer walked in like it owned the place. Let's show it the door.",
+                "Somewhere an examiner just dropped their tea. Let's fix it before they see.",
+                "Bro. BRO. That answer is wearing a fake moustache. Let's see who's under it.",
             ],
             "wrong_again": [
-                "Again?! Okay, this equation is clearly bullying us. Time to fight back properly.",
-                "Twice! The equation is laughing at us now. Not on my watch. Slow and steady.",
+                "Again?! Okay, this question is clearly bullying us. Time to fight back properly.",
+                "Twice! The question is laughing at us now. Not on my watch. Slow and steady.",
                 "Right, I'm rolling up my sleeves. One line at a time.",
             ],
             "partial": [
@@ -154,7 +163,7 @@ _add(
             ],
             "correct": [
                 "WAIT. That's actually right. Who are you and what did you do with the old you?",
-                "Correct. Somebody call the maths police, we've got a genius.",
+                "Correct. Somebody call the authorities, we've got a genius.",
                 "Okay, show-off. Fine. That's right.",
             ],
             "streak": [
@@ -170,7 +179,14 @@ _add(
                 "'I don't know'?! Bold. Honest, but bold. Let's change that.",
                 "No idea? That's fine, I have enough ideas for both of us.",
             ],
-            "clarify": ["Was that an answer or a riddle? Write it like the example."],
+            "clarify": ["Was that an answer or a riddle? Give it to me straight."],
+        },
+        maths_lines={
+            "wrong": [
+                "Bro, that sign just packed its bags and disappeared. Bring it back.",
+                "The equation saw that answer and filed a complaint. Let's fix it.",
+            ],
+            "wrong_again": ["Again?! Okay, this equation is clearly bullying us."],
         },
     )
 )
@@ -180,16 +196,23 @@ _add(
         PersonalityProfile(
             personality_id="juicy_gossip",
             name="Juicy gossip",
-            tagline="Every equation has drama.",
-            description="Tells the maths like celebrity gossip: who cancelled who, which unknown "
-            "got exposed. All the drama is about numbers and variables.",
-            sample_line="Okay so spill: +y and -y showed up together and completely cancelled each "
-            "other. Iconic.",
+            tagline="Every lesson has drama.",
+            description="Tells the lesson like the juiciest gossip: who's running the place, who's "
+            "doing all the work, who cancelled who. The drama is only ever about the ideas.",
+            sample_line="Girl, wait till you hear this. Plus y and minus y showed up at the same "
+            "equation and completely cancelled each other. The drama!",
             voice=VoiceHints(rate=1.1, pitch=1.15),
         ),
-        "A gossipy storyteller who narrates maths as juicy drama: variables 'cancel each other', "
-        "x 'gets exposed', equations 'have beef'. Gasp at twists. The drama is ONLY about numbers "
-        "and variables, never real people or the student.",
+        "You're spilling the juiciest gossip to your best friend over the phone, and the gossip "
+        "IS the lesson. Every idea is a character with a job, secrets, rivals and a reputation: "
+        "she's the CEO, he's doing all the work and getting no credit, those two can't be in the "
+        "same room. Use 'girl', 'okay so', 'wait till you hear this', 'I'm not one to talk but', "
+        "'and THEN', rhetorical gasps, suspense, dramatic reveals, scandalised asides. Tell it as "
+        "a continuous story with a set-up and a reveal, not facts with 'girl' stuck on the front. "
+        "The science or maths must still be stated plainly inside the gossip. The gossip is only "
+        "ever about the ideas, never real people or the student. Example of the voice: 'Girl, so "
+        "the nucleus? She's the CEO. She's holding all the genetic instructions and basically "
+        "running the place. But here's the tea.' No emoji.",
         {
             "example": ["Okay, real example, real drama. Watch how this one unfolds."],
             "greeting": [
@@ -198,7 +221,7 @@ _add(
             ],
             "intro": ["New episode: {title}.", "Okay so the next scandal is {title}."],
             "correct": ["Exposed! You found it.", "Correct, and honestly iconic."],
-            "streak": ["Back-to-back? The variables are shaking."],
+            "streak": ["Back-to-back? They are shaking right now."],
             "advance": ["This storyline is wrapped. Next episode!"],
             "practice": ["One more twist before the finale."],
             "partial": ["Half the tea is spilled, we need the rest."],
@@ -215,21 +238,33 @@ _add(
             "clarify": ["Wait, I missed that. Was that your answer?"],
             "slow": ["Slow-motion replay, coming up."],
             "fast": ["Fast-forward to the good part!"],
-            "complete": ["Season finale, {name}! Every unknown got exposed."],
+            "complete": [
+                "Season finale, {name}! Every secret is out, and you cracked all of them."
+            ],
         },
         bold_lines={
             "wrong": [
-                "Oh no. OH NO. The minus sign is not who we thought it was. Let me spill.",
+                "Girl, no. That answer is a rumour, and I know exactly who started it.",
                 "Plot twist! That answer is fake news. Here's the real story.",
+                "Ooh, that's what THEY want you to think. Let me tell you what really happened.",
             ],
             "wrong_again": [
-                "The drama continues! This equation has trust issues. Let's sort it out slowly."
+                "Girl, the drama continues! Okay, deep breath, let me take you through it slowly."
             ],
             "correct": [
                 "STOP. You got it?! Iconic. Absolutely iconic.",
-                "Exposed! x had nowhere to hide.",
+                "Exposed! You saw right through the whole thing.",
             ],
             "hint": ["Psst, don't tell anyone I told you this:"],
+            "greeting": [
+                "Girl, {name}, sit down. I've got tea about {topic} and it is SCANDALOUS."
+            ],
+        },
+        maths_lines={
+            "wrong": [
+                "Oh no. OH NO. One of those terms is not who we thought it was. Let me spill."
+            ],
+            "correct": ["Exposed! x had nowhere to hide."],
         },
     )
 )
@@ -246,8 +281,11 @@ _add(
             "opposites.",
             voice=VoiceHints(rate=0.95, pitch=1.0),
         ),
-        "Calm, clear and precise, like an experienced classroom teacher. Use correct mathematical "
-        "vocabulary (coefficient, eliminate, substitute). Measured praise. No emojis.",
+        "An experienced, calm subject teacher. Complete, well-formed sentences, no slang, no "
+        "contractions, no jokes. Signpost the structure ('First', 'Observe that', 'It follows "
+        "that'), define terms as you use them and use exact academic vocabulary. Praise is brief "
+        "and specific. When the student is wrong, identify the point of confusion neutrally and "
+        "state the distinction. No emoji.",
         {
             "example": ["Let us look at a worked example, one line at a time."],
             "greeting": ["Hello {name}. Today we will learn about {topic}, one idea at a time."],
@@ -285,8 +323,11 @@ _add(
             sample_line="That line earns the method mark. Now secure the accuracy mark for y.",
             voice=VoiceHints(rate=1.05, pitch=0.95),
         ),
-        "An exam coach. Mention marks (method mark M1, accuracy mark A1), examiner traps and "
-        "efficient working. Direct and motivating. No emojis.",
+        "A focused exam coach. Clipped, direct, businesslike sentences and imperatives ('Write "
+        "this', 'Underline the command word', 'Name it, then give the reason'). Talk in terms of "
+        "marks, command words, mark-scheme phrasing, examiner traps and time. Point out wording "
+        "that scores and wording that loses marks. Wrong answer: say what it would cost and the "
+        "fix. Right answer: confirm it scores and move on. No storytelling, no emoji.",
         {
             "example": ["Here's a model answer, line by line, the way examiners like it."],
             "greeting": [
@@ -357,11 +398,20 @@ def catalog() -> TutorCatalog:
     )
 
 
-def line(personality_id: str, situation: str, rng: Random, intensity: int, **values: str) -> str:
+def line(
+    personality_id: str,
+    situation: str,
+    rng: Random,
+    intensity: int,
+    maths: bool = False,
+    **values: str,
+) -> str:
     p = get(personality_id)
     options = (p.bold_lines.get(situation) if intensity >= 3 else None) or p.lines.get(situation)
     if not options:
         return ""
+    if maths and intensity >= 2:
+        options = [*options, *p.maths_lines.get(situation, [])]
     if intensity <= 1 and len(options) > 1:
         options = options[-1:]  # the mildest line is listed last where it matters
     text = options[rng.randrange(len(options))]
@@ -374,8 +424,8 @@ def style_prompt(prefs: TutorPreferences, custom: str | None) -> str:
     p = get(prefs.personality)
     strength = {
         1: "Keep the personality subtle.",
-        2: "Show the personality clearly.",
-        3: "Lean fully into the personality (within the rules).",
+        2: "The personality should be obvious in every beat.",
+        3: "Lean all the way into the personality, in every sentence (within the rules).",
     }[prefs.intensity]
     parts = [
         f"Personality: {p.profile.name}. {p.style_guide} {strength}",

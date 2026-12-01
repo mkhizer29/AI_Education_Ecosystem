@@ -1,0 +1,8 @@
+# Optional: natural local narration (TTS_PROVIDER=kokoro). Not needed to run the app or the tests.
+#   pip install -r requirements-tts.txt && python -m app.scripts.download_voice_model
+# kokoro-onnx is MIT and the Kokoro-82M weights are Apache-2.0, but it depends on phonemizer and
+# espeak-ng, which are GPL-3.0: keep this optional, and don't bundle it into a distributed build
+# without checking that licence (docs/speech.md).
+kokoro-onnx==0.6.1
+onnxruntime==1.32.0
+numpy==2.5.5

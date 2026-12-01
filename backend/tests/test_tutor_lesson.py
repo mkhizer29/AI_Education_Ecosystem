@@ -92,6 +92,7 @@ def right_answer(p: dict[str, Any]) -> str:
         "scale": lambda: lin(*k["expected"]),
         "back_substitute": lambda: f"y = {k.get('y')}",
         "solve": lambda: f"x = {k.get('x')}, y = {k.get('y')}",
+        "graph_solution": lambda: f"x = {k.get('x')}, y = {k.get('y')}",
     }[p["kind"]]()
 
 
@@ -410,7 +411,7 @@ class FakeModel:
         self.outputs = list(outputs)
         self.calls: list[dict[str, Any]] = []
 
-    def generate(self, *, system: str, messages: list[dict[str, Any]]) -> str:
+    def generate(self, *, system: str, messages: list[dict[str, Any]], **_: Any) -> str:
         self.calls.append({"system": system, "messages": messages})
         out = self.outputs.pop(0) if self.outputs else {"text": "Let's keep going."}
         if isinstance(out, Exception):
@@ -454,10 +455,11 @@ def test_model_phrases_the_turn_in_character(llm_client) -> None:
 def test_bad_model_output_falls_back_to_built_in_wording(llm_client, bad: Any) -> None:
     client, fake = llm_client
     fake.outputs = [bad]
-    turn = start(client)["messages"][0]["tutor"]
+    message = start(client)["messages"][0]
+    turn = message["tutor"]
     if isinstance(bad, dict) and len(bad["text"].split()) > 100:
         assert turn["rendered_by"] == "llm"  # over-long text is trimmed, not rejected
-        assert len(start(client)["messages"][0]["text"].split()) < 200
+        assert len(message["text"].split("\n\n")[0].split()) <= 45
     else:
         assert turn["rendered_by"] == "offline"
 

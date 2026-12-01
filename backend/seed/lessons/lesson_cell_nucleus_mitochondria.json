@@ -238,6 +238,35 @@
   ],
   "practice": [
     {
+      "kind": "label",
+      "prompt": "Here is a cell with no names on it. Click the part that releases energy by respiration.",
+      "speech": "Here is a cell with no names on it. Click the part that releases energy by respiration.",
+      "answer": "Mitochondrion",
+      "figure": [
+        {"id": "membrane", "shape": "blob", "x": 4.2, "y": 3.5, "rx": 3.6, "ry": 2.9, "fill": "soft"},
+        {"id": "nucleus", "x": 2.9, "y": 4.2, "rx": 1.15, "ry": 1.0, "fill": "purple", "detail": "nucleolus"},
+        {"id": "mito", "x": 5.1, "y": 2.4, "rx": 0.95, "ry": 0.42, "rotate": 20, "fill": "orange", "detail": "cristae"}
+      ],
+      "targets": [
+        {"part": "membrane", "names": ["Cell membrane", "membrane"], "label_x": 8.6, "label_y": 5.6},
+        {"part": "nucleus", "names": ["Nucleus"], "label_x": 8.6, "label_y": 4.2},
+        {"part": "mito", "names": ["Mitochondrion", "mitochondria", "mitochondri"], "label_x": 8.6, "label_y": 2.2}
+      ],
+      "hints": [
+        {"text": "Look for the part with folded membranes inside it."},
+        {"text": "It isn't the big round one. That one holds the instructions."},
+        {"text": "It's the small oval one with the folds inside."}
+      ],
+      "solution": {"text": "The small oval with folds inside is the mitochondrion. Aerobic respiration happens there and releases energy."},
+      "mistakes": [
+        {
+          "match": "Nucleus",
+          "misconception_id": "misc_cell_nucleus_energy",
+          "feedback": "That part holds the DNA and controls the cell, but controlling isn't the same as releasing energy."
+        }
+      ]
+    },
+    {
       "kind": "choice",
       "prompt": "A student says: \"The nucleus gives the cell its energy because it controls everything.\" Which statement corrects them best?",
       "choices": [

@@ -1,0 +1,218 @@
+"""Speech providers behind one interface. Nothing here is required: no provider, no problem.
+
+* `kokoro`: Kokoro-82M on this computer's CPU (Apache-2.0 weights, free, offline). Needs the
+  optional packages in `requirements-tts.txt` and the model files (`python -m
+  app.scripts.download_voice_model`).
+* `openai_compatible`: any local server with `POST /audio/speech` (e.g. a Chatterbox server on a
+  machine with a GPU, or Kokoro-FastAPI). `TTS_BASE_URL`, optional `TTS_MODEL`, `TTS_VOICES`.
+
+To add one: a class with `check()`, `voices()` and `synthesize()`, and a branch in `_cached`.
+"""
+
+import importlib.util
+import io
+import logging
+import os
+import threading
+import wave
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Protocol
+
+from app.contracts.speech import SpeechVoice
+from app.core.config import BACKEND_DIR, Settings
+
+logger = logging.getLogger("app.speech")
+
+MODEL_DIR = BACKEND_DIR / "data" / "voices"
+KOKORO_MODEL = "kokoro-v1.0.int8.onnx"
+KOKORO_VOICES = "voices-v1.0.bin"
+
+
+class SpeechUnavailableError(Exception):
+    """The provider can't speak right now. The message is safe to show."""
+
+
+class SpeechProvider(Protocol):
+    name: str
+
+    def check(self) -> str | None:
+        """Why this provider can't speak, or None. Must be cheap."""
+        ...
+
+    def voices(self) -> list[SpeechVoice]: ...
+
+    def synthesize(self, text: str, voice_id: str, speed: float, exaggeration: float) -> bytes:
+        """A complete WAV file. Raises `SpeechUnavailableError`."""
+        ...
+
+
+def pcm16_wav(samples: Any, rate: int) -> bytes:
+    """Float samples in [-1, 1] -> 16-bit mono WAV."""
+    import numpy as np  # optional dependency, installed with the local voice
+
+    data = (np.clip(np.asarray(samples), -1, 1) * 32767).astype("<i2").tobytes()
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(data)
+    return buffer.getvalue()
+
+
+# voice id -> (name, what it sounds like). A selection of Kokoro's English voices.
+KOKORO_CAST: dict[str, tuple[str, str]] = {
+    "af_heart": ("Heart", "Warm American woman"),
+    "af_bella": ("Bella", "Bright American woman"),
+    "af_sarah": ("Sarah", "Lively American woman"),
+    "af_nicole": ("Nicole", "Soft, close-up American woman"),
+    "af_aoede": ("Aoede", "Easy-going American woman"),
+    "am_fenrir": ("Fenrir", "Big, dramatic American man"),
+    "am_puck": ("Puck", "Cheeky American man"),
+    "am_michael": ("Michael", "Relaxed American man"),
+    "bf_emma": ("Emma", "Calm British woman"),
+    "bm_george": ("George", "Measured British man"),
+    "bm_fable": ("Fable", "Storytelling British man"),
+}
+
+
+class KokoroProvider:
+    name = "kokoro"
+
+    def __init__(self, model_dir: Path = MODEL_DIR, threads: int = 0) -> None:
+        self._dir = model_dir
+        self._threads = threads
+        self._engine: Any = None
+        self._warming = False
+        self._lock = threading.Lock()  # one line at a time: the model uses every core it gets
+
+    def check(self) -> str | None:
+        if importlib.util.find_spec("kokoro_onnx") is None:
+            return "The local voice isn't installed (pip install -r requirements-tts.txt)."
+        if any(not (self._dir / f).is_file() for f in (KOKORO_MODEL, KOKORO_VOICES)):
+            return "The voice model isn't downloaded (python -m app.scripts.download_voice_model)."
+        return None
+
+    def voices(self) -> list[SpeechVoice]:
+        return [
+            SpeechVoice(voice_id=v, name=name, description=about)
+            for v, (name, about) in KOKORO_CAST.items()
+        ]
+
+    def _load(self) -> Any:
+        if self._engine is None:
+            reason = self.check()
+            if reason:
+                raise SpeechUnavailableError(reason)
+            import onnxruntime as ort
+            from kokoro_onnx import Kokoro
+
+            options = ort.SessionOptions()
+            options.intra_op_num_threads = self._threads or min(8, max(2, os.cpu_count() or 4))
+            options.inter_op_num_threads = 1
+            session = ort.InferenceSession(
+                str(self._dir / KOKORO_MODEL), options, providers=["CPUExecutionProvider"]
+            )
+            self._engine = Kokoro.from_session(session, str(self._dir / KOKORO_VOICES))
+            logger.info("Kokoro voice model loaded")
+        return self._engine
+
+    def warm(self) -> None:
+        """Load the model in the background, so the first line of a lesson isn't the slow one."""
+        if self._engine is not None or self._warming or self.check():
+            return
+        self._warming = True
+
+        def load() -> None:
+            try:
+                self.synthesize("Ready.", "af_heart", 1.0, 0.5)
+            except Exception as exc:  # the first real line will report it
+                logger.info("Voice model warm-up failed: %s", exc)
+            finally:
+                self._warming = False
+
+        threading.Thread(target=load, name="voice-warm-up", daemon=True).start()
+
+    def synthesize(self, text: str, voice_id: str, speed: float, exaggeration: float) -> bytes:
+        if voice_id not in KOKORO_CAST:
+            raise SpeechUnavailableError(f"Unknown voice '{voice_id}'.")
+        with self._lock:
+            engine = self._load()
+            lang = "en-gb" if voice_id.startswith("b") else "en-us"
+            try:
+                samples, rate = engine.create(text, voice=voice_id, speed=speed, lang=lang)
+            except Exception as exc:  # phonemiser or runtime failure: the browser voice takes over
+                logger.warning("Kokoro could not speak a line: %s", exc)
+                raise SpeechUnavailableError("The local voice couldn't say that line.") from exc
+        return pcm16_wav(samples, rate)
+
+
+class OpenAICompatibleProvider:
+    name = "openai_compatible"
+
+    def __init__(
+        self, base_url: str, model: str, voices: list[str], api_key: str = "", client: Any = None
+    ) -> None:
+        import httpx
+
+        self._httpx = httpx
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+        self._voices = voices or ["default"]
+        headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+        self._client = client or httpx.Client(timeout=60, headers=headers)
+
+    def check(self) -> str | None:
+        return None if self.base_url else "Set TTS_BASE_URL to the speech server's address."
+
+    def voices(self) -> list[SpeechVoice]:
+        return [SpeechVoice(voice_id=v, name=v, description="Speech server") for v in self._voices]
+
+    def synthesize(self, text: str, voice_id: str, speed: float, exaggeration: float) -> bytes:
+        body = {
+            "model": self.model or "tts-1",
+            "input": text,
+            "voice": voice_id if voice_id in self._voices else self._voices[0],
+            "speed": speed,
+            "response_format": "wav",
+            "exaggeration": exaggeration,  # Chatterbox servers use it; others ignore it
+        }
+        try:
+            response = self._client.post(f"{self.base_url}/audio/speech", json=body)
+        except self._httpx.HTTPError as exc:
+            raise SpeechUnavailableError(
+                f"Couldn't reach the speech server at {self.base_url}."
+            ) from exc
+        if response.status_code >= 400 or not response.content.startswith(b"RIFF"):
+            raise SpeechUnavailableError("The speech server returned an error.")
+        return response.content
+
+
+@lru_cache(maxsize=4)
+def _cached(
+    provider: str, base_url: str, model: str, voices: str, key: str, threads: int
+) -> KokoroProvider | OpenAICompatibleProvider | None:
+    if provider == "kokoro":
+        return KokoroProvider(threads=threads)
+    if provider == "openai_compatible":
+        names = [v.strip() for v in voices.split(",") if v.strip()]
+        return OpenAICompatibleProvider(base_url, model, names, key)
+    return None
+
+
+def create_provider(settings: Settings) -> KokoroProvider | OpenAICompatibleProvider | None:
+    """The configured provider (one per process, so the model is loaded once), or None."""
+    return _cached(
+        settings.tts_provider.strip().lower(),
+        settings.tts_base_url.strip(),
+        settings.tts_model.strip(),
+        settings.tts_voices.strip(),
+        settings.tts_api_key,
+        settings.tts_threads,
+    )
+
+
+def get_speech_provider_factory() -> Any:
+    """FastAPI dependency; tests override it with a fake provider."""
+    return create_provider

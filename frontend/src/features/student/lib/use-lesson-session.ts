@@ -16,6 +16,7 @@ import type {
   LessonContext,
   LessonSession,
   StudentMessageRequest,
+  TutorPreferences,
 } from "@/lib/api/types";
 
 import { toApiError } from "./use-api-query";
@@ -99,12 +100,14 @@ export function useLessonSession(studentId: string, context: LessonContext) {
     };
   }, [key, studentId]);
 
-  async function start() {
+  async function start(preferences?: Partial<TutorPreferences> | null) {
     setState({ status: "starting" });
     setSendError(null);
     try {
       const session = await unwrap(
-        api.POST("/api/v1/instructor/sessions", { body: { student_id: studentId, context } }),
+        api.POST("/api/v1/instructor/sessions", {
+          body: { student_id: studentId, context, ...(preferences ? { preferences } : {}) },
+        }),
       );
       writeStored(key, session.session_id);
       setMessages(session.messages ?? []);
@@ -130,7 +133,12 @@ export function useLessonSession(studentId: string, context: LessonContext) {
    * P02 endpoint. Returns the instructor's reply, or null if it was not delivered (keep the
    * draft). A second call while one is in flight is ignored, so nothing is sent twice.
    */
-  async function send(text: string, inputMode: InputMode = "text"): Promise<ChatMessage | null> {
+  async function send(
+    text: string,
+    inputMode: InputMode = "text",
+    /** Set when the text was submitted through this question's answer widget. */
+    questionId?: string | null,
+  ): Promise<ChatMessage | null> {
     if (state.status !== "active" || inFlight.current) return null;
     inFlight.current = true;
     setPendingText(text);
@@ -139,18 +147,39 @@ export function useLessonSession(studentId: string, context: LessonContext) {
       const reply = await unwrap(
         api.POST("/api/v1/instructor/sessions/{session_id}/messages", {
           params: { path: { session_id: state.session.session_id } },
-          body: { student_id: studentId, text, input_mode: inputMode },
+          body: {
+            student_id: studentId,
+            text,
+            input_mode: inputMode,
+            ...(questionId ? { question_id: questionId } : {}),
+          },
         }),
       );
       setMessages((prev) => [...prev, reply.student_message, reply.instructor_message]);
       setLastUpdate("reply");
       return reply.instructor_message;
     } catch (err) {
-      setSendError(toApiError(err));
+      const error = toApiError(err);
+      setSendError(error);
+      if (error.details?.reason === "stale_question") await resync(state.session.session_id);
       return null;
     } finally {
       inFlight.current = false;
       setPendingText(null);
+    }
+  }
+
+  /** Another tab moved the lesson on: show where it really is. */
+  async function resync(sessionId: string) {
+    try {
+      const session = await unwrap(
+        api.GET("/api/v1/instructor/sessions/{session_id}", { params: { path: { session_id: sessionId } } }),
+      );
+      setMessages(session.messages ?? []);
+      setLastUpdate("restored");
+      setState({ status: "active", session });
+    } catch {
+      // Keep what is shown; the next message will try again.
     }
   }
 
@@ -164,5 +193,6 @@ export function useLessonSession(studentId: string, context: LessonContext) {
     start,
     send,
     reset,
+    clearSendError: () => setSendError(null),
   };
 }

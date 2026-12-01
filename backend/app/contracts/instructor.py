@@ -23,7 +23,13 @@ from app.contracts.common import (
     UtcDateTime,
     WhiteboardActionId,
 )
-from app.contracts.tutor import TutorMode, TutorPreferences, TutorSessionState, TutorTurn
+from app.contracts.tutor import (
+    TutorMode,
+    TutorPreferences,
+    TutorQuestionId,
+    TutorSessionState,
+    TutorTurn,
+)
 
 
 class LessonContext(ContractModel):
@@ -251,6 +257,11 @@ class StudentMessageRequest(ContractModel):
     student_id: StudentId
     text: str = Field(min_length=1, max_length=4000)
     input_mode: Literal["text", "voice"] = "text"
+    question_id: TutorQuestionId | None = Field(
+        default=None,
+        description="Adaptive mode: set when the text is an answer submitted through the answer "
+        "widget of this question. 409 `conflict` when the tutor has already moved on from it.",
+    )
 
 
 class StudentMessageResponse(ContractModel):
