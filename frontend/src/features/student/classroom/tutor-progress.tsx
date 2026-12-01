@@ -17,12 +17,13 @@ const STAGES = [
  * Idea → Example → Your turn steps and how secure the current part looks. Hidden for
  * chat-mode sessions (no tutor data).
  */
-export function TutorProgress({ messages }: { messages: ChatMessage[] }) {
+export function TutorProgress({ messages, presenting = false }: { messages: ChatMessage[]; presenting?: boolean }) {
   const turn = latestTurn(messages);
   if (!turn || turn.unit_count === 0) return null;
   const done = turn.phase === "completed";
-  // Explicit lesson state machine from the engine: where this turn stopped.
-  const state = turn.lesson_state ?? "WAIT_FOR_ANSWER";
+  // A pending question is saved before the browser finishes presenting its teaching beats.
+  const savedState = turn.lesson_state ?? "WAIT_FOR_ANSWER";
+  const state = presenting && savedState === "WAIT_FOR_ANSWER" ? "EXPLAIN" : savedState;
   const activeIndex = STAGES.findIndex((s) => s.id === state);
   const pct = Math.round(turn.mastery * 100);
 

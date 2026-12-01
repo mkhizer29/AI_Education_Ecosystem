@@ -148,6 +148,7 @@ export function TeachingBoard({
             <div className={`min-h-[24rem] px-5 py-6 sm:px-8 ${presenter ? "pb-36 sm:pr-48 sm:pb-6" : ""}`}>
               {timeline.length > 0 ? (
                 <AIBoard
+                  hasPresenter={Boolean(presenter)}
                   timeline={timeline}
                   upTo={controlledUpTo ?? upTo}
                   onUpToChange={(n) => {

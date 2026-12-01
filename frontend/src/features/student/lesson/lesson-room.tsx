@@ -152,7 +152,7 @@ export function LessonWorkspace({
 
   return (
     <div className="space-y-4">
-      <TutorProgress messages={session.messages} />
+      <TutorProgress messages={session.messages} presenting={avatar?.playing ?? false} />
       <div className="rise-in">
         <ConversationView
           session={session}

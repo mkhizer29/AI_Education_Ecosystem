@@ -139,7 +139,7 @@ export class SpeechPlayer {
   speak(
     id: string,
     text: string,
-    onDone?: () => void,
+    onDone?: (succeeded: boolean) => void,
     tone?: { rate?: number; pitch?: number },
   ): boolean {
     const chunks = splitForSpeech(text);
@@ -154,6 +154,7 @@ export class SpeechPlayer {
     this.setSpeaking(id);
 
     chunks.forEach((chunk, index) => {
+      if (token !== this.token) return;
       const u = new this.Utterance(chunk);
       u.lang = voice?.lang ?? lang;
       if (voice) u.voice = voice;
@@ -162,7 +163,7 @@ export class SpeechPlayer {
       u.onend = () => {
         if (token === this.token && index === chunks.length - 1) {
           this.setSpeaking(null);
-          onDone?.();
+          onDone?.(true);
         }
       };
       u.onerror = (event: SpeechSynthesisErrorEvent) => {
@@ -173,7 +174,7 @@ export class SpeechPlayer {
         this.synth.cancel();
         this.setSpeaking(null);
         this.callbacks.onError(event.error || "synthesis-failed");
-        onDone?.();
+        onDone?.(false);
       };
       try {
         this.synth.speak(u);
@@ -182,7 +183,7 @@ export class SpeechPlayer {
         this.token++;
         this.setSpeaking(null);
         this.callbacks.onError(err instanceof Error ? err.message : "synthesis-failed");
-        onDone?.();
+        onDone?.(false);
       }
     });
     return true;
@@ -193,7 +194,7 @@ export class SpeechPlayer {
   }
 
   dispose(): void {
-    this.stopInternal();
+    if (this.speakingId !== null) this.stopInternal();
     this.synth.removeEventListener?.("voiceschanged", this.onVoicesChanged);
   }
 

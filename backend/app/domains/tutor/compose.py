@@ -400,7 +400,7 @@ def _drop_questions(text: str) -> tuple[str, bool]:
 
 
 _EMOJI = re.compile(
-    "[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]+", flags=re.UNICODE
+    "[\U0001f000-\U0001faff\u2600-\u27bf\u2b00-\u2bff\ufe0f\u200d]+", flags=re.UNICODE
 )
 
 

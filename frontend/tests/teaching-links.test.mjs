@@ -84,6 +84,14 @@ describe("practice side (P15 class insights)", () => {
     assert.deepEqual(practiceSide({ status: "success", data: empty, isSample: false }, coverage), { kind: "no_attempts" });
   });
 
+  it("keeps tutor-only misconceptions visible as revision suggestions", () => {
+    const data = { ...insights, students_with_attempts: 0, students_with_tutor_activity: 1 };
+    const result = practiceSide({ status: "success", data, isSample: false }, []);
+    assert.equal(result.kind, "real");
+    assert.equal(result.focus.length, data.misconceptions.length);
+    assert.ok(result.focus.length > 0);
+  });
+
   it("handles an empty class without dividing by zero", () => {
     assert.equal(affectedShare(0, 0), 0);
   });

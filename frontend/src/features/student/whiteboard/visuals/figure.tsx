@@ -173,6 +173,20 @@ function leader(part: FigurePart, lx: number, ly: number): [number, number, numb
   return [sx, sy, cx + Math.cos(angle) * r * inside, cy + Math.sin(angle) * r * inside];
 }
 
+/** Keep the origin fixed so earlier layers stay still as later layers extend the drawing. */
+function figureHeight(parts: FigurePart[]): number {
+  if (parts.length === 0) return H + 32;
+  let bottom = 0;
+  for (const part of parts) {
+    const angle = part.rotate * Math.PI / 180;
+    const radius = Math.abs(Math.sin(angle)) * px(part.rx) + Math.abs(Math.cos(angle)) * px(part.ry);
+    const shapeBottom = py(part.y) + radius * (part.shape === "blob" ? 1.1 : 1);
+    const labelBottom = part.label ? py(part.label_y ?? part.y) + 10 : 0;
+    bottom = Math.max(bottom, shapeBottom, labelBottom);
+  }
+  return Math.ceil(bottom) + 32;
+}
+
 export function FigureView({
   spec,
   active = false,
@@ -190,7 +204,7 @@ export function FigureView({
   return (
     <figure className="board-ink fig" data-testid="figure">
       <svg
-        viewBox={`-24 -16 ${W + 48} ${H + 32}`}
+        viewBox={`-24 -16 ${W + 48} ${figureHeight(spec.parts)}`}
         role="img"
         aria-label={`${spec.title}: ${spec.parts.flatMap((p) => (p.label ? [p.label] : [])).join(", ")}`}
         className="mx-auto block h-auto w-full max-w-md overflow-visible"

@@ -124,11 +124,10 @@ export function TeachingPracticeCard({
             </p>
           ) : practice.kind === "no_attempts" ? (
             <p className="mt-3 text-sm text-ink-muted">
-              No practice evidence yet: no student in this class has attempted this topic. That doesn&apos;t mean the topic
-              is understood.
+              No tutor or practice evidence has been recorded for this topic yet.
             </p>
           ) : practice.focus.length === 0 ? (
-            <p className="mt-3 text-sm text-ink-muted">No recurring misconceptions in students&apos; attempts so far.</p>
+            <p className="mt-3 text-sm text-ink-muted">No recurring misconceptions have been recorded for this topic.</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {practice.focus.map(({ misconception: m, affected, studentCount, moments }) => (
