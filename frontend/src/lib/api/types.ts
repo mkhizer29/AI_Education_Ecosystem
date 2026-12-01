@@ -33,6 +33,16 @@ export type StudentMessageRequest = Schemas["StudentMessageRequest"];
 export type StudentMessageResponse = Schemas["StudentMessageResponse"];
 export type WhiteboardAction = NonNullable<ChatMessage["whiteboard_actions"]>[number];
 
+// --- Adaptive tutor (docs/adaptive-tutor.md) ---
+export type TutorTurn = Schemas["TutorTurn"];
+export type TutorEvent = TutorTurn["events"][number];
+export type TutorQuestion = Schemas["TutorQuestion"];
+export type TutorSessionState = Schemas["TutorSessionState"];
+export type TutorPreferences = Schemas["TutorPreferences"];
+export type TutorCatalog = Schemas["TutorCatalog"];
+export type StudentLearningMemory = Schemas["StudentLearningMemory"];
+export type ClassLearningSignals = Schemas["ClassLearningSignals"];
+
 // Practice engine (Kabeer implements, Aiman consumes)
 export type Attempt = Schemas["Attempt"];
 export type AttemptStep = Schemas["AttemptStep"];

@@ -70,7 +70,7 @@ export function SummaryPanel({
                   const concept = concepts.find((c) => c.concept_id === t.concept_id);
                   const objective = objectives.find((o) => o.objective_id === t.objective_id);
                   return (
-                    <li key={t.label} className="rounded-[20px] border border-brand-100 p-4">
+                    <li key={t.label} className="rounded-xl border border-brand-100 p-4">
                       <p className="font-medium text-ink">{t.label}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {concept && (

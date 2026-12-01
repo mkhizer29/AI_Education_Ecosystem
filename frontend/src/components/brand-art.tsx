@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 /**
  * Brand "art tiles": the product's illustration language (a white-rimmed, rounded, slightly tilted
@@ -22,25 +22,7 @@ export type ArtKind =
   | "book"
   | "cap";
 
-const FILL: Record<ArtKind, string> = {
-  bulb: "#ffe7a8",
-  pencil: "#c9f5e6",
-  equation: "#ffffff",
-  star: "#ffd56b",
-  chat: "#e4dcff",
-  check: "#c9f5e6",
-  target: "#ffd9cc",
-  waveform: "#e4dcff",
-  notebook: "#fff1cc",
-  chart: "#d4f0ff",
-  checklist: "#ffffff",
-  board: "#ebe7ff",
-  spark: "#ffcb4d",
-  book: "#ffd9cc",
-  cap: "#e4dcff",
-};
-
-const INK = "#1a1638";
+const INK = "currentColor";
 
 function Art({ kind }: { kind: ArtKind }): ReactNode {
   const s = { stroke: INK, strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" } as const;
@@ -157,16 +139,16 @@ export function ArtTile({
   float?: boolean;
   className?: string;
 }) {
-  const style = { "--tilt": `${tilt}deg`, "--delay": `${delay}ms`, width: size, height: size } as CSSProperties;
+  void tilt;
+  void delay;
+  void float;
   return (
     <span
       aria-hidden
-      className={`${float ? "brand-float" : ""} inline-block shrink-0 ${className}`}
-      style={float ? style : { ...style, transform: `rotate(${tilt}deg)` }}
+      className={`art-tile inline-grid shrink-0 place-items-center rounded-lg border border-[color-mix(in_oklab,currentColor_18%,transparent)] text-[var(--accent,#1f4e79)] ${className}`}
+      style={{ width: size, height: size }}
     >
-      <svg viewBox="0 0 48 48" width={size} height={size} className="drop-shadow-[0_6px_10px_rgba(40,30,100,0.18)]">
-        <rect x="2" y="2" width="44" height="44" rx="14" fill="#ffffff" />
-        <rect x="5" y="5" width="38" height="38" rx="11" fill={FILL[kind]} />
+      <svg viewBox="4 4 40 40" width={Math.round(size * 0.72)} height={Math.round(size * 0.72)}>
         <Art kind={kind} />
       </svg>
     </span>

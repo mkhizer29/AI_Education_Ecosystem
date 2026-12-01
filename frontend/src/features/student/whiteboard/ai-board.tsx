@@ -1,20 +1,24 @@
 "use client";
 
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+
 import { MathExpr } from "../ui/math";
 import { boardAt, type BoardItem, type BoardOp, type HighlightColor } from "./board-model";
 import { VisualRenderer } from "./visuals/registry";
 
+/** Highlighter colours, swiped behind the line like a real marker. */
 const HIGHLIGHT: Record<HighlightColor, string> = {
-  yellow: "bg-sun-100/90 ring-sun-400 dark:bg-sun-500/20 dark:ring-sun-500/60",
-  green: "bg-emerald-100/90 ring-emerald-400 dark:bg-emerald-500/20 dark:ring-emerald-500/60",
-  red: "bg-rose-100/90 ring-rose-400 dark:bg-rose-500/20 dark:ring-rose-500/60",
-  blue: "bg-sky-100/90 ring-sky-400 dark:bg-sky-500/20 dark:ring-sky-500/60",
+  yellow: "rgb(238 209 119 / 0.55)",
+  green: "rgb(110 200 150 / 0.4)",
+  red: "rgb(240 130 120 / 0.38)",
+  blue: "rgb(140 180 225 / 0.45)",
 };
 
 /**
- * The AI instructor's working, built from real P02 whiteboard actions. Controlled: the parent
- * decides how many operations are shown (upTo), so the reveal position survives view
- * switches. Previous / Next / Show all step through the working.
+ * The tutor's working on a whiteboard, built from real whiteboard actions. Controlled: the
+ * parent decides how many operations are shown (upTo). Lines that appear while the page is open
+ * are written left to right with a marker tip; lines already there when the board opens (e.g. a
+ * restored lesson) are shown at once.
  */
 export function AIBoard({
   timeline,
@@ -29,29 +33,51 @@ export function AIBoard({
   const upTo = Math.max(0, Math.min(requested, total));
   const items = boardAt(timeline, upTo);
   const set = (n: number) => onUpToChange(Math.max(0, Math.min(total, n)));
+  const listRef = useRef<HTMLOListElement>(null);
+  const written = useRef(upTo);
+  // Lines already on the board when it first rendered are shown at once, never re-written.
+  const [initialKeys] = useState(() => new Set(items.map((i) => i.key)));
+
+  // Keep the line being written in view (the tutor writes while it talks).
+  useEffect(() => {
+    const last = listRef.current?.lastElementChild;
+    const scroller = last?.closest(".overflow-y-auto");
+    if (upTo > written.current && last && scroller) {
+      // Scroll only the board panel (never the page) so the newest line sits in view.
+      const below = last.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (below > -16) scroller.scrollBy?.({ top: below + 48, behavior: reduce ? "auto" : "smooth" });
+    }
+    written.current = upTo;
+  }, [upTo]);
 
   if (total === 0) return null;
 
   return (
     <div className="space-y-4">
       {items.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
+        <p className="py-10 text-center font-hand text-xl text-muted">
           {upTo === 0 ? "Press Next step to start the working." : "The instructor cleared the board."}
         </p>
       ) : (
-        <ol className="space-y-2.5" aria-live="polite" aria-label="Instructor's working">
+        <ol ref={listRef} className="space-y-3" aria-live="polite" aria-label="Instructor's working">
           {items.map((item, i) => (
-            <BoardRow key={item.key} item={item} index={i} newGroup={i > 0 && items[i - 1].messageId !== item.messageId} />
+            <BoardRow
+              key={item.key}
+              item={item}
+              animate={!initialKeys.has(item.key)}
+              newGroup={i > 0 && items[i - 1].messageId !== item.messageId}
+            />
           ))}
         </ol>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
         <button
           type="button"
           onClick={() => set(upTo - 1)}
           disabled={upTo <= 0}
-          className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-border/40 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-md border border-border px-3 py-1 text-sm hover:bg-border/40 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Previous step
         </button>
@@ -59,12 +85,12 @@ export function AIBoard({
           type="button"
           onClick={() => set(upTo + 1)}
           disabled={upTo >= total}
-          className="rounded-lg bg-brand-gradient shadow-glow px-3.5 py-1.5 text-sm font-medium text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-md border border-border px-3 py-1 text-sm hover:bg-border/40 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Next step
         </button>
         {upTo < total && (
-          <button type="button" onClick={() => set(total)} className="px-2 py-1.5 text-sm font-medium text-muted hover:text-foreground">
+          <button type="button" onClick={() => set(total)} className="px-2 py-1 text-sm text-muted hover:text-foreground">
             Show all
           </button>
         )}
@@ -76,42 +102,67 @@ export function AIBoard({
   );
 }
 
-function BoardRow({ item, index, newGroup }: { item: BoardItem; index: number; newGroup: boolean }) {
+function writeMs(item: BoardItem): number {
+  const size = item.kind === "math" ? (item.latex?.length ?? 10) : (item.text?.length ?? 10);
+  return Math.min(1900, Math.max(650, size * 40));
+}
+
+/** Writes its content left to right with a marker tip (only when `animate`). */
+function Written({ animate, ms, children }: { animate: boolean; ms: number; children: ReactNode }) {
+  if (!animate) return <span className="inline-block max-w-full">{children}</span>;
+  return (
+    <span className="relative inline-block max-w-full" style={{ "--write-ms": `${ms}ms` } as CSSProperties}>
+      <span className="write-in inline-block max-w-full">{children}</span>
+      <span aria-hidden className="write-pen">
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <path d="M3 21l3.5-1 12-12-2.5-2.5-12 12z" fill="#1f4e79" />
+          <path d="M16 5.5l2.5 2.5 1.8-1.8a1.2 1.2 0 0 0 0-1.7l-.8-.8a1.2 1.2 0 0 0-1.7 0z" fill="#8a857a" />
+        </svg>
+      </span>
+    </span>
+  );
+}
+
+function BoardRow({ item, animate, newGroup }: { item: BoardItem; animate: boolean; newGroup: boolean }) {
   const hl = item.highlight;
+  const ms = writeMs(item);
   return (
     <li
       data-key={item.key}
       data-highlight={hl?.color ?? undefined}
-      className={`board-step ${newGroup ? "mt-5 border-t border-dashed border-border pt-5" : ""}`}
+      className={newGroup ? "mt-6 border-t border-dashed border-border/70 pt-6" : ""}
     >
-      <div
-        className={`grid grid-cols-[1.75rem_1fr] items-start gap-3 rounded-2xl px-3 py-2.5 transition-colors ${
-          hl ? `ring-2 ${HIGHLIGHT[hl.color]}` : ""
-        }`}
-      >
-        <span className="mt-0.5 grid size-7 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800 dark:bg-brand-900 dark:text-brand-100">
-          {index + 1}
-        </span>
+      {item.kind === "visual" && item.spec ? (
+        <div className={animate ? "board-step" : ""}>
+          <VisualRenderer spec={item.spec} />
+        </div>
+      ) : (
         <div className="min-w-0">
-          {item.kind === "visual" && item.spec ? (
-            <VisualRenderer spec={item.spec} />
-          ) : item.kind === "math" ? (
-            <>
-              {item.label && <p className="text-xs font-semibold uppercase tracking-wide text-muted">{item.label}</p>}
-              <div className="overflow-x-auto text-lg">
-                <MathExpr latex={item.latex!} display className="!my-1 !text-left" />
-              </div>
-            </>
-          ) : (
-            <p className="text-[15px] leading-relaxed">{item.text}</p>
+          {item.kind === "math" && item.label && (
+            <p className="font-hand text-base text-muted">{item.label}</p>
           )}
+          <Written animate={animate} ms={ms}>
+            <span
+              className={`board-ink inline-block rounded-sm px-1.5 ${hl ? "marker-swipe" : ""}`}
+              style={hl ? ({ "--marker": HIGHLIGHT[hl.color] } as CSSProperties) : undefined}
+            >
+              {item.kind === "math" ? (
+                <span className="block overflow-x-auto text-xl">
+                  <MathExpr latex={item.latex!} display className="!my-0.5 !text-left" />
+                </span>
+              ) : (
+                <span className="font-hand text-[22px] leading-snug">{item.text}</span>
+              )}
+            </span>
+          </Written>
           {hl?.note && (
-            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-surface/80 px-2.5 py-0.5 text-xs font-medium text-foreground/80">
-              <span aria-hidden>✱</span> {hl.note}
+            <p className="mt-0.5 font-hand text-lg text-[#b42318]">
+              <span aria-hidden>← </span>
+              <span>{hl.note}</span>
             </p>
           )}
         </div>
-      </div>
+      )}
     </li>
   );
 }

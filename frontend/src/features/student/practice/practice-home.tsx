@@ -21,7 +21,7 @@ export function PracticeHome() {
 
   return (
     <div className="space-y-6">
-      <section className="paper rise-in relative overflow-hidden rounded-[28px] border border-border bg-[var(--surface)] px-6 py-9 sm:px-10">
+      <section className="paper rise-in relative overflow-hidden rounded-xl border border-border bg-[var(--surface)] px-6 py-9 sm:px-10">
         <div aria-hidden className="aurora-light pointer-events-none absolute inset-0" />
         <div className="relative flex flex-wrap items-center justify-between gap-6">
           <div className="max-w-xl">

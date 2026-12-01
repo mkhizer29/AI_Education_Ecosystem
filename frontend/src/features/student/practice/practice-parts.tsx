@@ -206,7 +206,7 @@ export function StepComposer({
           type="button"
           onClick={() => void send()}
           disabled={!canSend}
-          className="rounded-xl bg-brand-gradient shadow-glow px-4 py-2 text-sm font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? "Checking…" : "Check step"}
         </button>
@@ -284,7 +284,7 @@ export function HintPanel({
       )}
       {maxed ? (
         <p role="status" className="mt-3 rounded-xl bg-background px-3 py-2 text-xs text-muted">
-          You&apos;ve used all three hints for this part. Try writing your next step — or ask the AI tutor
+          You&apos;ve used all three hints for this part. Try writing your next step — or ask the tutor
           to explain.
         </p>
       ) : (

@@ -157,7 +157,7 @@ export function UploadForm() {
               }}
               onDragLeave={() => setDragging(false)}
               onDrop={onDrop}
-              className={`relative flex flex-col items-center rounded-[24px] border-2 border-dashed px-6 py-10 text-center transition ${
+              className={`relative flex flex-col items-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition ${
                 dragging
                   ? "border-brand-500 bg-brand-100/70"
                   : shownFileError
@@ -192,7 +192,7 @@ export function UploadForm() {
               />
             </div>
           ) : (
-            <div className="rounded-[24px] border border-brand-100 bg-brand-50/60 p-4">
+            <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-4">
               <div className="flex items-start gap-3">
                 <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-brand-600 shadow-soft">
                   {isVideo ? <FileVideo className="size-5" aria-hidden /> : <FileAudio className="size-5" aria-hidden />}

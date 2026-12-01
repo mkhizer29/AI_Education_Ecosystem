@@ -128,7 +128,7 @@ function StartPanel({ practice }: { practice: PracticeAttemptApi }) {
           type="button"
           onClick={() => void practice.start()}
           disabled={s.status === "starting"}
-          className="rounded-xl bg-brand-gradient shadow-glow px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60"
+          className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
         >
           {s.status === "starting" ? "Starting…" : "Start practising"}
         </button>
@@ -355,7 +355,7 @@ function ProgressPanel({
       <div className="flex items-center justify-between gap-2">
         <span
           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-            completed ? "bg-brand-gradient text-white" : "bg-sun-100 text-sun-900 dark:bg-sun-500/15 dark:text-sun-100"
+            completed ? "bg-accent text-white" : "bg-sun-100 text-sun-900 dark:bg-sun-500/15 dark:text-sun-100"
           }`}
         >
           {completed ? "Completed" : "In progress"}
@@ -391,7 +391,7 @@ function ProgressPanel({
               void practice.complete();
             }}
             className={`w-full rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50 ${
-              finalReached ? "bg-brand-gradient text-white hover:brightness-110" : "border border-border hover:bg-border/40"
+              finalReached ? "bg-accent text-white hover:opacity-90" : "border border-border hover:bg-border/40"
             }`}
           >
             {practice.busy === "complete" ? "Finishing…" : confirming ? "Finish anyway?" : "Finish attempt"}
@@ -401,7 +401,7 @@ function ProgressPanel({
       )}
       {tutorHref && (
         <Link href={tutorHref} className="block rounded-xl border border-border px-4 py-2 text-center text-sm font-medium hover:border-brand-400">
-          Ask the AI tutor about this question
+          Ask the tutor about this question
         </Link>
       )}
     </section>
@@ -422,7 +422,7 @@ function CompletionSummary({
   const correct = attempt.steps.filter((s) => s.result?.verdict === "correct").length;
   const corrected = attempt.steps.length - new Set(attempt.steps.map((s) => s.step_index)).size;
   return (
-    <section role="status" aria-label="Attempt summary" className="rise-in aurora flex flex-wrap items-center gap-5 rounded-[28px] p-6 shadow-lift">
+    <section role="status" aria-label="Attempt summary" className="rise-in aurora flex flex-wrap items-center gap-5 rounded-xl p-6 shadow-lift">
       <Sticker kind={finalReached ? "star" : "check"} size={60} tilt={-8} float={false} />
       <div className="min-w-0 flex-1">
         <h2 className="text-lg font-bold">{finalReached ? "Question complete — well done!" : "Attempt finished"}</h2>

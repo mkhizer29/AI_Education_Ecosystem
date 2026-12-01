@@ -164,7 +164,7 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
                 <span className="block text-[13px] text-ink-muted">{questionTitles.join(" · ")}</span>
               </>
             ) : (
-              <>AI revision lesson: {lessonTitle}</>
+              <>Guided revision lesson: {lessonTitle}</>
             )}
           </dd>
           <dt className="font-medium text-ink-soft">Focus</dt>
@@ -219,7 +219,7 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
       <CardHeader
         icon={<ClipboardCheck className="size-[18px]" aria-hidden />}
         title="New revision assignment"
-        description="Target practice or an AI revision lesson at a specific weakness. You review it before anything is assigned."
+        description="Set practice or a guided revision lesson aimed at a specific mistake. You review it before anything is assigned."
         action={
           roster.status === "success" && roster.data.source === "dev" && <Badge tone="neutral">Seeded roster · P15 pending</Badge>
         }
@@ -313,14 +313,14 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
             {(
               [
                 { type: "practice", title: "Practice questions", text: "Exam-style questions with step checking and hints.", icon: PenLine },
-                { type: "lesson", title: "AI revision lesson", text: "A guided lesson with the AI instructor.", icon: Sparkles },
+                { type: "lesson", title: "Guided revision lesson", text: "A one-to-one lesson with the tutor, aimed at this mistake.", icon: Sparkles },
               ] as const
             ).map(({ type, title, text, icon: Icon }) => {
               const active = targetType === type;
               return (
                 <label
                   key={type}
-                  className={`flex cursor-pointer gap-3 rounded-[20px] border p-4 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
+                  className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
                     active ? "border-brand-400 bg-brand-50 shadow-soft" : "border-brand-100 hover:border-brand-200"
                   }`}
                 >
@@ -332,7 +332,7 @@ export function AssignmentForm({ onCreated }: { onCreated: () => void }) {
                     onChange={() => setTargetType(type)}
                     className="sr-only"
                   />
-                  <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${active ? "bg-brand-gradient text-white" : "bg-brand-100 text-brand-600"}`}>
+                  <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${active ? "bg-accent text-white" : "bg-brand-100 text-brand-600"}`}>
                     <Icon className="size-5" aria-hidden />
                   </span>
                   <span>
