@@ -1,5 +1,6 @@
 """ORM models, split by domain to limit merge conflicts. Import every module here."""
 
+from app.db.models.adaptive import InstructionalDecisionRow
 from app.db.models.assignments import RevisionAssignmentRow
 from app.db.models.curriculum import (
     BoardRow,
@@ -33,6 +34,7 @@ __all__ = [
     "ConceptRow",
     "EnrollmentRow",
     "HintRow",
+    "InstructionalDecisionRow",
     "LearningObjectiveRow",
     "LessonMessageRow",
     "LessonRow",

@@ -18,7 +18,6 @@ from app.contracts.learning import (
     MasteryEvent,
     StudentTopicMastery,
 )
-from app.core.errors import not_found
 from app.db.base import utcnow
 from app.db.models import (
     AttemptRow,
@@ -27,19 +26,11 @@ from app.db.models import (
     ConceptRow,
     HintRow,
     QuestionRow,
-    TopicRow,
 )
 from app.domains.learning import mappers, mastery
 from app.domains.learning.curriculum_service import prerequisites_of
 
 _DIFFICULTY_ORDER = {"easy": 0, "medium": 1, "hard": 2}
-
-
-def _get_topic(db: Session, topic_id: str) -> TopicRow:
-    topic = db.get(TopicRow, topic_id)
-    if topic is None:
-        raise not_found("Topic", topic_id)
-    return topic
 
 
 def _concepts_with_prerequisites(db: Session, topic_id: str) -> list[ConceptRow]:
@@ -146,7 +137,7 @@ def _overall(topic_id: str, concepts: list[ConceptMastery]) -> MasteryEstimate |
 
 def get_topic_mastery(db: Session, student_id: str, topic_id: str) -> StudentTopicMastery:
     mappers.get_user(db, student_id, "student")
-    _get_topic(db, topic_id)
+    mappers.get_topic(db, topic_id)
     concepts = _concepts_with_prerequisites(db, topic_id)
     prerequisites = prerequisites_of(db, [c.id for c in concepts])
     observed = mastery.observations(_attempt_facts(db, student_id))

@@ -52,6 +52,7 @@ SegmentId = _prefixed_id("seg", "seg_rec_9e8d7c6b5a493827_0001")
 ObservationId = _prefixed_id("obs", "obs_2b3c4d5e6f708192")
 AssignmentId = _prefixed_id("asg", "asg_4a5b6c7d8e9f0a1b")
 WhiteboardActionId = _prefixed_id("wb", "wb_001")
+DecisionId = _prefixed_id("dec", "dec_6c5d4e3f2a1b0c9d")
 
 Confidence = Annotated[float, Field(ge=0.0, le=1.0, description="0.0–1.0.")]
 UtcDateTime = Annotated[datetime, Field(description="ISO-8601 timestamp in UTC.")]

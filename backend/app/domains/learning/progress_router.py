@@ -12,6 +12,9 @@ from app.contracts.learning import (
     ClassTopicInsights,
     CreateRevisionAssignmentRequest,
     DiagnosticPlan,
+    InstructionalDecision,
+    InstructionalDecisionList,
+    NextActionRequest,
     RevisionAssignment,
     RevisionAssignmentList,
     StudentAttemptHistory,
@@ -19,7 +22,7 @@ from app.contracts.learning import (
     StudentTopicMastery,
     UpdateAssignmentStatusRequest,
 )
-from app.domains.learning import mastery_service
+from app.domains.learning import decision_service, mastery_service
 from app.domains.learning import progress_service as service
 
 router = APIRouter(tags=["learning"], responses=PLACEHOLDER_RESPONSES)
@@ -67,6 +70,29 @@ def get_student_topic_diagnostic(
     student_id: StudentId, topic_id: TopicId, db: DbSession
 ) -> DiagnosticPlan:
     return mastery_service.get_diagnostic(db, student_id, topic_id)
+
+
+@router.post(
+    "/students/{student_id}/topics/{topic_id}/next-action",
+    response_model=InstructionalDecision,
+    status_code=201,
+    summary="[A06] Decide (and log) the next instructional action for a student and topic",
+)
+def decide_next_action(
+    student_id: StudentId, topic_id: TopicId, body: NextActionRequest, db: DbSession
+) -> InstructionalDecision:
+    return decision_service.decide_next_action(db, student_id, topic_id, body)
+
+
+@router.get(
+    "/students/{student_id}/topics/{topic_id}/decisions",
+    response_model=InstructionalDecisionList,
+    summary="[A06] Logged decisions with their inputs and reasons, most recent first",
+)
+def list_decisions(
+    student_id: StudentId, topic_id: TopicId, db: DbSession
+) -> InstructionalDecisionList:
+    return decision_service.list_decisions(db, student_id, topic_id)
 
 
 @router.get("/classes/{class_id}", response_model=ClassRoster, summary="[P15] Class roster")

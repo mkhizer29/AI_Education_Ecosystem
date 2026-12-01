@@ -35,7 +35,6 @@ from app.db.models import (
     MisconceptionRow,
     QuestionRow,
     RevisionAssignmentRow,
-    TopicRow,
     UserRow,
 )
 from app.domains.learning import mappers, mastery_service
@@ -46,13 +45,6 @@ _STATUS_ORDER = {"assigned": 0, "in_progress": 1, "completed": 2}
 
 def _bad_request(message: str, **details: object) -> AppError:
     return AppError(400, "bad_request", message, details or None)
-
-
-def _get_topic(db: Session, topic_id: str) -> TopicRow:
-    topic = db.get(TopicRow, topic_id)
-    if topic is None:
-        raise not_found("Topic", topic_id)
-    return topic
 
 
 def _get_class(db: Session, class_id: str) -> ClassRow:
@@ -113,7 +105,7 @@ def get_student_attempts(
 ) -> StudentAttemptHistory:
     mappers.get_user(db, student_id, "student")
     if topic_id is not None:
-        _get_topic(db, topic_id)
+        mappers.get_topic(db, topic_id)
     attempts = _attempts(db, [student_id], topic_id)
     ids = [a.id for a in attempts]
     steps, hints = _steps_by_attempt(db, ids), _hints_by_attempt(db, ids)
@@ -148,7 +140,7 @@ def _evidence_steps(steps: list[AttemptStepRow]) -> list[AttemptStepRow]:
 
 def get_student_topic_evidence(db: Session, student_id: str, topic_id: str) -> StudentTopicEvidence:
     mappers.get_user(db, student_id, "student")
-    _get_topic(db, topic_id)
+    mappers.get_topic(db, topic_id)
     attempts = _attempts(db, [student_id], topic_id)
     ids = [a.id for a in attempts]
     steps_by_attempt, hints = _steps_by_attempt(db, ids), _hints_by_attempt(db, ids)
@@ -202,7 +194,7 @@ def get_class(db: Session, class_id: str) -> ClassRoster:
 
 def get_class_topic_insights(db: Session, class_id: str, topic_id: str) -> ClassTopicInsights:
     _get_class(db, class_id)
-    _get_topic(db, topic_id)
+    mappers.get_topic(db, topic_id)
     student_ids = [u.id for u in _enrolled_students(db, class_id)]
     attempts = _attempts(db, student_ids, topic_id) if student_ids else []
     student_of = {a.id: a.student_id for a in attempts}
@@ -279,7 +271,7 @@ def create_assignments(
         raise _bad_request(
             "Teachers can only assign revision to their own classes.", class_id=cls.id
         )
-    _get_topic(db, body.topic_id)
+    mappers.get_topic(db, body.topic_id)
     if body.focus_misconception_id is not None:
         misconception = db.get(MisconceptionRow, body.focus_misconception_id)
         if misconception is None:

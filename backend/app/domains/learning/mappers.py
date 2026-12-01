@@ -25,6 +25,7 @@ from app.db.models import (
     MisconceptionRow,
     RevisionAssignmentRow,
     StepDiagnosisRow,
+    TopicRow,
     UserRow,
 )
 
@@ -43,6 +44,13 @@ def get_user(db: Session, user_id: str, role: str) -> UserRow:
     if user is None or user.role != role:
         raise not_found(role.capitalize(), user_id)
     return user
+
+
+def get_topic(db: Session, topic_id: str) -> TopicRow:
+    topic = db.get(TopicRow, topic_id)
+    if topic is None:
+        raise not_found("Topic", topic_id)
+    return topic
 
 
 def user_summary(row: UserRow) -> UserSummary:

@@ -121,3 +121,48 @@ Manually: `GET /students/stu_demo_ali/topics/topic_simultaneous_linear_equations
 answer the listed questions in the practice workspace, then read `.../mastery` and follow each
 concept's `events`. Fixtures: `contracts/fixtures/learning/student_topic_mastery.json`,
 `diagnostic_plan.json`.
+
+## A06: adaptive instructional decision engine
+
+Modules: `domains/learning/instruction_policy.py` (pure policy) and `decision_service.py`.
+
+| Method | Path | Request | Response |
+|---|---|---|---|
+| POST | `/students/{student_id}/topics/{topic_id}/next-action` | `NextActionRequest` | `InstructionalDecision` (201, logged) |
+| GET | `/students/{student_id}/topics/{topic_id}/decisions` | – | `InstructionalDecisionList` |
+
+**Inputs.** A04 mastery for the topic and its prerequisites, the A05 misconceptions seen in this
+topic whose concept is not yet mastered, and the last 6 decisions for the student and topic.
+
+**Policy** (`a06-rules-v1`): ordered rules, first match wins. Concepts are considered
+prerequisites first, then weakest first.
+
+| # | Rule | When | Action |
+|---|---|---|---|
+| 1 | `prerequisite_gap` | prerequisite misconception active, or a prerequisite needs support | `prerequisite_lesson` |
+| 2 | `check_prerequisite` | a concept needs support and its prerequisite is unassessed/uncertain | `understanding_check` on the prerequisite |
+| 3 | `recurring_misconception` | a misconception seen 2+ times | `worked_example` (`visual_demonstration` if that was just tried) |
+| 4 | `needs_support` | a concept needs support | `explanation` → `analogy` → `visual_demonstration` → `worked_example`, skipping those already tried; then its prerequisite lesson |
+| 5 | `assess` | a concept is not assessed / uncertain | `understanding_check` |
+| 6 | `consolidate` | a concept is developing | `understanding_check` |
+| 7 | `progress` | everything mastered | `topic_progression` (`next_topic_id` if one builds on this topic) |
+
+Decisions carry the material to use (`lesson_id`, `question_ids`) and are stored in
+`instructional_decisions` with `inputs` (exactly what the policy saw), `rule`, `reason`,
+`policy_version` and `mastery_model_version`, so any decision can be reviewed or replayed.
+
+**Integration.** The policy assumes each decision is carried out before the next request. No
+caller uses it yet: wiring it into the instructor's lesson flow is L02 (lesson planner, not
+started), owned with the instructor (Aiman).
+
+**Test / demo path.**
+
+```bash
+npm run test:backend -- tests/test_instruction_policy.py -v
+```
+
+`CONTROLLED` lists a learner state per rule with the expected action. Manually: submit
+`3x = 9`, `x = 3`, `3 - y = 2`, `-y = 2 + 3` on `q_sle_001`, then
+`POST /students/stu_demo_ali/topics/topic_simultaneous_linear_equations/next-action` →
+`prerequisite_lesson` with `lesson_leq_inverse_operations`. Fixture:
+`contracts/fixtures/learning/instructional_decision.json`.

@@ -362,6 +362,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/{student_id}/topics/{topic_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [A06] Logged decisions with their inputs and reasons, most recent first */
+        get: operations["list_decisions_api_v1_students__student_id__topics__topic_id__decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students/{student_id}/topics/{topic_id}/diagnostic": {
         parameters: {
             query?: never;
@@ -407,6 +424,23 @@ export interface paths {
         get: operations["get_student_topic_mastery_api_v1_students__student_id__topics__topic_id__mastery_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{student_id}/topics/{topic_id}/next-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [A06] Decide (and log) the next instructional action for a student and topic */
+        post: operations["decide_next_action_api_v1_students__student_id__topics__topic_id__next_action_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1080,6 +1114,71 @@ export interface components {
             /** Boards */
             boards: components["schemas"]["BoardNode"][];
         };
+        /** DecisionConceptInput */
+        DecisionConceptInput: {
+            /**
+             * Concept Id
+             * @description Prefixed identifier: `concept_...` (lowercase letters, digits, _).
+             * @example concept_elimination_method
+             */
+            concept_id: string;
+            /** Evidence Count */
+            evidence_count: number;
+            /** Is Prerequisite */
+            is_prerequisite: boolean;
+            /**
+             * P Known
+             * @description 0.0–1.0.
+             */
+            p_known: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_assessed" | "uncertain" | "needs_support" | "developing" | "mastered";
+        };
+        /**
+         * DecisionInputs
+         * @description Snapshot of exactly what the policy saw, kept with the decision for review.
+         */
+        DecisionInputs: {
+            /** Active Misconceptions */
+            active_misconceptions: components["schemas"]["DecisionMisconceptionInput"][];
+            /** Concepts */
+            concepts: components["schemas"]["DecisionConceptInput"][];
+            /**
+             * Recent Actions
+             * @description Most recent first.
+             */
+            recent_actions: components["schemas"]["DecisionPastAction"][];
+        };
+        /** DecisionMisconceptionInput */
+        DecisionMisconceptionInput: {
+            /**
+             * Concept Id
+             * @description Prefixed identifier: `concept_...` (lowercase letters, digits, _).
+             * @example concept_elimination_method
+             */
+            concept_id: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
+            /** Occurrences */
+            occurrences: number;
+        };
+        /** DecisionPastAction */
+        DecisionPastAction: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "explanation" | "analogy" | "visual_demonstration" | "worked_example" | "understanding_check" | "prerequisite_lesson" | "topic_progression";
+            /** Concept Id */
+            concept_id?: string | null;
+        };
         /** DemoIdentities */
         DemoIdentities: {
             /** Classes */
@@ -1316,6 +1415,83 @@ export interface components {
              * @description Step the hint is about; null means 'help with the next step'.
              */
             step_id?: string | null;
+        };
+        /** InstructionalDecision */
+        InstructionalDecision: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "explanation" | "analogy" | "visual_demonstration" | "worked_example" | "understanding_check" | "prerequisite_lesson" | "topic_progression";
+            /** Concept Id */
+            concept_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Decision Id
+             * @description Prefixed identifier: `dec_...` (lowercase letters, digits, _).
+             * @example dec_6c5d4e3f2a1b0c9d
+             */
+            decision_id: string;
+            inputs: components["schemas"]["DecisionInputs"];
+            /**
+             * Lesson Id
+             * @description Lesson to teach from, if any.
+             */
+            lesson_id?: string | null;
+            /** Mastery Model Version */
+            mastery_model_version: string;
+            /** Misconception Id */
+            misconception_id?: string | null;
+            /**
+             * Next Topic Id
+             * @description For topic_progression: the topic to move on to, if any.
+             */
+            next_topic_id?: string | null;
+            /** Policy Version */
+            policy_version: string;
+            /**
+             * Question Ids
+             * @description Questions for an understanding_check.
+             */
+            question_ids?: string[];
+            /**
+             * Reason
+             * @description Human-readable justification, for teachers and evaluation.
+             */
+            reason: string;
+            /**
+             * Rule
+             * @description Which policy rule produced the action.
+             * @enum {string}
+             */
+            rule: "prerequisite_gap" | "check_prerequisite" | "recurring_misconception" | "needs_support" | "assess" | "consolidate" | "progress";
+            /** Session Id */
+            session_id?: string | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+        };
+        /** InstructionalDecisionList */
+        InstructionalDecisionList: {
+            /**
+             * Decisions
+             * @description Most recent first.
+             */
+            decisions: components["schemas"]["InstructionalDecision"][];
         };
         /** LearningObjective */
         LearningObjective: {
@@ -1577,6 +1753,14 @@ export interface components {
              * @example misc_sle_subtraction_sign_error
              */
             misconception_id: string;
+        };
+        /** NextActionRequest */
+        NextActionRequest: {
+            /**
+             * Session Id
+             * @description Instructor session the decision is for, if any (for review).
+             */
+            session_id?: string | null;
         };
         /** ProviderStatus */
         ProviderStatus: {
@@ -3841,6 +4025,76 @@ export interface operations {
             };
         };
     };
+    list_decisions_api_v1_students__student_id__topics__topic_id__decisions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructionalDecisionList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_student_topic_diagnostic_api_v1_students__student_id__topics__topic_id__diagnostic_get: {
         parameters: {
             query?: never;
@@ -4002,6 +4256,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudentTopicMastery"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_next_action_api_v1_students__student_id__topics__topic_id__next_action_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NextActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructionalDecision"];
                 };
             };
             /** @description Resource not found. */

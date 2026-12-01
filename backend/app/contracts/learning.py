@@ -14,9 +14,11 @@ from app.contracts.common import (
     ConceptId,
     Confidence,
     ContractModel,
+    DecisionId,
     LessonId,
     MisconceptionId,
     QuestionId,
+    SessionId,
     StepId,
     StudentId,
     TeacherId,
@@ -240,3 +242,84 @@ class DemoIdentities(ContractModel):
     teachers: list[UserSummary]
     students: list[UserSummary]
     classes: list[ClassRoster]
+
+
+# --- Adaptive instructional decisions (A06) ---
+InstructionalAction = Literal[
+    "explanation",
+    "analogy",
+    "visual_demonstration",
+    "worked_example",
+    "understanding_check",
+    "prerequisite_lesson",
+    "topic_progression",
+]
+DecisionRule = Literal[
+    "prerequisite_gap",
+    "check_prerequisite",
+    "recurring_misconception",
+    "needs_support",
+    "assess",
+    "consolidate",
+    "progress",
+]
+
+
+class NextActionRequest(ContractModel):
+    session_id: SessionId | None = Field(
+        default=None, description="Instructor session the decision is for, if any (for review)."
+    )
+
+
+class DecisionConceptInput(ContractModel):
+    concept_id: ConceptId
+    is_prerequisite: bool
+    status: MasteryStatus
+    p_known: Confidence
+    evidence_count: int = Field(ge=0)
+
+
+class DecisionMisconceptionInput(ContractModel):
+    misconception_id: MisconceptionId
+    concept_id: ConceptId
+    occurrences: int = Field(ge=1)
+
+
+class DecisionPastAction(ContractModel):
+    action: InstructionalAction
+    concept_id: ConceptId | None = None
+
+
+class DecisionInputs(ContractModel):
+    """Snapshot of exactly what the policy saw, kept with the decision for review."""
+
+    concepts: list[DecisionConceptInput]
+    active_misconceptions: list[DecisionMisconceptionInput]
+    recent_actions: list[DecisionPastAction] = Field(description="Most recent first.")
+
+
+class InstructionalDecision(ContractModel):
+    decision_id: DecisionId
+    student_id: StudentId
+    topic_id: TopicId
+    session_id: SessionId | None = None
+    action: InstructionalAction
+    rule: DecisionRule = Field(description="Which policy rule produced the action.")
+    reason: str = Field(description="Human-readable justification, for teachers and evaluation.")
+    concept_id: ConceptId | None = None
+    misconception_id: MisconceptionId | None = None
+    lesson_id: LessonId | None = Field(default=None, description="Lesson to teach from, if any.")
+    question_ids: list[QuestionId] = Field(
+        default_factory=list, description="Questions for an understanding_check."
+    )
+    next_topic_id: TopicId | None = Field(
+        default=None, description="For topic_progression: the topic to move on to, if any."
+    )
+    inputs: DecisionInputs
+    policy_version: str
+    mastery_model_version: str
+    created_at: UtcDateTime
+
+
+class InstructionalDecisionList(ContractModel):
+    decisions: list[InstructionalDecision] = Field(description="Most recent first.")

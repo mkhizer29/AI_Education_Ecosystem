@@ -1302,6 +1302,169 @@
         "title": "CurriculumCatalog",
         "type": "object"
       },
+      "DecisionConceptInput": {
+        "additionalProperties": false,
+        "properties": {
+          "concept_id": {
+            "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+            "examples": [
+              "concept_elimination_method"
+            ],
+            "maxLength": 80,
+            "pattern": "^concept_[a-z0-9_]+$",
+            "title": "Concept Id",
+            "type": "string"
+          },
+          "evidence_count": {
+            "minimum": 0.0,
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "is_prerequisite": {
+            "title": "Is Prerequisite",
+            "type": "boolean"
+          },
+          "p_known": {
+            "description": "0.0–1.0.",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "P Known",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "not_assessed",
+              "uncertain",
+              "needs_support",
+              "developing",
+              "mastered"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "concept_id",
+          "is_prerequisite",
+          "status",
+          "p_known",
+          "evidence_count"
+        ],
+        "title": "DecisionConceptInput",
+        "type": "object"
+      },
+      "DecisionInputs": {
+        "additionalProperties": false,
+        "description": "Snapshot of exactly what the policy saw, kept with the decision for review.",
+        "properties": {
+          "active_misconceptions": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionMisconceptionInput"
+            },
+            "title": "Active Misconceptions",
+            "type": "array"
+          },
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionConceptInput"
+            },
+            "title": "Concepts",
+            "type": "array"
+          },
+          "recent_actions": {
+            "description": "Most recent first.",
+            "items": {
+              "$ref": "#/components/schemas/DecisionPastAction"
+            },
+            "title": "Recent Actions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "concepts",
+          "active_misconceptions",
+          "recent_actions"
+        ],
+        "title": "DecisionInputs",
+        "type": "object"
+      },
+      "DecisionMisconceptionInput": {
+        "additionalProperties": false,
+        "properties": {
+          "concept_id": {
+            "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+            "examples": [
+              "concept_elimination_method"
+            ],
+            "maxLength": 80,
+            "pattern": "^concept_[a-z0-9_]+$",
+            "title": "Concept Id",
+            "type": "string"
+          },
+          "misconception_id": {
+            "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+            "examples": [
+              "misc_sle_subtraction_sign_error"
+            ],
+            "maxLength": 80,
+            "pattern": "^misc_[a-z0-9_]+$",
+            "title": "Misconception Id",
+            "type": "string"
+          },
+          "occurrences": {
+            "minimum": 1.0,
+            "title": "Occurrences",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "misconception_id",
+          "concept_id",
+          "occurrences"
+        ],
+        "title": "DecisionMisconceptionInput",
+        "type": "object"
+      },
+      "DecisionPastAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "explanation",
+              "analogy",
+              "visual_demonstration",
+              "worked_example",
+              "understanding_check",
+              "prerequisite_lesson",
+              "topic_progression"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "concept_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "concept_elimination_method"
+                ],
+                "maxLength": 80,
+                "pattern": "^concept_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "DecisionPastAction",
+        "type": "object"
+      },
       "DemoIdentities": {
         "additionalProperties": false,
         "properties": {
@@ -1845,6 +2008,223 @@
           }
         },
         "title": "HintRequest",
+        "type": "object"
+      },
+      "InstructionalDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "explanation",
+              "analogy",
+              "visual_demonstration",
+              "worked_example",
+              "understanding_check",
+              "prerequisite_lesson",
+              "topic_progression"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "concept_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "concept_elimination_method"
+                ],
+                "maxLength": 80,
+                "pattern": "^concept_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id"
+          },
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decision_id": {
+            "description": "Prefixed identifier: `dec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "dec_6c5d4e3f2a1b0c9d"
+            ],
+            "maxLength": 80,
+            "pattern": "^dec_[a-z0-9_]+$",
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/DecisionInputs"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `lesson_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "lesson_sle_elimination_intro"
+                ],
+                "maxLength": 80,
+                "pattern": "^lesson_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lesson to teach from, if any.",
+            "title": "Lesson Id"
+          },
+          "mastery_model_version": {
+            "title": "Mastery Model Version",
+            "type": "string"
+          },
+          "misconception_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "misc_sle_subtraction_sign_error"
+                ],
+                "maxLength": 80,
+                "pattern": "^misc_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Misconception Id"
+          },
+          "next_topic_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "topic_simultaneous_linear_equations"
+                ],
+                "maxLength": 80,
+                "pattern": "^topic_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For topic_progression: the topic to move on to, if any.",
+            "title": "Next Topic Id"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "question_ids": {
+            "description": "Questions for an understanding_check.",
+            "items": {
+              "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+              "examples": [
+                "q_sle_001"
+              ],
+              "maxLength": 80,
+              "pattern": "^q_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Question Ids",
+            "type": "array"
+          },
+          "reason": {
+            "description": "Human-readable justification, for teachers and evaluation.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "rule": {
+            "description": "Which policy rule produced the action.",
+            "enum": [
+              "prerequisite_gap",
+              "check_prerequisite",
+              "recurring_misconception",
+              "needs_support",
+              "assess",
+              "consolidate",
+              "progress"
+            ],
+            "title": "Rule",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "ses_3f9a1c2b7d4e4b0a"
+                ],
+                "maxLength": 80,
+                "pattern": "^ses_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision_id",
+          "student_id",
+          "topic_id",
+          "action",
+          "rule",
+          "reason",
+          "inputs",
+          "policy_version",
+          "mastery_model_version",
+          "created_at"
+        ],
+        "title": "InstructionalDecision",
+        "type": "object"
+      },
+      "InstructionalDecisionList": {
+        "additionalProperties": false,
+        "properties": {
+          "decisions": {
+            "description": "Most recent first.",
+            "items": {
+              "$ref": "#/components/schemas/InstructionalDecision"
+            },
+            "title": "Decisions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "decisions"
+        ],
+        "title": "InstructionalDecisionList",
         "type": "object"
       },
       "LearningObjective": {
@@ -2473,6 +2853,31 @@
           "confidence"
         ],
         "title": "MisconceptionMatch",
+        "type": "object"
+      },
+      "NextActionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "ses_3f9a1c2b7d4e4b0a"
+                ],
+                "maxLength": 80,
+                "pattern": "^ses_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Instructor session the decision is for, if any (for review).",
+            "title": "Session Id"
+          }
+        },
+        "title": "NextActionRequest",
         "type": "object"
       },
       "ProviderStatus": {
@@ -6420,6 +6825,111 @@
         ]
       }
     },
+    "/api/v1/students/{student_id}/topics/{topic_id}/decisions": {
+      "get": {
+        "operationId": "list_decisions_api_v1_students__student_id__topics__topic_id__decisions_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+              "examples": [
+                "topic_simultaneous_linear_equations"
+              ],
+              "maxLength": 80,
+              "pattern": "^topic_[a-z0-9_]+$",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstructionalDecisionList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[A06] Logged decisions with their inputs and reasons, most recent first",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
     "/api/v1/students/{student_id}/topics/{topic_id}/diagnostic": {
       "get": {
         "operationId": "get_student_topic_diagnostic_api_v1_students__student_id__topics__topic_id__diagnostic_get",
@@ -6730,6 +7240,121 @@
           }
         },
         "summary": "[A04] Concept mastery (BKT) for a topic and its prerequisites, with provenance",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/students/{student_id}/topics/{topic_id}/next-action": {
+      "post": {
+        "operationId": "decide_next_action_api_v1_students__student_id__topics__topic_id__next_action_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+              "examples": [
+                "topic_simultaneous_linear_equations"
+              ],
+              "maxLength": 80,
+              "pattern": "^topic_[a-z0-9_]+$",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NextActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstructionalDecision"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[A06] Decide (and log) the next instructional action for a student and topic",
         "tags": [
           "learning"
         ]
