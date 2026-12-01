@@ -39,14 +39,14 @@ export function SubtitleBar({ classroom }: { classroom: Classroom }) {
   return (
     <section
       aria-label="Subtitles"
-      className="flex shrink-0 items-stretch gap-3 border-t border-border bg-surface px-4 py-2.5"
+      className="flex shrink-0 items-stretch gap-x-3 border-t border-border bg-surface px-4 py-2 max-sm:flex-col sm:py-2.5"
     >
       <div className="min-w-0 flex-1">
         <p
           ref={box}
           data-testid="subtitles"
           aria-live="polite"
-          className="relative max-h-[5.4rem] min-h-[3.4rem] overflow-y-auto text-[17px] leading-[1.6]"
+          className="relative max-h-[5.4rem] min-h-[3.4rem] overflow-y-auto text-[17px] leading-[1.6] max-sm:max-h-[3.4rem] max-sm:min-h-[1.6rem] max-sm:text-[15px] [@media(max-height:760px)]:max-h-[3.5rem]"
         >
           {sentences.map((s, i) => (
             <span
@@ -71,7 +71,7 @@ export function SubtitleBar({ classroom }: { classroom: Classroom }) {
         </p>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Playback">
+      <div className="flex shrink-0 items-center gap-1 max-sm:justify-end" role="group" aria-label="Playback">
         {live ? (
           <>
             <IconButton label="Say that again" onClick={player.previousBeat}>

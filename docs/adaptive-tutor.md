@@ -20,8 +20,9 @@ student message ──► intent (answer / hint / "explain differently" / questi
                 ──► update mastery (Bayesian knowledge tracing) and learning memory
                 ──► choose move: teach · worked example · feedback · hint 1-3 · reteach
                     in a new style · worked step · next unit · complete
-                ──► compose: in-character opening (LLM or built-in) + checked maths content
-                    as interleaved beats (speak a line → write it on the board) + question
+                ──► compose: checked content as interleaved beats (speak a line → write it
+                    on the board) + question
+                ──► narrate: the personality tells every beat (LLM, checked; or built-in)
                 ──► always end with await_input
 ```
 
@@ -65,7 +66,23 @@ credit of a correct answer. Maximum 5 questions per unit before moving on (flagg
 
 `GET /api/v1/instructor/tutor/catalog` lists them with a sample line and TTS hints:
 `supportive_friend`, `playful_savage`, `juicy_gossip`, `professional_teacher`, `exam_focused`.
-Independent of the avatar and of the teaching style (`step_by_step`, `visual`, `analogy`,
+
+Personalities tell the **whole turn**, not just the opening (`narration.py`, `delivery.py`):
+
+* One model call per turn retells every teaching beat in character. LaTeX is swapped for tokens
+  first, so the model never sees or writes maths. Questions, choices, hints and answer keys are
+  never model-written.
+* Each retelling is checked against its own sentence: key terms, acronyms, diagram names and most
+  content words kept; no key term from another beat; numbers, amounts ("most of the reactions"),
+  negations and opposites unchanged; no invented mark allocations; not a copy; asks nothing. A beat
+  that fails is told with the checked sentence plus the personality's own lines, on its own.
+* With no model, every beat is told that second way, so personalities still differ offline.
+* Tone, gesture and pauses (`SpeakEvent.pause_after_ms`) also come from the personality.
+
+These are strict word checks, not proof of meaning: a fluent but slightly loose comparison can
+pass. The board always shows the checked content.
+
+Personality is independent of the avatar, the voice and the teaching style (`step_by_step`, `visual`, `analogy`,
 `socratic`, `exam_technique`). `intensity` 1–3 scales how strongly the character shows.
 
 Safety (`safety.py`) is enforced in code, not just in the prompt: model text with put-downs,
@@ -96,13 +113,13 @@ All additions are backward compatible: new optional fields only, new tables only
 | Event | Fields | What the classroom should do |
 |---|---|---|
 | `feedback` | `verdict`, `misconception{label}` | Tick/cross/half state on the answer; optional misconception chip |
-| `speak` | `beat`, `text`, `speech_text`, `tone`, `gesture` | Show `text` (KaTeX), say `speech_text`, play `gesture` on the avatar |
+| `speak` | `beat`, `text`, `speech_text`, `tone`, `gesture`, `pause_after_ms` | Show `text` (KaTeX), say `speech_text`, play `gesture` on the avatar |
 | `write_board` | `beat`, `action_id`, `gesture: write` | Reveal `whiteboard_actions[action_id]` **while** that beat's speech plays (avatar writing arm) |
 | `highlight` | `beat`, `action_id`, `gesture: point` | Reveal the highlight action (avatar points at its target) |
 | `plot_graph` / `draw_diagram` | `beat`, `action_id` | Reveal the `plot_function` / `draw_geometry` action (already rendered by `visuals/registry.tsx`) |
 | `clear_board` | `action_id` | Clear before a new example |
 | `give_hint` | `level` 1-3, `text`, `speech_text` | Hint styling (the text is also in a `speak` beat) |
-| `ask_question` | `question` (`prompt`, `answer_format`, `choices`, `answer_example`, `variables`) | Render the question; for `choice` show buttons; use `answer_example` as input placeholder |
+| `ask_question` | `question` (`prompt`, `answer_format`, `choices`, `answer_example`, `variables`) | Render `question.interaction.kind` (below) on the board |
 | `await_input` | `question_id`, `suggestions`, `placeholder` | Stop talking; show quick-reply chips (`suggestions`); enable mic/text |
 
 Rules: board events belong to the most recent `speak` with the same `beat`. Every adaptive turn
@@ -117,6 +134,25 @@ the whole turn (this is how the current lesson room shows it today).
 
 Quick replies to send back verbatim: "Give me a hint", "Explain it differently", "I don't know",
 "Got it, show me an example", "I already know this".
+
+## Answering on the board
+
+`TutorQuestion.interaction` says how to answer: `choice`, `true_false`, `number`, `equation`,
+`values`, `short_text`, `label_diagram` (click a lettered part of `visual`) or `graph_point` (click
+a point on `visual`). It never contains the answer: diagram parts have neutral ids and letters, and
+graphs leave out the crossing point. Null means derive it from `answer_format`.
+
+Send the answer as the message `text` **with `question_id`**. The engine then treats it as an
+answer (requests such as "I don't know" still work), and answers `409 conflict` with
+`details.reason = "stale_question"` if the lesson has moved on, so a repeated click or a second tab
+is never marked twice. Re-read the session and carry on.
+
+The classroom (`frontend/src/features/student/classroom/`) shows board, tutor, subtitles, question
+and transcript in one viewport from one `useClassroom`. Full screen re-arranges the same elements.
+
+## Speech
+
+See [speech.md](speech.md). `GET /instructor/speech/catalog`, `POST /instructor/speech` (WAV).
 
 ## Learning memory and teacher integration
 
@@ -147,7 +183,7 @@ Teacher side, through existing endpoints plus one new one:
 | Teaching decisions, checking, memory | Built in (SymPy, rules, BKT) | No key, deterministic, tested |
 | Tutor wording (LLM) | none → built-in lines; `LLM_PROVIDER=groq` (free tier); `LLM_PROVIDER=ollama` (local, free, `LLM_MODEL=llama3.1:8b` or `qwen2.5:7b`); `openai_compatible` for LM Studio / llama.cpp; `anthropic` optional | Any failure (no key, rate limit, timeout, unsafe or answer-revealing text) falls back to built-in wording for that turn: `tutor.rendered_by` says which |
 | Speech-to-text | Browser Web Speech (existing P03) | Groq Whisper is already wired for teacher recordings; local whisper.cpp is a future option |
-| Text-to-speech | Browser `speechSynthesis` (existing) using `speech_text` + `PersonalityProfile.voice` hints | Browser voices can sound robotic. Free natural options: Piper or Kokoro running locally behind a small TTS endpoint — not added yet to avoid new dependencies |
+| Text-to-speech | `TTS_PROVIDER=kokoro` (local, free, optional) or any OpenAI-compatible speech server; otherwise browser `speechSynthesis` | Falls back to the browser's voice whenever it is missing, slow or failing. See speech.md |
 
 ## Running it with no login and no key
 
@@ -188,5 +224,4 @@ observations made during tutor answers and is already included in `occurrences`.
   authored blueprints, including the cell lesson. Other lessons can use generated blueprints or
   curriculum-based explanations and checks.
 * Without a language model, side questions draw on the unit's teaching notes.
-* The voice preview uses voices installed or provided by the learner's browser. Speech quality
-  and availability vary by device.
+* Speech is English only so far. Urdu and mixed English–Urdu narration are not implemented.

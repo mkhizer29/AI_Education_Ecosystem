@@ -51,7 +51,8 @@ export function ClassroomView({
   const root = useRef<HTMLDivElement>(null);
   const immersive = useImmersive(root);
   const [setup, setSetup] = useState(false);
-  const [side, setSide] = useState(true);
+  const [side, setSide] = useState(true); // wide screens: beside the board
+  const [sheet, setSheet] = useState(false); // small screens: over the board, on request
   const [notes, setNotes] = useState(false);
 
   const { playback, player } = classroom;
@@ -75,7 +76,7 @@ export function ClassroomView({
   const started = active || session.state.status === "restoring";
   const done = classroom.turn?.phase === "completed" && !player.playing;
 
-  const showBoard = () => document.getElementById("lesson-board")?.scrollIntoView({ block: "nearest" });
+  const showBoard = () => setSheet(false);
   const openSetup = () => {
     player.pause(); // keeps the place; Continue carries on
     setSetup(true);
@@ -100,7 +101,7 @@ export function ClassroomView({
       className={`student-theme font-brand flex flex-col overflow-hidden bg-surface ${
         immersive.active
           ? "fixed inset-0 z-50 h-dvh w-screen"
-          : "relative h-[calc(100dvh-5.5rem)] min-h-[30rem] rounded-xl border border-border md:h-[calc(100dvh-3rem)] lg:h-[calc(100dvh-4rem)]"
+          : "relative h-[calc(100dvh-6.5rem)] min-h-[26rem] rounded-xl border border-border md:h-[calc(100dvh-3rem)] lg:h-[calc(100dvh-4rem)]"
       }`}
     >
       <header className="flex shrink-0 items-center gap-x-4 gap-y-1 border-b border-border px-4 py-2 max-md:flex-wrap">
@@ -118,7 +119,7 @@ export function ClassroomView({
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {objectives.length > 0 && (
             <div className="relative max-md:hidden">
-              <button type="button" aria-expanded={notes} onClick={() => setNotes(!notes)} className={textButton}>
+              <button type="button" aria-expanded={notes} onClick={() => setNotes(!notes)} className={`${textButton} max-lg:hidden`}>
                 What you&apos;ll learn
               </button>
               {notes && (
@@ -144,9 +145,14 @@ export function ClassroomView({
               Start over
             </button>
           )}
-          <span className="max-lg:hidden">
+          <span className="max-xl:hidden">
             <IconButton label={side ? "Hide transcript" : "Show transcript"} pressed={side} onClick={() => setSide(!side)}>
               <path d="M4 5h16v14H4zM15 5v14" />
+            </IconButton>
+          </span>
+          <span className="xl:hidden">
+            <IconButton label={sheet ? "Back to the board" : "Transcript and questions"} pressed={sheet} onClick={() => setSheet(!sheet)}>
+              <path d="M5 5h14v10H10l-5 4zM9 9h6M9 12h4" />
             </IconButton>
           </span>
           <IconButton
@@ -159,7 +165,7 @@ export function ClassroomView({
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 max-lg:flex-col">
+      <div className="relative flex min-h-0 flex-1">
         <main id="lesson-board" className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Classroom">
           <TeachingBoard
             lesson={lesson}
@@ -202,9 +208,9 @@ export function ClassroomView({
 
         <aside
           aria-label="Transcript and questions"
-          className={`flex min-h-0 flex-col border-border max-lg:h-[34%] max-lg:shrink-0 max-lg:border-t lg:w-[21rem] lg:shrink-0 lg:border-l xl:w-[23rem] ${
-            side ? "" : "lg:hidden"
-          }`}
+          className={`min-h-0 flex-col border-border bg-surface max-xl:absolute max-xl:inset-0 max-xl:z-20 xl:w-[21rem] xl:shrink-0 xl:border-l 2xl:w-[23rem] ${
+            sheet ? "max-xl:flex" : "max-xl:hidden"
+          } ${side ? "xl:flex" : "xl:hidden"}`}
         >
           <Transcript classroom={classroom} onShowBoard={showBoard} />
           <AskBox classroom={classroom} />

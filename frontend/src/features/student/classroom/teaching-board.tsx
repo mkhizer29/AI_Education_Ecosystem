@@ -193,11 +193,11 @@ export function TeachingBoard({
         )}
       </header>
 
-      <div className="relative min-h-0 flex-1" data-board-root>
+      <div className={`relative flex-1 ${fill ? "min-h-[8.5rem] shrink-0 basis-0 sm:min-h-[11rem]" : "min-h-0"}`} data-board-root>
       {overlay && <div className="absolute inset-0 z-20 grid place-items-center overflow-y-auto p-4">{overlay}</div>}
       {presenter && (
         // Phones get a smaller tutor in the same corner; its hand still follows the board.
-        <div className="pointer-events-none absolute right-1 bottom-0 z-10 origin-bottom-right scale-[0.62] sm:right-2 sm:scale-100">
+        <div className="pointer-events-none absolute right-1 bottom-0 z-10 origin-bottom-right scale-[0.62] sm:right-2 sm:scale-100 [@media(max-height:820px)]:scale-[0.72] max-sm:[@media(max-height:900px)]:scale-[0.55]">
           {presenter}
         </div>
       )}

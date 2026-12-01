@@ -89,8 +89,8 @@ function Wrap({ children, tall = false }: { children: React.ReactNode; tall?: bo
   return (
     <section
       aria-label="Your answer"
-      className={`board-surface relative z-10 shrink-0 space-y-3 overflow-y-auto border-t-2 border-dashed border-brand-200 px-4 py-3 sm:px-6 dark:border-brand-900 ${
-        tall ? "max-h-[72%]" : "max-h-[56%]"
+      className={`board-surface relative z-10 min-h-0 space-y-3 overflow-y-auto border-t-2 border-dashed border-brand-200 px-4 py-3 sm:px-6 dark:border-brand-900 ${
+        tall ? "max-h-[72%]" : "max-h-[58%]"
       }`}
     >
       {children}
@@ -108,7 +108,11 @@ function QuickReplies({ classroom }: { classroom: Classroom }) {
   const hearing = classroom.micTarget === "answer" && classroom.listening;
   if (replies.length === 0 && !question) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5" aria-label="Quick replies" role="group">
+    <div
+      className="flex items-center gap-1.5 max-sm:-mx-1 max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-1 sm:flex-wrap [&>button]:shrink-0"
+      aria-label="Quick replies"
+      role="group"
+    >
       {question && (
         <button
           type="button"
