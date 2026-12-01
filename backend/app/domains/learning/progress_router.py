@@ -6,8 +6,9 @@ Consumed by Khizer's teacher dashboard (P06, P10) and the student assignment ent
 from fastapi import APIRouter
 
 from app.api.deps import PLACEHOLDER_RESPONSES, DbSession
-from app.contracts.common import AssignmentId, ClassId, StudentId, TeacherId, TopicId
+from app.contracts.common import AssignmentId, ClassId, ErrorResponse, StudentId, TeacherId, TopicId
 from app.contracts.learning import (
+    ClassConceptEvidence,
     ClassRoster,
     ClassTopicInsights,
     CreateRevisionAssignmentRequest,
@@ -22,7 +23,7 @@ from app.contracts.learning import (
     StudentTopicMastery,
     UpdateAssignmentStatusRequest,
 )
-from app.domains.learning import decision_service, mastery_service
+from app.domains.learning import connected_evidence_service, decision_service, mastery_service
 from app.domains.learning import progress_service as service
 
 router = APIRouter(tags=["learning"], responses=PLACEHOLDER_RESPONSES)
@@ -109,6 +110,18 @@ def get_class_topic_insights(
     class_id: ClassId, topic_id: TopicId, db: DbSession
 ) -> ClassTopicInsights:
     return service.get_class_topic_insights(db, class_id, topic_id)
+
+
+@router.get(
+    "/classes/{class_id}/topics/{topic_id}/concept-evidence",
+    response_model=ClassConceptEvidence,
+    summary="[C02] Lesson evidence and student evidence per curriculum concept (class owner only)",
+    responses={403: {"model": ErrorResponse, "description": "Not the class's teacher."}},
+)
+def get_class_concept_evidence(
+    class_id: ClassId, topic_id: TopicId, teacher_id: TeacherId, db: DbSession
+) -> ClassConceptEvidence:
+    return connected_evidence_service.get_class_concept_evidence(db, class_id, topic_id, teacher_id)
 
 
 @router.post(

@@ -737,6 +737,104 @@
         "title": "ChatMessage",
         "type": "object"
       },
+      "ClassConceptEvidence": {
+        "additionalProperties": false,
+        "description": "Teacher lesson evidence and student concept evidence joined on curriculum concept IDs.",
+        "properties": {
+          "class_id": {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "examples": [
+              "cls_demo_grade10"
+            ],
+            "maxLength": 80,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "concepts": {
+            "description": "The topic's concepts, then their prerequisites.",
+            "items": {
+              "$ref": "#/components/schemas/ConceptEvidenceLink"
+            },
+            "title": "Concepts",
+            "type": "array"
+          },
+          "curriculum": {
+            "$ref": "#/components/schemas/CurriculumSource"
+          },
+          "generated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "mastery_model_version": {
+            "title": "Mastery Model Version",
+            "type": "string"
+          },
+          "recordings_considered": {
+            "description": "The class's processed (ready) recordings for these topics.",
+            "items": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Recordings Considered",
+            "type": "array"
+          },
+          "recordings_without_concept_links": {
+            "description": "Ready recordings whose summary matched none of the concepts (possible topic mismatch, P10).",
+            "items": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Recordings Without Concept Links",
+            "type": "array"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "topic_id",
+          "teacher_id",
+          "curriculum",
+          "concepts",
+          "recordings_considered",
+          "recordings_without_concept_links",
+          "mastery_model_version",
+          "generated_at"
+        ],
+        "title": "ClassConceptEvidence",
+        "type": "object"
+      },
       "ClassMisconceptionSummary": {
         "additionalProperties": false,
         "properties": {
@@ -993,6 +1091,60 @@
         "title": "Concept",
         "type": "object"
       },
+      "ConceptEvidenceLink": {
+        "additionalProperties": false,
+        "properties": {
+          "concept": {
+            "$ref": "#/components/schemas/Concept"
+          },
+          "coverage": {
+            "enum": [
+              "taught_students_struggling",
+              "struggling_without_lesson_evidence",
+              "taught",
+              "no_evidence"
+            ],
+            "title": "Coverage",
+            "type": "string"
+          },
+          "is_prerequisite": {
+            "title": "Is Prerequisite",
+            "type": "boolean"
+          },
+          "lesson_evidence": {
+            "items": {
+              "$ref": "#/components/schemas/LessonConceptEvidence"
+            },
+            "title": "Lesson Evidence",
+            "type": "array"
+          },
+          "misconceptions": {
+            "items": {
+              "$ref": "#/components/schemas/ConceptMisconceptionEvidence"
+            },
+            "title": "Misconceptions",
+            "type": "array"
+          },
+          "students": {
+            "description": "Every enrolled student (A04).",
+            "items": {
+              "$ref": "#/components/schemas/StudentConceptMastery"
+            },
+            "title": "Students",
+            "type": "array"
+          }
+        },
+        "required": [
+          "concept",
+          "is_prerequisite",
+          "coverage",
+          "lesson_evidence",
+          "misconceptions",
+          "students"
+        ],
+        "title": "ConceptEvidenceLink",
+        "type": "object"
+      },
       "ConceptMastery": {
         "additionalProperties": false,
         "properties": {
@@ -1101,6 +1253,68 @@
           "events"
         ],
         "title": "ConceptMastery",
+        "type": "object"
+      },
+      "ConceptMisconceptionEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "affected_student_ids": {
+            "items": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Affected Student Ids",
+            "type": "array"
+          },
+          "example": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hint_requests": {
+            "description": "Repair hints students asked for about it.",
+            "minimum": 0.0,
+            "title": "Hint Requests",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "misconception_id": {
+            "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+            "examples": [
+              "misc_sle_subtraction_sign_error"
+            ],
+            "maxLength": 80,
+            "pattern": "^misc_[a-z0-9_]+$",
+            "title": "Misconception Id",
+            "type": "string"
+          },
+          "occurrences": {
+            "minimum": 1.0,
+            "title": "Occurrences",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "misconception_id",
+          "label",
+          "affected_student_ids",
+          "occurrences",
+          "hint_requests"
+        ],
+        "title": "ConceptMisconceptionEvidence",
         "type": "object"
       },
       "ContentSource": {
@@ -1300,6 +1514,29 @@
           "boards"
         ],
         "title": "CurriculumCatalog",
+        "type": "object"
+      },
+      "CurriculumSource": {
+        "additionalProperties": false,
+        "description": "The curriculum the evidence is mapped against, so links stay tied to a board/version.",
+        "properties": {
+          "board": {
+            "$ref": "#/components/schemas/Board"
+          },
+          "qualification": {
+            "$ref": "#/components/schemas/Qualification"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/Subject",
+            "description": "Includes syllabus_code and syllabus_version."
+          }
+        },
+        "required": [
+          "board",
+          "qualification",
+          "subject"
+        ],
+        "title": "CurriculumSource",
         "type": "object"
       },
       "DecisionConceptInput": {
@@ -1644,6 +1881,7 @@
               "bad_request",
               "validation_error",
               "not_found",
+              "forbidden",
               "conflict",
               "not_implemented",
               "ai_not_configured",
@@ -2350,6 +2588,95 @@
           "worked_examples"
         ],
         "title": "Lesson",
+        "type": "object"
+      },
+      "LessonConceptEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRef"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "observation",
+                  "suggestion"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For teaching_feedback only.",
+            "title": "Kind"
+          },
+          "objective_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "obj_sle_solve_elimination"
+                ],
+                "maxLength": 80,
+                "pattern": "^obj_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Id"
+          },
+          "recorded_at": {
+            "description": "When the recording was uploaded.",
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "recording_id": {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "rec_9e8d7c6b5a493827"
+            ],
+            "maxLength": 80,
+            "pattern": "^rec_[a-z0-9_]+$",
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "recording_title": {
+            "title": "Recording Title",
+            "type": "string"
+          },
+          "source": {
+            "description": "lesson_summary: P08 covered topic validated against this concept. teaching_feedback: P10 observation citing a segment a summary tied to this concept.",
+            "enum": [
+              "lesson_summary",
+              "teaching_feedback"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "text": {
+            "description": "Covered-topic label or observation text.",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recording_id",
+          "recording_title",
+          "recorded_at",
+          "source",
+          "text",
+          "evidence"
+        ],
+        "title": "LessonConceptEvidence",
         "type": "object"
       },
       "LessonContext": {
@@ -3822,6 +4149,52 @@
           "attempts"
         ],
         "title": "StudentAttemptHistory",
+        "type": "object"
+      },
+      "StudentConceptMastery": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_count": {
+            "minimum": 0.0,
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "p_known": {
+            "description": "0.0–1.0.",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "P Known",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "not_assessed",
+              "uncertain",
+              "needs_support",
+              "developing",
+              "mastered"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "status",
+          "p_known",
+          "evidence_count"
+        ],
+        "title": "StudentConceptMastery",
         "type": "object"
       },
       "StudentMessageRequest": {
@@ -5350,6 +5723,137 @@
           }
         },
         "summary": "[P15] Class roster",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/classes/{class_id}/topics/{topic_id}/concept-evidence": {
+      "get": {
+        "operationId": "get_class_concept_evidence_api_v1_classes__class_id__topics__topic_id__concept_evidence_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+              "examples": [
+                "cls_demo_grade10"
+              ],
+              "maxLength": 80,
+              "pattern": "^cls_[a-z0-9_]+$",
+              "title": "Class Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+              "examples": [
+                "topic_simultaneous_linear_equations"
+              ],
+              "maxLength": 80,
+              "pattern": "^topic_[a-z0-9_]+$",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "in": "query",
+            "name": "teacher_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+              "examples": [
+                "tch_demo_khan"
+              ],
+              "maxLength": 80,
+              "pattern": "^tch_[a-z0-9_]+$",
+              "title": "Teacher Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassConceptEvidence"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not the class's teacher."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[C02] Lesson evidence and student evidence per curriculum concept (class owner only)",
         "tags": [
           "learning"
         ]

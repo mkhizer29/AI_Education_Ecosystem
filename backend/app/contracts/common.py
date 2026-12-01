@@ -63,6 +63,7 @@ ErrorCode = Literal[
     "bad_request",
     "validation_error",
     "not_found",
+    "forbidden",
     "conflict",
     "not_implemented",
     "ai_not_configured",

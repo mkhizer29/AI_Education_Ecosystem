@@ -33,7 +33,7 @@ from app.domains.learning.curriculum_service import prerequisites_of
 _DIFFICULTY_ORDER = {"easy": 0, "medium": 1, "hard": 2}
 
 
-def _concepts_with_prerequisites(db: Session, topic_id: str) -> list[ConceptRow]:
+def concepts_with_prerequisites(db: Session, topic_id: str) -> list[ConceptRow]:
     """The topic's concepts, then their prerequisites transitively (breadth-first, no repeats).
     One query per prerequisite level; the graph is shallow and acyclic (seed-validated)."""
     own = db.scalars(
@@ -58,16 +58,18 @@ def _concepts_with_prerequisites(db: Session, topic_id: str) -> list[ConceptRow]
     return ordered
 
 
-def _attempt_facts(db: Session, student_id: str) -> list[mastery.AttemptFacts]:
-    """Evidence from all of the student's attempts (any topic: prerequisites live elsewhere)."""
+def attempt_facts(db: Session, student_ids: list[str]) -> dict[str, list[mastery.AttemptFacts]]:
+    """Evidence from all attempts of the given students (any topic: prerequisites live
+    elsewhere), in a fixed number of queries however many students there are."""
+    found: dict[str, list[mastery.AttemptFacts]] = {sid: [] for sid in student_ids}
     attempts = db.scalars(
         select(AttemptRow)
-        .where(AttemptRow.student_id == student_id)
+        .where(AttemptRow.student_id.in_(student_ids))
         .order_by(AttemptRow.created_at)
     ).all()
     ids = [a.id for a in attempts]
     if not ids:
-        return []
+        return found
     steps: dict[str, list[AttemptStepRow]] = defaultdict(list)
     for s in db.scalars(select(AttemptStepRow).where(AttemptStepRow.attempt_id.in_(ids))):
         steps[s.attempt_id].append(s)
@@ -86,28 +88,41 @@ def _attempt_facts(db: Session, student_id: str) -> list[mastery.AttemptFacts]:
             db, (s.misconception_id for rows in steps.values() for s in rows)
         ).values()
     }
-    return [
-        mastery.AttemptFacts(
-            attempt_id=a.id,
-            question_concept_ids=question_concepts.get(a.question_id, ()),
-            status=a.status,
-            solved=any(s.is_final_answer for s in steps[a.id]),
-            max_hint_level=max_hint[a.id],
-            misconception_steps=tuple(
-                mastery.MisconceptionStep(
-                    s.id,
-                    s.misconception_id,
-                    concept_of[s.misconception_id],
-                    mappers.as_utc(s.submitted_at),
-                )
-                for s in steps[a.id]
-                if s.misconception_id and concept_of.get(s.misconception_id)
-            ),
-            started_at=mappers.as_utc(a.created_at),
-            completed_at=mappers.as_utc_or_none(a.completed_at),
+    for a in attempts:
+        found[a.student_id].append(
+            mastery.AttemptFacts(
+                attempt_id=a.id,
+                question_concept_ids=question_concepts.get(a.question_id, ()),
+                status=a.status,
+                solved=any(s.is_final_answer for s in steps[a.id]),
+                max_hint_level=max_hint[a.id],
+                misconception_steps=tuple(
+                    mastery.MisconceptionStep(
+                        s.id,
+                        s.misconception_id,
+                        concept_of[s.misconception_id],
+                        mappers.as_utc(s.submitted_at),
+                    )
+                    for s in steps[a.id]
+                    if s.misconception_id and concept_of.get(s.misconception_id)
+                ),
+                started_at=mappers.as_utc(a.created_at),
+                completed_at=mappers.as_utc_or_none(a.completed_at),
+            )
         )
-        for a in attempts
-    ]
+    return found
+
+
+def concept_traces(
+    db: Session, student_ids: list[str], concept_ids: list[str]
+) -> dict[str, dict[str, mastery.ConceptTrace]]:
+    """student -> concept -> trace, for a class view (fixed number of queries)."""
+    facts = attempt_facts(db, student_ids)
+    traces: dict[str, dict[str, mastery.ConceptTrace]] = {}
+    for sid in student_ids:
+        observed = mastery.observations(facts[sid])
+        traces[sid] = {c: mastery.trace(c, observed.get(c, [])) for c in concept_ids}
+    return traces
 
 
 def _event(e: mastery.Event) -> MasteryEvent:
@@ -138,12 +153,12 @@ def _overall(topic_id: str, concepts: list[ConceptMastery]) -> MasteryEstimate |
 def get_topic_mastery(db: Session, student_id: str, topic_id: str) -> StudentTopicMastery:
     mappers.get_user(db, student_id, "student")
     mappers.get_topic(db, topic_id)
-    concepts = _concepts_with_prerequisites(db, topic_id)
+    concepts = concepts_with_prerequisites(db, topic_id)
     prerequisites = prerequisites_of(db, [c.id for c in concepts])
-    observed = mastery.observations(_attempt_facts(db, student_id))
+    traces = concept_traces(db, [student_id], [c.id for c in concepts])[student_id]
     items = []
     for c in concepts:
-        traced = mastery.trace(c.id, observed.get(c.id, []))
+        traced = traces[c.id]
         items.append(
             ConceptMastery(
                 concept_id=c.id,

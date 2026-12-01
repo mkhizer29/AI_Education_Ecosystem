@@ -72,6 +72,7 @@ Every non-2xx response:
 | HTTP | `code` | When |
 |---|---|---|
 | 400 | `bad_request` | Malformed request not covered by validation. |
+| 403 | `forbidden` | Caller may not read this resource (e.g. another teacher's class, C02). |
 | 404 | `not_found` | Unknown resource or route. |
 | 409 | `conflict` | State conflict (e.g. completing a completed attempt). |
 | 413 | `bad_request` | Upload larger than `MAX_UPLOAD_MB` (`details.errors[]` as for 422). |
@@ -243,6 +244,7 @@ they save, so future annotation types aren't lost.
 | GET | `/students/{student_id}/topics/{topic_id}/decisions` | – | `InstructionalDecisionList` (A06) | ✅ |
 | GET | `/classes/{class_id}` | – | `ClassRoster` | ✅ |
 | GET | `/classes/{class_id}/topics/{topic_id}/insights` | – | `ClassTopicInsights` | ✅ |
+| GET | `/classes/{class_id}/topics/{topic_id}/concept-evidence?teacher_id=` | – | `ClassConceptEvidence` (C02; class owner only, else 403) | ✅ |
 | POST | `/assignments` | `CreateRevisionAssignmentRequest` | `RevisionAssignmentList` (201) | ✅ |
 | GET | `/assignments?student_id=&teacher_id=&class_id=` | – | `RevisionAssignmentList` | ✅ |
 | PATCH | `/assignments/{assignment_id}` | `UpdateAssignmentStatusRequest` | `RevisionAssignment` | ✅ |

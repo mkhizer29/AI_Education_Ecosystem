@@ -17,7 +17,9 @@ from app.contracts.common import (
     DecisionId,
     LessonId,
     MisconceptionId,
+    ObjectiveId,
     QuestionId,
+    RecordingId,
     SessionId,
     StepId,
     StudentId,
@@ -26,6 +28,8 @@ from app.contracts.common import (
     UserSummary,
     UtcDateTime,
 )
+from app.contracts.curriculum import Board, Concept, Qualification, Subject
+from app.contracts.teacher import EvidenceRef
 
 
 class AttemptSummary(ContractModel):
@@ -323,3 +327,93 @@ class InstructionalDecision(ContractModel):
 
 class InstructionalDecisionList(ContractModel):
     decisions: list[InstructionalDecision] = Field(description="Most recent first.")
+
+
+# --- Connected teacher and student evidence (C02) ---
+ConceptCoverage = Literal[
+    "taught_students_struggling",
+    "struggling_without_lesson_evidence",
+    "taught",
+    "no_evidence",
+]
+"""
+Per concept, from processed recordings (lesson side) and practice (student side):
+
+* taught_students_struggling         – lesson evidence AND a misconception or a student who
+                                       needs support: revisit how it was taught.
+* struggling_without_lesson_evidence – students struggle and no processed recording covers it.
+                                       Not proof it was never taught (recordings may be missing
+                                       or unprocessed).
+* taught                             – lesson evidence, no struggle signal.
+* no_evidence                        – neither.
+"""
+
+
+class CurriculumSource(ContractModel):
+    """The curriculum the evidence is mapped against, so links stay tied to a board/version."""
+
+    board: Board
+    qualification: Qualification
+    subject: Subject = Field(description="Includes syllabus_code and syllabus_version.")
+
+
+class LessonConceptEvidence(ContractModel):
+    recording_id: RecordingId
+    recording_title: str
+    recorded_at: UtcDateTime = Field(description="When the recording was uploaded.")
+    source: Literal["lesson_summary", "teaching_feedback"] = Field(
+        description="lesson_summary: P08 covered topic validated against this concept. "
+        "teaching_feedback: P10 observation citing a segment a summary tied to this concept."
+    )
+    text: str = Field(description="Covered-topic label or observation text.")
+    kind: Literal["observation", "suggestion"] | None = Field(
+        default=None, description="For teaching_feedback only."
+    )
+    objective_id: ObjectiveId | None = None
+    evidence: list[EvidenceRef]
+
+
+class ConceptMisconceptionEvidence(ContractModel):
+    misconception_id: MisconceptionId
+    label: str
+    affected_student_ids: list[StudentId]
+    occurrences: int = Field(ge=1)
+    hint_requests: int = Field(ge=0, description="Repair hints students asked for about it.")
+    example: StepEvidence | None = None
+
+
+class StudentConceptMastery(ContractModel):
+    student_id: StudentId
+    status: MasteryStatus
+    p_known: Confidence
+    evidence_count: int = Field(ge=0)
+
+
+class ConceptEvidenceLink(ContractModel):
+    concept: Concept
+    is_prerequisite: bool
+    coverage: ConceptCoverage
+    lesson_evidence: list[LessonConceptEvidence]
+    misconceptions: list[ConceptMisconceptionEvidence]
+    students: list[StudentConceptMastery] = Field(description="Every enrolled student (A04).")
+
+
+class ClassConceptEvidence(ContractModel):
+    """Teacher lesson evidence and student concept evidence joined on curriculum concept IDs."""
+
+    class_id: ClassId
+    topic_id: TopicId
+    teacher_id: TeacherId
+    curriculum: CurriculumSource
+    concepts: list[ConceptEvidenceLink] = Field(
+        description="The topic's concepts, then their prerequisites."
+    )
+    recordings_considered: list[RecordingId] = Field(
+        description="The class's processed (ready) recordings for these topics."
+    )
+    recordings_without_concept_links: list[RecordingId] = Field(
+        description="Ready recordings whose summary matched none of the concepts (possible "
+        "topic mismatch, P10)."
+    )
+    mastery_model_version: str
+    generated_at: UtcDateTime

@@ -166,3 +166,49 @@ npm run test:backend -- tests/test_instruction_policy.py -v
 `POST /students/stu_demo_ali/topics/topic_simultaneous_linear_equations/next-action` →
 `prerequisite_lesson` with `lesson_leq_inverse_operations`. Fixture:
 `contracts/fixtures/learning/instructional_decision.json`.
+
+## C02: connected teacher and student evidence
+
+Module: `domains/learning/connected_evidence_service.py` (read-only).
+
+| Method | Path | Response |
+|---|---|---|
+| GET | `/classes/{class_id}/topics/{topic_id}/concept-evidence?teacher_id=` | `ClassConceptEvidence` |
+
+Only the class's own teacher may read it (`403 forbidden` otherwise; `teacher_id` is required
+until S01 adds real identity). For each concept of the topic, then its prerequisites:
+
+- **Lesson evidence** from the class's `ready` recordings on the topic or a prerequisite topic:
+  - `lesson_summary`: a P08 covered topic that P08 validated against this concept;
+  - `teaching_feedback`: a P10 observation that cites a transcript segment a summary tied to
+    this concept. The shared segment is the join key, so every link can be checked in the
+    transcript. Observations citing no such segment are not attached to any concept.
+- **Student evidence** from the enrolled students' practice on the same topics: misconceptions
+  (A05, including prerequisite ones on the prerequisite concept) with affected students,
+  occurrences, an example step and the number of repair hints asked about them; and every
+  student's A04 mastery of the concept.
+- **`coverage`**: `taught_students_struggling`, `struggling_without_lesson_evidence`, `taught`
+  or `no_evidence`. "Without lesson evidence" means no *processed recording* covers it, not that
+  it was never taught.
+- **Source preserved:** `curriculum` carries the board, qualification and subject (syllabus code
+  and version) the IDs belong to. `recordings_without_concept_links` lists ready recordings
+  whose summary matched none of the concepts (possible topic mismatch).
+
+This moves the concept join that `frontend/src/features/teacher/insights/teaching-links.ts`
+does in the browser (P10) to the server and extends it with feedback, hints, prerequisites and
+mastery. Switching the insights page to this endpoint is a frontend change for the teacher area.
+
+**Open: T03.** Planned-objective vs observed coverage and "suspected missing topic vs missing
+transcript evidence" come from T03 (Khizer). When it lands, its objective/segment evidence can
+be added here as another `source`; nothing in C02 blocks on it.
+
+**Test / demo path.**
+
+```bash
+npm run test:backend -- tests/test_concept_evidence.py -v
+```
+
+Manually: process a recording for `cls_demo_grade10` linked to the simultaneous-equations
+topic, submit `3x + 2y = 9` on `q_sle_001` as a student, then
+`GET /classes/cls_demo_grade10/topics/topic_simultaneous_linear_equations/concept-evidence?teacher_id=tch_demo_khan`.
+Fixture: `contracts/fixtures/learning/class_concept_evidence.json`.
