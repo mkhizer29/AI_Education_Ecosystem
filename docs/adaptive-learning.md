@@ -69,3 +69,55 @@ wrong steps that must not get a label; `test_labelled_set_precision_is_perfect` 
 wrong label. Every seeded known mistake must also be reached by the rules on their own.
 Manually: start `q_sle_002` in the practice workspace, submit `4x + 4y = 4`, and inspect the
 step's `diagnosis` in `GET /api/v1/practice/attempts/{id}` (`inconsistent_operation`).
+
+## A04: diagnostics and mastery estimation
+
+Modules: `domains/learning/mastery.py` (pure BKT and evidence rules) and `mastery_service.py`.
+
+| Method | Path | Response |
+|---|---|---|
+| GET | `/students/{student_id}/topics/{topic_id}/mastery` | `StudentTopicMastery` |
+| GET | `/students/{student_id}/topics/{topic_id}/diagnostic` | `DiagnosticPlan` |
+
+`StudentTopicEvidence.mastery` (P15) is now filled with the topic-level summary (mean P(known)
+over the topic's assessed concepts); it stays `null` until there is evidence.
+
+**Model.** Bayesian Knowledge Tracing per concept with textbook defaults (`p_init` 0.3,
+`p_transit` 0.15, `p_slip` 0.1, `p_guess` 0.2), returned in `parameters`. The concepts are the
+topic's own, then their prerequisites transitively (`is_prerequisite: true`).
+
+**Evidence.** At most one observation per attempt and concept:
+
+| Situation | Observation | `reason` |
+|---|---|---|
+| A step diagnosed (A05) with a misconception of the concept | incorrect | `misconception` |
+| Attempt solved without the level-3 hint, no misconception of the concept | correct | `solved` |
+| Solved, but only after the level-3 "explicit next step" hint | incorrect | `solved_with_explicit_hint` |
+| Completed without an answer and no misconception explains it | incorrect | `not_solved` |
+
+Unfinished attempts give only their misconceptions; abandoned attempts give nothing; deferred
+(`unclassified`) mistakes are never pinned on a concept. A prerequisite misconception made in
+a simultaneous-equations question counts against the prerequisite concept.
+
+**Uncertainty and provenance.** Fewer than 3 observations → `uncertain`, whatever P(known)
+says; none → `not_assessed`. Every concept lists its `events` (attempt, steps, outcome, reason,
+P before/after). Mastery is recomputed from stored attempts on every read and stamped with
+`model_version` (`a04-bkt-v1`): changing the model re-derives all history consistently rather
+than mixing versions. No snapshot table until reads get slow.
+
+**Diagnostic.** Targets the concepts that are `not_assessed` or `uncertain` and picks the
+fewest questions covering them (greedy set cover; ties: least tried, easier, seed order),
+prerequisite topics first. Students answer them as normal practice attempts; the resulting
+mastery is the concept-level baseline. Targets no question covers are listed in
+`uncovered_concept_ids` (a content gap for P12).
+
+**Test / demo path.**
+
+```bash
+npm run test:backend -- tests/test_mastery.py -v
+```
+
+Manually: `GET /students/stu_demo_ali/topics/topic_simultaneous_linear_equations/diagnostic`,
+answer the listed questions in the practice workspace, then read `.../mastery` and follow each
+concept's `events`. Fixtures: `contracts/fixtures/learning/student_topic_mastery.json`,
+`diagnostic_plan.json`.

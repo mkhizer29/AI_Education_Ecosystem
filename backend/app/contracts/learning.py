@@ -63,11 +63,93 @@ class MisconceptionEvidence(ContractModel):
 
 
 class MasteryEstimate(ContractModel):
-    """Optional in the prototype (null). Knowledge tracing arrives in A04."""
+    """Topic-level summary of A04 knowledge tracing (mean over the topic's assessed concepts).
+    Null until the student has evidence on the topic."""
 
     value: Confidence
     method: str
     evidence_count: int = Field(ge=0)
+
+
+# --- Mastery and diagnostics (A04) ---
+MasteryStatus = Literal["not_assessed", "uncertain", "needs_support", "developing", "mastered"]
+"""
+* not_assessed  – no evidence yet.
+* uncertain     – fewer than `min_evidence` observations: show as unknown, whatever p_known says.
+* needs_support – p_known < 0.4.  * developing – in between.  * mastered – p_known >= 0.95.
+"""
+
+
+class BktParameters(ContractModel):
+    p_init: Confidence = Field(description="P(known) before any evidence (the baseline prior).")
+    p_transit: Confidence = Field(description="P(learning) after each opportunity.")
+    p_slip: Confidence = Field(description="P(wrong although known).")
+    p_guess: Confidence = Field(description="P(right although not known).")
+
+
+class MasteryEvent(ContractModel):
+    """One observation and how it moved the estimate (provenance)."""
+
+    attempt_id: AttemptId
+    step_ids: list[StepId] = Field(description="Steps behind a misconception observation.")
+    outcome: Literal["correct", "incorrect"]
+    reason: Literal["solved", "solved_with_explicit_hint", "not_solved", "misconception"]
+    misconception_id: MisconceptionId | None = None
+    p_before: Confidence
+    p_after: Confidence
+    observed_at: UtcDateTime
+
+
+class ConceptMastery(ContractModel):
+    concept_id: ConceptId
+    topic_id: TopicId
+    name: str
+    is_prerequisite: bool = Field(description="From a prerequisite topic, not the requested one.")
+    prerequisite_concept_ids: list[ConceptId]
+    p_known: Confidence
+    status: MasteryStatus
+    evidence_count: int = Field(ge=0)
+    correct_count: int = Field(ge=0)
+    last_evidence_at: UtcDateTime | None = None
+    events: list[MasteryEvent] = Field(description="Oldest first.")
+
+
+class StudentTopicMastery(ContractModel):
+    student_id: StudentId
+    topic_id: TopicId
+    model_version: str
+    parameters: BktParameters
+    min_evidence: int = Field(ge=1)
+    concepts: list[ConceptMastery] = Field(
+        description="The topic's concepts, then their prerequisites (transitively)."
+    )
+    overall: MasteryEstimate | None = None
+    generated_at: UtcDateTime
+
+
+class DiagnosticItem(ContractModel):
+    question_id: QuestionId
+    topic_id: TopicId
+    title: str
+    difficulty: Literal["easy", "medium", "hard"]
+    concept_ids: list[ConceptId] = Field(description="Unassessed concepts this question covers.")
+
+
+class DiagnosticPlan(ContractModel):
+    """Questions to answer (as normal practice attempts) to establish a concept-level baseline.
+    Prerequisite topics come first. Empty `items` means every concept already has enough
+    evidence."""
+
+    student_id: StudentId
+    topic_id: TopicId
+    target_concept_ids: list[ConceptId] = Field(
+        description="Concepts that are not_assessed or uncertain."
+    )
+    items: list[DiagnosticItem]
+    uncovered_concept_ids: list[ConceptId] = Field(
+        description="Targets no available question covers (content gap)."
+    )
+    generated_at: UtcDateTime
 
 
 class StudentTopicEvidence(ContractModel):

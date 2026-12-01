@@ -11,12 +11,15 @@ from app.contracts.learning import (
     ClassRoster,
     ClassTopicInsights,
     CreateRevisionAssignmentRequest,
+    DiagnosticPlan,
     RevisionAssignment,
     RevisionAssignmentList,
     StudentAttemptHistory,
     StudentTopicEvidence,
+    StudentTopicMastery,
     UpdateAssignmentStatusRequest,
 )
+from app.domains.learning import mastery_service
 from app.domains.learning import progress_service as service
 
 router = APIRouter(tags=["learning"], responses=PLACEHOLDER_RESPONSES)
@@ -42,6 +45,28 @@ def get_student_topic_evidence(
     student_id: StudentId, topic_id: TopicId, db: DbSession
 ) -> StudentTopicEvidence:
     return service.get_student_topic_evidence(db, student_id, topic_id)
+
+
+@router.get(
+    "/students/{student_id}/topics/{topic_id}/mastery",
+    response_model=StudentTopicMastery,
+    summary="[A04] Concept mastery (BKT) for a topic and its prerequisites, with provenance",
+)
+def get_student_topic_mastery(
+    student_id: StudentId, topic_id: TopicId, db: DbSession
+) -> StudentTopicMastery:
+    return mastery_service.get_topic_mastery(db, student_id, topic_id)
+
+
+@router.get(
+    "/students/{student_id}/topics/{topic_id}/diagnostic",
+    response_model=DiagnosticPlan,
+    summary="[A04] Questions that establish a concept-level baseline (prerequisites first)",
+)
+def get_student_topic_diagnostic(
+    student_id: StudentId, topic_id: TopicId, db: DbSession
+) -> DiagnosticPlan:
+    return mastery_service.get_diagnostic(db, student_id, topic_id)
 
 
 @router.get("/classes/{class_id}", response_model=ClassRoster, summary="[P15] Class roster")

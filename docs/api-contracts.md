@@ -236,6 +236,8 @@ they save, so future annotation types aren't lost.
 |---|---|---|---|---|
 | GET | `/students/{student_id}/attempts?topic_id=` | – | `StudentAttemptHistory` | ✅ |
 | GET | `/students/{student_id}/topics/{topic_id}/evidence` | – | `StudentTopicEvidence` | ✅ |
+| GET | `/students/{student_id}/topics/{topic_id}/mastery` | – | `StudentTopicMastery` (A04) | ✅ |
+| GET | `/students/{student_id}/topics/{topic_id}/diagnostic` | – | `DiagnosticPlan` (A04) | ✅ |
 | GET | `/classes/{class_id}` | – | `ClassRoster` | ✅ |
 | GET | `/classes/{class_id}/topics/{topic_id}/insights` | – | `ClassTopicInsights` | ✅ |
 | POST | `/assignments` | `CreateRevisionAssignmentRequest` | `RevisionAssignmentList` (201) | ✅ |
@@ -244,7 +246,8 @@ they save, so future annotation types aren't lost.
 
 - Evidence is grouped by `misconception_id` and `concept_id`, with example steps
   (`StepEvidence`) so teachers see real student work, not just counts.
-- `mastery` is `null` in the prototype (knowledge tracing is A04).
+- `mastery` is the A04 topic-level estimate, `null` until the student has evidence. Per-concept
+  mastery with provenance: `.../mastery`; see [adaptive-learning.md](adaptive-learning.md#a04-diagnostics-and-mastery-estimation).
 - **Revision assignments:** one row per student. `target.type` is `"practice"` (open
   `question_ids` in the practice workspace) or `"lesson"` (open an instructor session with
   `assignment_id` + `focus_misconception_id` in its `LessonContext`). Status flow:

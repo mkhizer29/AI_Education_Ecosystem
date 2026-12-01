@@ -38,7 +38,7 @@ from app.db.models import (
     TopicRow,
     UserRow,
 )
-from app.domains.learning import mappers
+from app.domains.learning import mappers, mastery_service
 
 MAX_EVIDENCE_EXAMPLES = 3
 _STATUS_ORDER = {"assigned": 0, "in_progress": 1, "completed": 2}
@@ -182,7 +182,7 @@ def get_student_topic_evidence(db: Session, student_id: str, topic_id: str) -> S
         incorrect_steps=sum(s.verdict == "incorrect" for s in steps),
         hints_used=sum(len(hints[a]) for a in ids),
         misconceptions=misconceptions,
-        mastery=None,
+        mastery=mastery_service.topic_mastery_estimate(db, student_id, topic_id),
         generated_at=utcnow(),
     )
 
