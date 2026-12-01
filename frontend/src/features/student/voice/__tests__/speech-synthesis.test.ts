@@ -114,8 +114,10 @@ describe("SpeechPlayer", () => {
 
   it("reports a real synthesis failure and stops", () => {
     const { player, synth, cb } = makePlayer();
-    player.speak("msg_1", "Hello.");
+    const done = vi.fn();
+    player.speak("msg_1", "Hello.", done);
     synth.spoken[0].onerror?.({ error: "audio-busy" });
+    expect(done).toHaveBeenCalledWith(false);
     expect(cb.onError).toHaveBeenCalledWith("audio-busy");
     expect(cb.onChange).toHaveBeenLastCalledWith(null);
   });
@@ -127,6 +129,12 @@ describe("SpeechPlayer", () => {
     player.speak("msg_1", "Hello.");
     expect(cb.onError).toHaveBeenCalledWith("not allowed");
     expect(cb.onChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("disposing an unused preview leaves the lesson speech playing", () => {
+    const { player, synth } = makePlayer();
+    player.dispose();
+    expect(synth.cancelCalls).toBe(0);
   });
 
   it("dispose cancels speech and stops listening for voice changes", () => {

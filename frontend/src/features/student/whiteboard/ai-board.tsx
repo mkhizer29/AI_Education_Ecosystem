@@ -24,9 +24,11 @@ export function AIBoard({
   timeline,
   upTo: requested,
   onUpToChange,
+  hasPresenter = false,
 }: {
   timeline: readonly BoardOp[];
   upTo: number;
+  hasPresenter?: boolean;
   onUpToChange: (upTo: number) => void;
 }) {
   const total = timeline.length;
@@ -81,7 +83,7 @@ export function AIBoard({
         </ol>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
+      <div className={`flex flex-wrap items-center gap-2 border-t border-border/70 pt-3 ${hasPresenter ? "max-sm:pr-28" : ""}`}>
         <button
           type="button"
           onClick={() => set(upTo - 1)}

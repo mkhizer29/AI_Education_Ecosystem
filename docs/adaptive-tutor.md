@@ -161,12 +161,32 @@ Nothing here needs a ChatGPT/Claude account. For hosting a public demo without l
 frontend can go on any static/Next host (e.g. Vercel free tier) and the FastAPI backend on a free
 Python host (e.g. Render, Railway, Fly.io); set `NEXT_PUBLIC_API_BASE_URL` and `CORS_ORIGINS`.
 
+## Layered figures and correction turns
+
+In the authored cell lesson, the first `draw_figure` has `ref: "cell"`. Later actions use
+`layer_of_ref: "cell"` to add cytoplasm, the nucleus and mitochondria. On the wire, each action
+has its own `action_id` and each layer's `layer_of` contains the first action's ID. Resolve that
+ID within the same instructor message. Merge parts by part ID, keeping the base figure's title.
+The coordinate box is 10 by 7 with y increasing upwards.
+
+Reveal each action when its `draw_diagram` event is reached, alongside the `speak` event for that
+beat. The active label is the tutor's pointing target. The backend can already be waiting for
+an answer while the browser is still presenting the explanation. Show the student's turn when
+presentation finishes or is skipped. After refresh, restore the board and pending question from
+the stored session without replaying the opening.
+
+For the movement question, “the nucleus, because it controls the cell” records
+`misc_cell_nucleus_energy`. The response acknowledges the correct part, draws the mitochondrion
+and nucleus in that order, and points to the movement and respiration rule. Use the new
+`awaiting_question_id` for the heart-muscle check. Class insights and individual topic evidence
+include this misconception even when practice attempts are zero. `tutor_occurrences` counts the
+observations made during tutor answers and is already included in `occurrences`.
+
 ## Known limits
 
-* Only simultaneous equations has a hand-built topic pack; other topics use a generic pack
-  (one unit per concept, open "explain the idea" checks marked by key terms).
-* Side questions are answered well only with an LLM; offline the tutor restates the unit's
-  teaching notes and offers another explanation.
-* The current lesson room shows the turn as chat + step-reveal board; synchronised playback of
-  `events` (writing while speaking, gestures, choice buttons, quick replies) is for the frontend /
-  avatar work to wire up using the table above.
+* Coverage varies by topic. Simultaneous equations has a dedicated pack and several lessons have
+  authored blueprints, including the cell lesson. Other lessons can use generated blueprints or
+  curriculum-based explanations and checks.
+* Without a language model, side questions draw on the unit's teaching notes.
+* The voice preview uses voices installed or provided by the learner's browser. Speech quality
+  and availability vary by device.

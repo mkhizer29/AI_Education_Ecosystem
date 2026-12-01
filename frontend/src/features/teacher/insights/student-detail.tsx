@@ -55,7 +55,7 @@ export function StudentDetail({
 
       {evidence?.mastery && (
         <p className="rounded-2xl bg-brand-50/80 p-3 text-[13px] text-ink-muted" data-testid="mastery">
-          Mastery estimate from practice:{" "}
+          Estimated mastery ·{" "}
           <span className="font-medium text-ink">{Math.round(evidence.mastery.value * 100)}%</span> ·{" "}
           {evidence.mastery.method} · based on {evidence.mastery.evidence_count} pieces of evidence
         </p>
@@ -64,9 +64,9 @@ export function StudentDetail({
       <div>
         <h3 className="text-xs font-semibold tracking-[0.12em] text-ink-soft uppercase">Misconception evidence</h3>
         {!evidence ? (
-          <p className="mt-2 text-sm text-ink-muted">Practice evidence isn&apos;t available yet.</p>
-        ) : evidence.attempts_count === 0 ? (
-          <p className="mt-2 text-sm text-ink-muted">No practice evidence yet on this topic.</p>
+          <p className="mt-2 text-sm text-ink-muted">Learning evidence is unavailable.</p>
+        ) : evidence.misconceptions.length === 0 && evidence.attempts_count === 0 && !evidence.mastery ? (
+          <p className="mt-2 text-sm text-ink-muted">No tutor or practice evidence has been recorded for this topic yet.</p>
         ) : evidence.misconceptions.length === 0 ? (
           <p className="mt-2 text-sm text-ink-muted">No recurring mistakes detected on this topic.</p>
         ) : (
@@ -79,6 +79,9 @@ export function StudentDetail({
                     {m.occurrences}× · last {formatDateTime(m.last_seen_at)}
                   </Badge>
                 </div>
+                {Boolean(m.tutor_occurrences) && (
+                  <p className="mt-1 text-xs text-ink-muted">From tutor answers · {m.tutor_occurrences}</p>
+                )}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {m.examples.map((ex) => (
                     <code

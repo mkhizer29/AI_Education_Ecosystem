@@ -60,7 +60,7 @@ export function InsightsView() {
       <PageHeader
         eyebrow="Student insights"
         title="How your class is learning"
-        description="Practice results and recurring misconceptions from linked students, grouped by curriculum concept."
+        description="Practice results and tutor observations from linked students, grouped by curriculum concept."
         actions={
           <div className="w-full sm:w-72">
             <label htmlFor="insights-topic" className="sr-only">
@@ -133,15 +133,13 @@ export function InsightsView() {
         <div className="mt-5">
           <QueryView query={insights} subject="Class insights" allowPreview>
             {(data) =>
-              data.students_with_attempts === 0 ? (
+              data.misconceptions.length === 0 && data.students_with_attempts === 0 && !data.students_with_tutor_activity ? (
                 <p className="text-sm text-ink-muted" data-testid="no-practice-evidence">
-                  No practice evidence yet: no student in this class has attempted this topic. That doesn&apos;t mean the
-                  topic is understood.
+                  No tutor or practice evidence has been recorded for this topic yet.
                 </p>
               ) : data.misconceptions.length === 0 ? (
                 <p className="text-sm text-ink-muted">
-                  No recurring misconceptions detected in {data.students_with_attempts} of {data.student_count} students&apos;
-                  attempts so far.
+                  No recurring misconceptions have been recorded for this topic.
                 </p>
               ) : (
                 <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -159,6 +157,9 @@ export function InsightsView() {
                             <p className="font-medium text-ink">{m.label}</p>
                             <Badge tone="neutral">{m.occurrences}×</Badge>
                           </div>
+                          {Boolean(m.tutor_occurrences) && (
+                            <p className="mt-1 text-xs text-ink-muted">From tutor answers · {m.tutor_occurrences}</p>
+                          )}
                           {conceptName(m.concept_id) && (
                             <p className="mt-1 text-xs text-ink-muted">Concept: {conceptName(m.concept_id)}</p>
                           )}

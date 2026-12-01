@@ -40,7 +40,7 @@ export function VoicePreview({ personality, onBeforePlay }: { personality?: stri
   const [chosen, setChosen] = useState<string>(() => preferredVoiceURI() ?? "");
   const [playing, setPlaying] = useState<number | null>(null);
   const player = useRef<SpeechPlayer | null>(null);
-  const used = useRef(false); // only stop speech on close if the preview itself spoke
+  const [error, setError] = useState<string | null>(null);
   const supported = typeof window !== "undefined" && getSpeechSynthesis() !== null;
 
   useEffect(() => {
@@ -49,33 +49,34 @@ export function VoicePreview({ personality, onBeforePlay }: { personality?: stri
     const load = () => setVoices(s.synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en")));
     load();
     s.synth.addEventListener?.("voiceschanged", load);
-    player.current = new SpeechPlayer(s.synth, s.Utterance, { onChange: () => {}, onError: () => setPlaying(null) });
+    player.current = new SpeechPlayer(s.synth, s.Utterance, {
+      onChange: () => {},
+      onError: () => setError("This voice could not play. Choose another voice or try again."),
+    });
     return () => {
       s.synth.removeEventListener?.("voiceschanged", load);
-      if (used.current) player.current?.dispose();
-      used.current = false;
+      player.current?.dispose();
       player.current = null;
       setPlaying(null);
     };
   }, [open]);
 
-  if (!supported) return null;
 
   const automatic = pickVoice(voices);
   const playFrom = (index: number, chain: boolean) => {
     const sample = SAMPLES[index];
     if (!player.current || !sample) return setPlaying(null);
-    used.current = true;
+    setError(null);
     setPlaying(index);
     player.current.speak(
       `voice-preview#${index}`,
       sample.speech ?? sample.text,
-      () => (chain && index + 1 < SAMPLES.length ? playFrom(index + 1, true) : setPlaying(null)),
+      (succeeded) => (succeeded && chain && index + 1 < SAMPLES.length ? playFrom(index + 1, true) : setPlaying(null)),
       voiceFor(personality, sample.tone),
     );
   };
   const stop = () => {
-    player.current?.stop();
+    if (player.current?.currentId) player.current.stop();
     setPlaying(null);
   };
   const base = voiceFor(personality, "neutral");
@@ -87,6 +88,7 @@ export function VoicePreview({ personality, onBeforePlay }: { personality?: stri
         aria-expanded={open}
         onClick={() => {
           if (open) stop();
+          setError(null);
           setOpen(!open);
         }}
         className="rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-border/50 hover:text-foreground"
@@ -104,9 +106,11 @@ export function VoicePreview({ personality, onBeforePlay }: { personality?: stri
             <select
               aria-label="Tutor voice"
               className="w-full rounded border border-border bg-surface px-2 py-1 text-sm text-foreground"
+              disabled={!supported}
               value={chosen}
               onChange={(e) => {
                 stop();
+                setError(null);
                 setChosen(e.target.value);
                 setPreferredVoiceURI(e.target.value || null);
               }}
@@ -124,6 +128,7 @@ export function VoicePreview({ personality, onBeforePlay }: { personality?: stri
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={!supported}
               onClick={() => {
                 if (playing !== null) return stop();
                 onBeforePlay?.();
@@ -138,11 +143,17 @@ export function VoicePreview({ personality, onBeforePlay }: { personality?: stri
             </span>
           </div>
 
+          {(!supported || error) && (
+            <p role="status" className="text-xs text-muted">
+              {error ?? "Speech playback is unavailable in this browser. You can read the samples below."}
+            </p>
+          )}
           <ol className="space-y-1.5">
             {SAMPLES.map((s, i) => (
               <li key={s.label}>
                 <button
                   type="button"
+                  disabled={!supported}
                   onClick={() => {
                     onBeforePlay?.();
                     playFrom(i, false);
