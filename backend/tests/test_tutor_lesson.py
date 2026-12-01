@@ -470,3 +470,35 @@ def test_chat_mode_still_available(client: TestClient) -> None:
     assert session["mode"] == "chat" and session["messages"] == [] and session["tutor"] is None
     r = client.get(f"{API}/instructor/sessions/{session['session_id']}/tutor")
     assert r.status_code == 409
+
+
+def test_model_questions_and_markdown_are_removed(llm_client) -> None:
+    """Seen live on Groq: the model asked its own question before the engine's real one."""
+    client, fake = llm_client
+    fake.outputs = [
+        {"text": "Nice, a *solution* fits **both** equations. Now, try this: is x = 3 a solution?"}
+    ]
+    message = start(client)["messages"][0]
+    assert message["tutor"]["rendered_by"] == "llm"
+    first = message["text"].split("\n\n")[0]
+    assert first == "Nice, a solution fits both equations."
+    assert "?" not in first and "*" not in message["text"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Seen live on Groq: marked correct by the engine, "corrected" by the model with bad maths.
+        "Boo! The wicketkeeper missed that ball, x = 3 and y = 3 actually satisfies both.",
+        "Close, but 3 + 3 makes 6, so check it again.",
+    ],
+)
+def test_model_cannot_redo_maths_or_contradict_the_verdict(llm_client, text: str) -> None:
+    client, fake = llm_client
+    sid = start(client)["session_id"]
+    fake.outputs = [{"text": "Let's see one."}]
+    say(client, sid, "ok")
+    fake.outputs = [{"text": text}]
+    turn = say(client, sid, right_answer(pending(client, sid)))["tutor"]
+    assert turn["assessment"]["verdict"] == "correct"
+    assert turn["rendered_by"] == "offline"
