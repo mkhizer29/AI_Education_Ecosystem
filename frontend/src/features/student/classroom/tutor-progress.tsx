@@ -5,9 +5,11 @@ import type { ChatMessage } from "@/lib/api/types";
 import { latestTurn } from "./tutor-turn";
 
 const STAGES = [
-  { id: "explore", label: "Idea" },
-  { id: "worked_example", label: "Example" },
-  { id: "try_it", label: "Your turn" },
+  { id: "INTRO", label: "Intro" },
+  { id: "EXPLAIN", label: "Explain" },
+  { id: "DEMONSTRATE", label: "Example" },
+  { id: "WAIT_FOR_ANSWER", label: "Your turn" },
+  { id: "RECAP", label: "Recap" },
 ] as const;
 
 /**
@@ -19,8 +21,9 @@ export function TutorProgress({ messages }: { messages: ChatMessage[] }) {
   const turn = latestTurn(messages);
   if (!turn || turn.unit_count === 0) return null;
   const done = turn.phase === "completed";
-  const stage = turn.stage === "feedback" ? "try_it" : turn.stage;
-  const activeIndex = STAGES.findIndex((s) => s.id === stage);
+  // Explicit lesson state machine from the engine: where this turn stopped.
+  const state = turn.lesson_state ?? "WAIT_FOR_ANSWER";
+  const activeIndex = STAGES.findIndex((s) => s.id === state);
   const pct = Math.round(turn.mastery * 100);
 
   return (

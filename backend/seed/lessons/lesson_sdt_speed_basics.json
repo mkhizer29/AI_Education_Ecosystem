@@ -1,0 +1,281 @@
+{
+  "lesson_id": "lesson_sdt_speed_basics",
+  "topic_id": "topic_speed_distance_time",
+  "title": "Speed, distance and time",
+  "welcome": {
+    "text": "Usain Bolt ran 100 metres in about 9.6 seconds. A cheetah can cover the same distance in under 4 seconds. We know who's faster, but how fast, exactly? Today you'll measure speed like a physicist.",
+    "speech": "Usain Bolt ran 100 metres in about 9.6 seconds. A cheetah can cover the same distance in under 4 seconds. We know who's faster, but how fast, exactly? Today you'll measure speed like a physicist.",
+    "board": [
+      {"type": "write_text", "text": "Bolt: 100 m in 9.6 s    Cheetah: 100 m in about 4 s", "ref": "race"},
+      {"type": "highlight", "target_ref": "race", "color": "yellow", "note": "how fast is each?"}
+    ]
+  },
+  "concepts": [
+    {
+      "unit_id": "unit_sdt_speed",
+      "title": "The speed equation",
+      "concept_id": "concept_sdt_speed",
+      "goal": "Calculate speed from distance and time.",
+      "explain": {
+        "text": "Speed tells you how much distance is covered each second. Speed = distance ÷ time. With distance in metres and time in seconds, speed is in metres per second, m/s.",
+        "speech": "Speed tells you how much distance is covered each second. Speed equals distance divided by time. With distance in metres and time in seconds, speed is in metres per second.",
+        "board": [
+          {"type": "write_math", "latex": "\\text{speed} = \\dfrac{\\text{distance}}{\\text{time}}", "ref": "f"},
+          {"type": "highlight", "target_ref": "f", "color": "yellow", "note": "distance on top"},
+          {"type": "write_text", "text": "Units: metres ÷ seconds = m/s"}
+        ]
+      },
+      "alternative": {
+        "text": "If you walk 2 metres every second, your speed is 2 m/s. Speed is just 'how far in one second'. To find it, share the whole distance out equally over the seconds.",
+        "speech": "If you walk 2 metres every second, your speed is 2 metres per second. Speed is just how far in one second. To find it, share the whole distance equally over the seconds.",
+        "board": [
+          {"type": "write_text", "text": "2 m every second → 2 m/s"},
+          {"type": "write_text", "text": "Speed = how far in ONE second"}
+        ]
+      },
+      "examples": [
+        {
+          "text": "A cyclist rides 120 m in 20 s. Speed = 120 ÷ 20 = 6 m/s. Check: 6 m every second for 20 seconds is 120 m.",
+          "speech": "A cyclist rides 120 metres in 20 seconds. Speed is 120 divided by 20, which is 6 metres per second. Check: 6 metres every second for 20 seconds is 120 metres.",
+          "board": [
+            {"type": "write_math", "latex": "\\text{speed} = \\dfrac{120\\ \\text{m}}{20\\ \\text{s}}"},
+            {"type": "write_math", "latex": "= 6\\ \\text{m/s}", "ref": "a"},
+            {"type": "highlight", "target_ref": "a", "color": "green", "note": "check: 6 × 20 = 120 ✓"}
+          ]
+        },
+        {
+          "text": "Usain Bolt: 100 m in 9.6 s. Speed = 100 ÷ 9.6 ≈ 10.4 m/s. The cheetah: 100 ÷ 4 = 25 m/s, more than twice as fast.",
+          "speech": "Usain Bolt ran 100 metres in 9.6 seconds. 100 divided by 9.6 is about 10.4 metres per second. The cheetah: 100 divided by 4 is 25 metres per second, more than twice as fast.",
+          "board": [
+            {"type": "write_math", "latex": "\\text{Bolt: } 100 \\div 9.6 \\approx 10.4\\ \\text{m/s}"},
+            {"type": "write_math", "latex": "\\text{Cheetah: } 100 \\div 4 = 25\\ \\text{m/s}"}
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "number",
+          "prompt": "A runner covers 100 m in 20 s. What is their speed in m/s?",
+          "speech": "A runner covers 100 metres in 20 seconds. What is their speed in metres per second?",
+          "answer": "5",
+          "unit": "m/s",
+          "hints": [
+            {"text": "Which goes on top of the fraction: distance or time?"},
+            {"text": "speed = distance ÷ time = 100 ÷ ?"},
+            {"text": "Work out 100 ÷ 20."}
+          ],
+          "solution": {"text": "Speed = 100 ÷ 20 = 5 m/s."},
+          "mistakes": [
+            {"match": "0.2", "feedback": "You divided time by distance. Speed is distance ÷ time.", "misconception_id": "misc_sdt_inverted"},
+            {"match": "2000", "feedback": "Divide, don't multiply: speed = distance ÷ time."}
+          ]
+        },
+        {
+          "kind": "number",
+          "prompt": "A car travels 300 m in 15 s. What is its speed in m/s?",
+          "speech": "A car travels 300 metres in 15 seconds. What is its speed in metres per second?",
+          "answer": "20",
+          "unit": "m/s",
+          "hints": [
+            {"text": "Use speed = distance ÷ time."},
+            {"text": "Distance is 300 m and time is 15 s."},
+            {"text": "Work out 300 ÷ 15."}
+          ],
+          "solution": {"text": "Speed = 300 ÷ 15 = 20 m/s."},
+          "mistakes": [
+            {"match": "0.05", "feedback": "That's time ÷ distance. Flip it: distance ÷ time.", "misconception_id": "misc_sdt_inverted"}
+          ]
+        }
+      ]
+    },
+    {
+      "unit_id": "unit_sdt_rearrange",
+      "title": "Rearranging the equation",
+      "concept_id": "concept_sdt_rearrange",
+      "goal": "Find distance or time from the other two quantities.",
+      "explain": {
+        "text": "The same equation can be rearranged. Distance = speed × time, and time = distance ÷ speed. A formula triangle helps: cover the quantity you want, and the other two show you what to do.",
+        "speech": "The same equation can be rearranged. Distance equals speed times time, and time equals distance divided by speed. A formula triangle helps: cover the one you want, and the other two show you what to do.",
+        "board": [
+          {"type": "write_math", "latex": "d = s \\times t", "ref": "d"},
+          {"type": "write_math", "latex": "t = \\dfrac{d}{s} \\qquad s = \\dfrac{d}{t}"},
+          {"type": "draw_geometry", "title": "Formula triangle: d on top, s × t below", "points": [
+            {"id": "A", "x": 5, "y": 9.5}, {"id": "B", "x": 1, "y": 1}, {"id": "C", "x": 9, "y": 1},
+            {"id": "L", "x": 3, "y": 5.2}, {"id": "R", "x": 7, "y": 5.2}, {"id": "M", "x": 5, "y": 5.2}, {"id": "N", "x": 5, "y": 1},
+            {"id": "D", "x": 5, "y": 7, "label": "d"}, {"id": "S", "x": 3.3, "y": 3, "label": "s"}, {"id": "T", "x": 6.7, "y": 3, "label": "t"}
+          ], "segments": [{"from": "L", "to": "R"}, {"from": "M", "to": "N"}], "polygons": [{"points": ["A", "B", "C"]}]}
+        ]
+      },
+      "alternative": {
+        "text": "Think of a taxi meter. If you know how fast the taxi goes and for how long, multiply to get how far: distance = speed × time. If you know how far and how fast, divide to get how long: time = distance ÷ speed.",
+        "speech": "Think of a taxi. If you know how fast it goes and for how long, multiply to get how far. If you know how far and how fast, divide to get how long.",
+        "board": [
+          {"type": "write_text", "text": "How far? multiply speed × time"},
+          {"type": "write_text", "text": "How long? divide distance ÷ speed"}
+        ]
+      },
+      "examples": [
+        {
+          "text": "A train moves at 25 m/s for 40 s. How far does it go? Distance = 25 × 40 = 1000 m.",
+          "speech": "A train moves at 25 metres per second for 40 seconds. How far does it go? Distance is 25 times 40, which is 1000 metres.",
+          "board": [
+            {"type": "write_math", "latex": "d = s \\times t = 25 \\times 40"},
+            {"type": "write_math", "latex": "= 1000\\ \\text{m}", "ref": "a"},
+            {"type": "highlight", "target_ref": "a", "color": "green"}
+          ]
+        },
+        {
+          "text": "How long does it take to swim 90 m at 1.5 m/s? Time = 90 ÷ 1.5 = 60 s.",
+          "speech": "How long does it take to swim 90 metres at 1.5 metres per second? Time is 90 divided by 1.5, which is 60 seconds.",
+          "board": [
+            {"type": "write_math", "latex": "t = \\dfrac{d}{s} = \\dfrac{90}{1.5} = 60\\ \\text{s}"}
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "number",
+          "prompt": "A bus travels at 15 m/s for 60 s. How far does it go, in metres?",
+          "speech": "A bus travels at 15 metres per second for 60 seconds. How far does it go, in metres?",
+          "answer": "900",
+          "unit": "m",
+          "hints": [
+            {"text": "You want distance. Cover d in the triangle: what's left?"},
+            {"text": "distance = speed × time."},
+            {"text": "Work out 15 × 60."}
+          ],
+          "solution": {"text": "Distance = 15 × 60 = 900 m."},
+          "mistakes": [
+            {"match": "4", "feedback": "That's 60 ÷ 15. For distance, multiply speed by time."},
+            {"match": "0.25", "feedback": "For distance, multiply speed by time."}
+          ]
+        },
+        {
+          "kind": "number",
+          "prompt": "How long does it take to walk 150 m at 1.5 m/s, in seconds?",
+          "speech": "How long does it take to walk 150 metres at 1.5 metres per second, in seconds?",
+          "answer": "100",
+          "unit": "s",
+          "hints": [
+            {"text": "You want time. Cover t in the triangle."},
+            {"text": "time = distance ÷ speed."},
+            {"text": "Work out 150 ÷ 1.5."}
+          ],
+          "solution": {"text": "Time = 150 ÷ 1.5 = 100 s."},
+          "mistakes": [
+            {"match": "225", "feedback": "You multiplied. For time, divide distance by speed."}
+          ]
+        }
+      ]
+    },
+    {
+      "unit_id": "unit_sdt_graph",
+      "title": "Distance-time graphs",
+      "concept_id": "concept_sdt_graph",
+      "goal": "Find speed from the gradient of a distance-time graph.",
+      "explain": {
+        "text": "On a distance-time graph, a steeper line means a higher speed. The speed is the gradient: the rise (distance) divided by the run (time). A flat line means the object isn't moving.",
+        "speech": "On a distance time graph, a steeper line means a higher speed. The speed is the gradient: the rise, which is distance, divided by the run, which is time. A flat line means the object isn't moving.",
+        "board": [
+          {"type": "plot_function", "title": "Distance-time: steeper means faster", "functions": [{"expression": "2*x", "label": "2x (2 m/s)"}, {"expression": "5*x", "label": "5x (5 m/s)"}], "x_range": [0, 10], "y_range": [0, 50]},
+          {"type": "write_math", "latex": "\\text{speed} = \\text{gradient} = \\dfrac{\\text{rise}}{\\text{run}}", "ref": "g"},
+          {"type": "highlight", "target_ref": "g", "color": "yellow"}
+        ]
+      },
+      "alternative": {
+        "text": "Picture walking up a hill. The steeper the hill, the more height you gain with each step. On a distance-time graph, steepness is the distance gained each second, which is the speed.",
+        "speech": "Picture walking up a hill. The steeper the hill, the more height you gain with each step. On a distance time graph, steepness is the distance gained each second, which is speed.",
+        "board": [
+          {"type": "write_text", "text": "Steeper hill → more height per step"},
+          {"type": "write_text", "text": "Steeper line → more distance per second → faster"}
+        ]
+      },
+      "examples": [
+        {
+          "text": "A line goes from 0 m at 0 s to 40 m at 10 s. Gradient = 40 ÷ 10 = 4 m/s, so the object moves at 4 m/s.",
+          "speech": "A line goes from 0 metres at 0 seconds to 40 metres at 10 seconds. The gradient is 40 divided by 10, which is 4 metres per second.",
+          "board": [
+            {"type": "plot_function", "title": "From (0, 0) to (10, 40)", "functions": [{"expression": "4*x", "label": "4x"}], "x_range": [0, 10], "y_range": [0, 50], "points": [{"x": 10, "y": 40, "label": "(10 s, 40 m)"}]},
+            {"type": "write_math", "latex": "\\text{gradient} = \\dfrac{40}{10} = 4\\ \\text{m/s}", "ref": "a"},
+            {"type": "highlight", "target_ref": "a", "color": "green"}
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "number",
+          "prompt": "A distance-time graph goes from (0 s, 0 m) to (8 s, 24 m). What is the speed in m/s?",
+          "speech": "A distance time graph goes from 0 metres at 0 seconds to 24 metres at 8 seconds. What is the speed in metres per second?",
+          "answer": "3",
+          "unit": "m/s",
+          "hints": [
+            {"text": "Speed is the gradient, not the height of the line."},
+            {"text": "Gradient = rise ÷ run = distance ÷ time."},
+            {"text": "Work out 24 ÷ 8."}
+          ],
+          "solution": {"text": "Gradient = 24 ÷ 8 = 3 m/s."},
+          "mistakes": [
+            {"match": "24", "feedback": "24 m is the height of the line. Speed is the gradient: 24 ÷ 8.", "misconception_id": "misc_sdt_graph_height"},
+            {"match": "0.333", "feedback": "That's time ÷ distance. Gradient is distance ÷ time.", "misconception_id": "misc_sdt_inverted"}
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "What does a horizontal (flat) line on a distance-time graph show?",
+          "choices": ["The object is stationary", "The object moves at a constant speed", "The object is speeding up", "The object is moving backwards"],
+          "answer": "The object is stationary",
+          "hints": [
+            {"text": "On a flat line, does the distance change as time goes on?"},
+            {"text": "What is the gradient of a flat line?"},
+            {"text": "A gradient of zero means a speed of zero."}
+          ],
+          "solution": {"text": "A flat line has a gradient of zero: distance isn't changing, so the object is stationary."},
+          "mistakes": [
+            {"match": "The object moves at a constant speed", "feedback": "Constant speed is a straight sloping line. A flat line means the distance isn't changing at all.", "misconception_id": "misc_sdt_graph_height"}
+          ]
+        }
+      ]
+    }
+  ],
+  "practice": [
+    {
+      "kind": "number",
+      "prompt": "A sprinter runs 200 m in 25 s. What is the average speed in m/s?",
+      "speech": "A sprinter runs 200 metres in 25 seconds. What is the average speed in metres per second?",
+      "answer": "8",
+      "unit": "m/s",
+      "hints": [
+        {"text": "Which equation gives speed?"},
+        {"text": "speed = distance ÷ time."},
+        {"text": "Work out 200 ÷ 25."}
+      ],
+      "solution": {"text": "Speed = 200 ÷ 25 = 8 m/s."},
+      "mistakes": [
+        {"match": "0.125", "feedback": "That's time ÷ distance. Speed is distance ÷ time.", "misconception_id": "misc_sdt_inverted"}
+      ]
+    },
+    {
+      "kind": "number",
+      "prompt": "A plane flies at 250 m/s for 2 minutes. How far does it travel, in metres?",
+      "speech": "A plane flies at 250 metres per second for 2 minutes. How far does it travel, in metres?",
+      "answer": "30000",
+      "unit": "m",
+      "hints": [
+        {"text": "The speed is per second, but the time is in minutes."},
+        {"text": "Convert 2 minutes into seconds first."},
+        {"text": "distance = 250 × 120."}
+      ],
+      "solution": {"text": "2 minutes = 120 s. Distance = 250 × 120 = 30 000 m."},
+      "mistakes": [
+        {"match": "500", "feedback": "Convert 2 minutes into 120 seconds before multiplying.", "misconception_id": "misc_sdt_units"}
+      ]
+    }
+  ],
+  "recap": {
+    "text": "Recap: speed = distance ÷ time, in m/s. Rearrange to get distance = speed × time and time = distance ÷ speed, converting units first. On a distance-time graph, speed is the gradient, and a flat line means stationary.",
+    "speech": "Recap. Speed equals distance divided by time, in metres per second. Rearrange to get distance equals speed times time, and time equals distance divided by speed, converting units first. On a distance time graph, speed is the gradient, and a flat line means stationary.",
+    "board": [
+      {"type": "write_math", "latex": "s = \\dfrac{d}{t} \\qquad d = s \\times t \\qquad t = \\dfrac{d}{s}", "label": "Remember"}
+    ]
+  }
+}

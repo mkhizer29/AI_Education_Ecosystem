@@ -58,6 +58,9 @@ StudentIntent = Literal[
     "slow_down",
     "speed_up",
     "greeting",
+    "another_example",
+    "wait",
+    "skip",
     "other",
 ]
 TutorMove = Literal[
@@ -72,6 +75,9 @@ TutorMove = Literal[
     "answer_question",
     "clarify",
     "complete",
+    "example",
+    "pause",
+    "skip",
 ]
 Tone = Literal["neutral", "encouraging", "celebrating", "playful", "serious", "curious"]
 Gesture = Literal[
@@ -79,6 +85,19 @@ Gesture = Literal[
 ]
 """Avatar body-language hint for the beat. Renderers may map or ignore unknown values."""
 LessonStage = Literal["explore", "worked_example", "try_it", "feedback", "recap"]
+LessonState = Literal[
+    "INTRO",
+    "EXPLAIN",
+    "DEMONSTRATE",
+    "ASK",
+    "WAIT_FOR_ANSWER",
+    "EVALUATE",
+    "REMEDIATE_OR_ADVANCE",
+    "RECAP",
+]
+"""Explicit lesson state machine. A turn passes through `lesson_states` and stops at
+`lesson_state` (normally WAIT_FOR_ANSWER, or RECAP at the end). Only a student message or a
+deliberate skip moves the lesson out of WAIT_FOR_ANSWER."""
 """Where a teaching turn sits in the explore -> worked example -> try it sequence."""
 
 
@@ -293,6 +312,13 @@ class TutorTurn(ContractModel):
     move: TutorMove
     phase: TutorPhase
     stage: LessonStage
+    lesson_state: LessonState = Field(
+        default_factory=lambda: "WAIT_FOR_ANSWER",
+        description="Where the lesson stops after this turn.",
+    )
+    lesson_states: list[LessonState] = Field(
+        default_factory=list, description="States this turn passed through, in order."
+    )
     unit_id: TutorUnitId | None = None
     unit_title: str | None = None
     concept_id: ConceptId | None = None
@@ -333,6 +359,10 @@ class TutorSessionState(ContractModel):
     pending_question: TutorQuestion | None = None
     pace: PaceLabel
     strategy: TeachingStyle
+    lesson_state: LessonState = Field(default_factory=lambda: "WAIT_FOR_ANSWER")
+    lesson_title: str | None = Field(
+        default=None, description="Blueprint lessons: the lesson's title (authored or planned)."
+    )
 
 
 # --- Student learning memory -------------------------------------------------------------------

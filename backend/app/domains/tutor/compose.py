@@ -44,6 +44,7 @@ ANSWER_WORDS = 110
 MAX_ACTIONS = 24
 
 GESTURE = {
+    "example": "point", "pause": "listen", "skip": "explain",
     "introduce": "wave", "praise_advance": "celebrate", "praise_practice": "celebrate",
     "targeted_feedback": "encourage", "hint": "think", "reteach": "explain",
     "worked_step": "encourage", "answer_question": "explain", "clarify": "listen",
@@ -198,26 +199,38 @@ def offline_opening(plan: TurnPlan, state: dict[str, Any], rng: Random) -> str:
     name = state.get("student_name") or "there"
     unit = current_unit(state)
 
+    topic = state.get("topic_name") or "this topic"
+
     def say(situation: str, **values: str) -> str:
-        return personality.line(pid, situation, rng, intensity, name=name, **values)
+        return personality.line(pid, situation, rng, intensity, name=name, topic=topic, **values)
 
     parts: list[str] = []
     if plan.move == "introduce":
-        parts += [say("greeting"), say("intro", title=unit["title"])]
+        parts += [say("greeting"), say("intro", title=_mid_sentence(unit["title"]))]
     elif plan.move == "praise_advance":
         parts += [
             say(plan.situation if plan.situation != "advance" else "correct"),
             say("advance"),
-            say("intro", title=unit["title"]),
+            say("intro", title=_mid_sentence(unit["title"])),
         ]
     elif plan.move == "praise_practice":
         parts += [say(plan.situation), say("practice")]
+    elif plan.move == "pause":
+        parts.append("Sure, take your time. I'll wait.")
+        parts.append("Answer whenever you're ready, or ask me anything.")
+    elif plan.move == "skip":
+        parts.append("No problem, let's look at the answer and keep going.")
     elif plan.move == "complete":
         parts += [say("correct") if plan.assessment else "", say("complete")]
     else:
         parts.append(say(plan.situation))
     if plan.assessment and plan.assessment.verdict != "correct":
         parts.append(plan.assessment.feedback)
+    pending = state.get("pending") or {}
+    if plan.move == "clarify" and not plan.assessment and pending.get("answer_format") == "choice":
+        letters = "ABCDEF"[: len(pending.get("choices") or [])]
+        if len(letters) > 2:
+            parts.append(f"Pick one of the options, {letters[0]} to {letters[-1]}.")
     return " ".join(p for p in parts if p)
 
 
@@ -455,6 +468,14 @@ def compose(
         b.board([{"type": "clear"}])
     b.speak(opening_text, opening_speech, GESTURE.get(plan.move, "explain"), tone)
 
+    if plan.intro:
+        intro = getattr(pack, "intro", None)
+        if callable(intro):
+            b.explanation(intro(), "wave")
+    if plan.skipped is not None:
+        lead = "Here's how that one works, so you can see it."
+        b.speak(lead, to_speech(lead), "point")
+        b.explanation(plan.skipped.worked, "write")
     if plan.explain_unit:
         b.explanation(pack.explain(plan.explain_unit, state["strategy"]))
     if plan.worked and plan.demo:
@@ -464,6 +485,10 @@ def compose(
         if plan.move == "teach":
             b.board(demo.board)
         b.explanation(demo.worked, "write")
+    if plan.demo_block is not None:
+        lead = "Here's an example." if plan.move != "example" else "Sure, here's another example."
+        b.speak(lead, to_speech(lead), "point")
+        b.explanation(plan.demo_block, "write")
     if plan.hint_level and not plan.worked:
         question = pending_question(state)
         if question:
@@ -486,8 +511,15 @@ def compose(
                 }
             )
     if plan.completed:
-        recap = _recap(state)
-        b.speak(recap, to_speech(recap), "celebrate", "celebrating")
+        recap_block = getattr(pack, "recap", None)
+        if callable(recap_block):
+            b.explanation(recap_block(), "celebrate")
+            mastered = _mastered_line(state)
+            if mastered:
+                b.speak(mastered, to_speech(mastered), "celebrate", "celebrating")
+        else:
+            recap = _recap(state)
+            b.speak(recap, to_speech(recap), "celebrate", "celebrating")
 
     question_id = None
     if plan.ask and state.get("pending"):
@@ -505,9 +537,11 @@ def compose(
             b.board(question.board)
         question_id = pending["question_id"]
         b.event({"type": "ask_question", "question": question_contract(state)})
+    elif state.get("pending") and not plan.completed:
+        question_id = state["pending"]["question_id"]  # paused: still waiting on this one
 
     suggestions = (
-        ["Give me a hint", "Explain it differently", "I don't know"]
+        ["Give me a hint", "Explain it differently", "Another example", "Skip"]
         if question_id
         else ["What should I revise next?"]
         if plan.completed
@@ -562,6 +596,24 @@ def set_misconception_labels(labels: dict[str, str]) -> None:
 
 def _misconception_label(mid: str) -> str:
     return _LABELS.get(mid) or mid.removeprefix("misc_").replace("_", " ")
+
+
+def _mid_sentence(title: str) -> str:
+    """ "The speed equation" -> "the speed equation"; keeps "DNA ..." and "Newton's ..."."""
+    first = title.split(" ", 1)[0]
+    return title[0].lower() + title[1:] if first.lower() in {"the", "a", "an"} else title
+
+
+def _mastered_line(state: dict[str, Any]) -> str:
+    secure = [u["title"] for u in state["units"] if u["status"] == "mastered"
+              and not u.get("independent")]  # fmt: skip
+    review = [u["title"] for u in state["units"] if u["status"] == "needs_review"]
+    parts = []
+    if secure:
+        parts.append("You've mastered: " + ", ".join(secure) + ".")
+    if review:
+        parts.append("Worth another look: " + ", ".join(review) + ".")
+    return " ".join(parts)
 
 
 def _recap(state: dict[str, Any]) -> str:

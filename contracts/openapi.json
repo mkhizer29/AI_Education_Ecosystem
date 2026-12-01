@@ -5633,6 +5633,9 @@
               "slow_down",
               "speed_up",
               "greeting",
+              "another_example",
+              "wait",
+              "skip",
               "other"
             ],
             "title": "Intent",
@@ -5999,6 +6002,32 @@
             "title": "Custom Instructions Adjusted",
             "type": "boolean"
           },
+          "lesson_state": {
+            "enum": [
+              "INTRO",
+              "EXPLAIN",
+              "DEMONSTRATE",
+              "ASK",
+              "WAIT_FOR_ANSWER",
+              "EVALUATE",
+              "REMEDIATE_OR_ADVANCE",
+              "RECAP"
+            ],
+            "title": "Lesson State",
+            "type": "string"
+          },
+          "lesson_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Blueprint lessons: the lesson's title (authored or planned).",
+            "title": "Lesson Title"
+          },
           "pace": {
             "enum": [
               "needs_more_time",
@@ -6172,6 +6201,39 @@
             "title": "Events",
             "type": "array"
           },
+          "lesson_state": {
+            "description": "Where the lesson stops after this turn.",
+            "enum": [
+              "INTRO",
+              "EXPLAIN",
+              "DEMONSTRATE",
+              "ASK",
+              "WAIT_FOR_ANSWER",
+              "EVALUATE",
+              "REMEDIATE_OR_ADVANCE",
+              "RECAP"
+            ],
+            "title": "Lesson State",
+            "type": "string"
+          },
+          "lesson_states": {
+            "description": "States this turn passed through, in order.",
+            "items": {
+              "enum": [
+                "INTRO",
+                "EXPLAIN",
+                "DEMONSTRATE",
+                "ASK",
+                "WAIT_FOR_ANSWER",
+                "EVALUATE",
+                "REMEDIATE_OR_ADVANCE",
+                "RECAP"
+              ],
+              "type": "string"
+            },
+            "title": "Lesson States",
+            "type": "array"
+          },
           "mastery": {
             "description": "Estimated mastery of the current unit (0-1).",
             "maximum": 1.0,
@@ -6191,7 +6253,10 @@
               "worked_step",
               "answer_question",
               "clarify",
-              "complete"
+              "complete",
+              "example",
+              "pause",
+              "skip"
             ],
             "title": "Move",
             "type": "string"

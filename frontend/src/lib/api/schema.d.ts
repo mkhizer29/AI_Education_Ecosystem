@@ -2857,7 +2857,7 @@ export interface components {
              * Intent
              * @enum {string}
              */
-            intent: "answer" | "dont_know" | "ask_hint" | "ask_alternative" | "ask_question" | "ready" | "slow_down" | "speed_up" | "greeting" | "other";
+            intent: "answer" | "dont_know" | "ask_hint" | "ask_alternative" | "ask_question" | "ready" | "slow_down" | "speed_up" | "greeting" | "another_example" | "wait" | "skip" | "other";
             /**
              * Method
              * @default none
@@ -3006,6 +3006,16 @@ export interface components {
              */
             custom_instructions_adjusted: boolean;
             /**
+             * Lesson State
+             * @enum {string}
+             */
+            lesson_state?: "INTRO" | "EXPLAIN" | "DEMONSTRATE" | "ASK" | "WAIT_FOR_ANSWER" | "EVALUATE" | "REMEDIATE_OR_ADVANCE" | "RECAP";
+            /**
+             * Lesson Title
+             * @description Blueprint lessons: the lesson's title (authored or planned).
+             */
+            lesson_title?: string | null;
+            /**
              * Pace
              * @enum {string}
              */
@@ -3044,6 +3054,17 @@ export interface components {
             /** Events */
             events: (components["schemas"]["SpeakEvent"] | components["schemas"]["WriteBoardEvent"] | components["schemas"]["HighlightEvent"] | components["schemas"]["PlotGraphEvent"] | components["schemas"]["DrawDiagramEvent"] | components["schemas"]["ClearBoardEvent"] | components["schemas"]["FeedbackEvent"] | components["schemas"]["HintEvent"] | components["schemas"]["AskQuestionEvent"] | components["schemas"]["AwaitInputEvent"])[];
             /**
+             * Lesson State
+             * @description Where the lesson stops after this turn.
+             * @enum {string}
+             */
+            lesson_state?: "INTRO" | "EXPLAIN" | "DEMONSTRATE" | "ASK" | "WAIT_FOR_ANSWER" | "EVALUATE" | "REMEDIATE_OR_ADVANCE" | "RECAP";
+            /**
+             * Lesson States
+             * @description States this turn passed through, in order.
+             */
+            lesson_states?: ("INTRO" | "EXPLAIN" | "DEMONSTRATE" | "ASK" | "WAIT_FOR_ANSWER" | "EVALUATE" | "REMEDIATE_OR_ADVANCE" | "RECAP")[];
+            /**
              * Mastery
              * @description Estimated mastery of the current unit (0-1).
              */
@@ -3052,7 +3073,7 @@ export interface components {
              * Move
              * @enum {string}
              */
-            move: "introduce" | "teach" | "praise_advance" | "praise_practice" | "targeted_feedback" | "hint" | "reteach" | "worked_step" | "answer_question" | "clarify" | "complete";
+            move: "introduce" | "teach" | "praise_advance" | "praise_practice" | "targeted_feedback" | "hint" | "reteach" | "worked_step" | "answer_question" | "clarify" | "complete" | "example" | "pause" | "skip";
             /**
              * Personality
              * @enum {string}

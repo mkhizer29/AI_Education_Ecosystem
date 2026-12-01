@@ -1,0 +1,248 @@
+{
+  "lesson_id": "lesson_be_balancing_intro",
+  "topic_id": "topic_balancing_equations",
+  "title": "Balancing equations step by step",
+  "welcome": {
+    "text": "Imagine building a Lego car, then pulling it apart to build a boat. You can rearrange the bricks however you like, but you'll always have exactly the same bricks. Chemical reactions do the same thing with atoms, and that's why equations have to balance.",
+    "speech": "Imagine building a Lego car, then pulling it apart to build a boat. You can rearrange the bricks however you like, but you'll always have exactly the same bricks. Chemical reactions do the same thing with atoms, and that's why equations have to balance.",
+    "board": [
+      {"type": "write_text", "text": "Lego car → Lego boat: same bricks, new shape", "ref": "lego"},
+      {"type": "highlight", "target_ref": "lego", "color": "yellow", "note": "atoms work the same way"}
+    ]
+  },
+  "concepts": [
+    {
+      "unit_id": "unit_be_conservation",
+      "title": "Conservation of atoms",
+      "concept_id": "concept_be_conservation",
+      "goal": "Explain why both sides of an equation have the same atoms.",
+      "explain": {
+        "text": "In a reaction, atoms are rearranged into new substances. None are created and none are destroyed. So each type of atom must appear the same number of times on both sides of the equation.",
+        "speech": "In a reaction, atoms are rearranged into new substances. None are created and none are destroyed. So each type of atom must appear the same number of times on both sides of the equation.",
+        "board": [
+          {"type": "write_text", "text": "Atoms in = atoms out", "ref": "law"},
+          {"type": "highlight", "target_ref": "law", "color": "green", "note": "conservation of mass"}
+        ]
+      },
+      "alternative": {
+        "text": "Think of a bank transfer. Money moves between accounts, but the total doesn't change. In a reaction, atoms move between substances, but the total of each kind of atom stays the same.",
+        "speech": "Think of a bank transfer. Money moves between accounts, but the total doesn't change. In a reaction, atoms move between substances, but the total of each kind stays the same.",
+        "board": [
+          {"type": "write_text", "text": "Money moves, total stays the same"},
+          {"type": "write_text", "text": "Atoms move, each total stays the same"}
+        ]
+      },
+      "examples": [
+        {
+          "text": "Check H2 + Cl2 → 2HCl. Left side: 2 hydrogen and 2 chlorine. Right side: 2HCl means 2 hydrogen and 2 chlorine. The same on both sides, so it's balanced.",
+          "speech": "Check hydrogen plus chlorine makes two H C L. The left side has 2 hydrogen and 2 chlorine. The right side, two H C L, also has 2 hydrogen and 2 chlorine. Same on both sides, so it's balanced.",
+          "board": [
+            {"type": "write_math", "latex": "\\text{H}_2 + \\text{Cl}_2 \\rightarrow 2\\text{HCl}", "ref": "eq"},
+            {"type": "write_text", "text": "Left: H = 2, Cl = 2    Right: H = 2, Cl = 2"},
+            {"type": "highlight", "target_ref": "eq", "color": "green", "note": "balanced ✓"}
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "choice",
+          "prompt": "Why must a chemical equation be balanced?",
+          "choices": ["Atoms are not created or destroyed in a reaction", "The products must be heavier than the reactants", "It makes the reaction go faster", "Each side must have the same number of molecules"],
+          "answer": "Atoms are not created or destroyed in a reaction",
+          "hints": [
+            {"text": "Think about the Lego bricks: did any appear or disappear?"},
+            {"text": "Atoms are rearranged. Are any new ones made?"},
+            {"text": "It's about atoms, not molecules or speed."}
+          ],
+          "solution": {"text": "Atoms are only rearranged in a reaction, never created or destroyed, so each type must balance."},
+          "mistakes": [
+            {"match": "Each side must have the same number of molecules", "feedback": "Molecule numbers can change (H2 + Cl2 → 2HCl has 2 molecules on the left, 2 on the right, but often they differ). It's atoms that must match."}
+          ]
+        }
+      ]
+    },
+    {
+      "unit_id": "unit_be_counting",
+      "title": "Counting atoms",
+      "concept_id": "concept_be_counting",
+      "goal": "Count atoms using subscripts and coefficients.",
+      "explain": {
+        "text": "A subscript, the small number after a symbol, counts atoms inside one particle: H2O has 2 hydrogen and 1 oxygen. A coefficient, the big number in front, multiplies the whole formula: 3H2O has 6 hydrogen and 3 oxygen.",
+        "speech": "A subscript, the small number after a symbol, counts atoms inside one particle. H 2 O has 2 hydrogen and 1 oxygen. A coefficient, the big number in front, multiplies the whole formula. Three H 2 O has 6 hydrogen and 3 oxygen.",
+        "board": [
+          {"type": "write_math", "latex": "3\\text{H}_2\\text{O}", "ref": "f"},
+          {"type": "highlight", "target_ref": "f", "color": "yellow", "note": "3 multiplies everything"},
+          {"type": "write_math", "latex": "\\text{H}: 3 \\times 2 = 6 \\qquad \\text{O}: 3 \\times 1 = 3"}
+        ]
+      },
+      "alternative": {
+        "text": "A coefficient is like ordering 3 identical lunch boxes. The subscripts tell you what's inside one box. 3H2O is three boxes, each holding 2 hydrogen and 1 oxygen.",
+        "speech": "A coefficient is like ordering 3 identical lunch boxes. The subscripts tell you what's inside one box. Three H 2 O is three boxes, each holding 2 hydrogen and 1 oxygen.",
+        "board": [
+          {"type": "write_text", "text": "Coefficient = number of boxes"},
+          {"type": "write_text", "text": "Subscript = what's inside one box"}
+        ]
+      },
+      "examples": [
+        {
+          "text": "How many oxygen atoms are in 2CO2? One CO2 has 2 oxygen atoms. There are two of them, so 2 × 2 = 4 oxygen atoms.",
+          "speech": "How many oxygen atoms are in two C O 2? One C O 2 has 2 oxygen atoms. There are two of them, so 2 times 2 is 4 oxygen atoms.",
+          "board": [
+            {"type": "write_math", "latex": "2\\text{CO}_2"},
+            {"type": "write_math", "latex": "\\text{O}: 2 \\times 2 = 4", "ref": "a"},
+            {"type": "highlight", "target_ref": "a", "color": "green"}
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "number",
+          "prompt": "How many oxygen atoms are in 3H2O?",
+          "speech": "How many oxygen atoms are in three H 2 O?",
+          "answer": "3",
+          "hints": [
+            {"text": "How many oxygen atoms are in one H2O?"},
+            {"text": "The 3 in front multiplies the whole formula, oxygen included."},
+            {"text": "3 × (oxygen in one H2O) = ?"}
+          ],
+          "solution": {"text": "One H2O has 1 oxygen. Three of them: 3 × 1 = 3 oxygen atoms."},
+          "mistakes": [
+            {"match": "1", "feedback": "That's the oxygen in one H2O. The 3 in front multiplies the whole formula, oxygen included.", "misconception_id": "misc_be_coefficient_only_first"},
+            {"match": "6", "feedback": "6 is the number of hydrogen atoms. How many oxygen?"}
+          ]
+        },
+        {
+          "kind": "number",
+          "prompt": "How many hydrogen atoms are in 2NH3?",
+          "speech": "How many hydrogen atoms are in two N H 3?",
+          "answer": "6",
+          "hints": [
+            {"text": "How many hydrogen atoms are in one NH3?"},
+            {"text": "The 2 in front doubles everything."},
+            {"text": "2 × 3 = ?"}
+          ],
+          "solution": {"text": "One NH3 has 3 hydrogen. Two of them: 2 × 3 = 6."},
+          "mistakes": [
+            {"match": "3", "feedback": "That's one NH3. The 2 in front doubles it.", "misconception_id": "misc_be_coefficient_only_first"},
+            {"match": "5", "feedback": "Multiply, don't add: 2 × 3."}
+          ]
+        }
+      ]
+    },
+    {
+      "unit_id": "unit_be_balancing",
+      "title": "Balancing with coefficients",
+      "concept_id": "concept_be_coefficients",
+      "goal": "Balance an equation by changing coefficients only.",
+      "explain": {
+        "text": "To balance, count each type of atom on both sides, then change the coefficients until everything matches. Never change a subscript: that would turn one substance into a different one.",
+        "speech": "To balance, count each type of atom on both sides, then change the coefficients until everything matches. Never change a subscript, because that turns one substance into a different one.",
+        "board": [
+          {"type": "write_text", "text": "1. Count atoms on each side"},
+          {"type": "write_text", "text": "2. Change coefficients (big numbers) only", "ref": "rule"},
+          {"type": "highlight", "target_ref": "rule", "color": "red", "note": "never change subscripts"}
+        ]
+      },
+      "alternative": {
+        "text": "Balancing is like fixing a see-saw by adding whole people, never by changing who someone is. You can add another H2O molecule, but you can't turn H2O into H2O2: that's hydrogen peroxide, a different substance.",
+        "speech": "Balancing is like fixing a see-saw by adding whole people, never by changing who someone is. You can add another water molecule, but you can't turn water into hydrogen peroxide.",
+        "board": [
+          {"type": "write_math", "latex": "\\text{H}_2\\text{O} \\neq \\text{H}_2\\text{O}_2", "ref": "x"},
+          {"type": "highlight", "target_ref": "x", "color": "red", "note": "different substance!"}
+        ]
+      },
+      "examples": [
+        {
+          "text": "Balance H2 + O2 → H2O. Oxygen: 2 on the left, 1 on the right, so put 2 in front of H2O. Now hydrogen: 2 on the left, 4 on the right, so put 2 in front of H2. Result: 2H2 + O2 → 2H2O.",
+          "speech": "Balance hydrogen plus oxygen makes water. Oxygen: 2 on the left, 1 on the right, so put 2 in front of water. Now hydrogen: 2 on the left, 4 on the right, so put 2 in front of hydrogen. The result is 2 H 2 plus O 2 makes 2 H 2 O.",
+          "board": [
+            {"type": "write_math", "latex": "\\text{H}_2 + \\text{O}_2 \\rightarrow \\text{H}_2\\text{O}", "label": "Start"},
+            {"type": "write_math", "latex": "\\text{H}_2 + \\text{O}_2 \\rightarrow 2\\text{H}_2\\text{O}", "label": "Fix O"},
+            {"type": "write_math", "latex": "2\\text{H}_2 + \\text{O}_2 \\rightarrow 2\\text{H}_2\\text{O}", "label": "Fix H", "ref": "done"},
+            {"type": "highlight", "target_ref": "done", "color": "green", "note": "balanced ✓"}
+          ]
+        },
+        {
+          "text": "Balance Mg + O2 → MgO. Oxygen: 2 on the left, 1 on the right, so write 2MgO. Now magnesium: 1 on the left, 2 on the right, so write 2Mg. Result: 2Mg + O2 → 2MgO.",
+          "speech": "Balance magnesium plus oxygen makes magnesium oxide. Oxygen needs 2 on the right, so 2 M g O. Then magnesium needs 2 on the left, so 2 M g. The result is 2 M g plus O 2 makes 2 M g O.",
+          "board": [
+            {"type": "write_math", "latex": "\\text{Mg} + \\text{O}_2 \\rightarrow \\text{MgO}"},
+            {"type": "write_math", "latex": "2\\text{Mg} + \\text{O}_2 \\rightarrow 2\\text{MgO}", "ref": "d"},
+            {"type": "highlight", "target_ref": "d", "color": "green", "note": "balanced ✓"}
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "number",
+          "prompt": "Balance H2 + Cl2 → HCl. What number goes in front of HCl?",
+          "speech": "Balance hydrogen plus chlorine makes H C L. What number goes in front of H C L?",
+          "answer": "2",
+          "hints": [
+            {"text": "Count hydrogen on each side first."},
+            {"text": "There are 2 H on the left but only 1 H in one HCl."},
+            {"text": "How many HCl do you need to have 2 hydrogen (and 2 chlorine)?"}
+          ],
+          "solution": {"text": "H2 + Cl2 → 2HCl. Two HCl give 2 hydrogen and 2 chlorine, matching the left side."},
+          "mistakes": [
+            {"match": "1", "feedback": "With 1 HCl the right side has only 1 hydrogen. The left has 2."}
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "A student balances H2 + O2 → H2O by changing it to H2 + O2 → H2O2. What's wrong?",
+          "choices": ["They changed a subscript, which makes a different substance", "Nothing, it's balanced now", "They should have added more oxygen gas", "H2O2 is just another way to write water"],
+          "answer": "They changed a subscript, which makes a different substance",
+          "hints": [
+            {"text": "Compare H2O and H2O2. Are they the same substance?"},
+            {"text": "Which kind of number did the student change: a coefficient or a subscript?"},
+            {"text": "Only coefficients can change when balancing."}
+          ],
+          "solution": {"text": "Changing H2O to H2O2 changes the subscript and makes hydrogen peroxide, not water. Balance with coefficients instead: 2H2 + O2 → 2H2O."},
+          "mistakes": [
+            {"match": "Nothing, it's balanced now", "feedback": "The atoms match, but H2O2 isn't water any more. Only coefficients may change.", "misconception_id": "misc_be_change_subscript"},
+            {"match": "H2O2 is just another way to write water", "feedback": "H2O2 is hydrogen peroxide, a different substance.", "misconception_id": "misc_be_change_subscript"}
+          ]
+        }
+      ]
+    }
+  ],
+  "practice": [
+    {
+      "kind": "number",
+      "prompt": "Balance N2 + H2 → NH3. What number goes in front of NH3?",
+      "speech": "Balance nitrogen plus hydrogen makes ammonia, N H 3. What number goes in front of N H 3?",
+      "answer": "2",
+      "hints": [
+        {"text": "Start with nitrogen: how many N on the left?"},
+        {"text": "N2 has 2 nitrogen atoms, and each NH3 has 1."},
+        {"text": "How many NH3 give 2 nitrogen? (Then fix hydrogen with a 3 in front of H2.)"}
+      ],
+      "solution": {"text": "N2 + 3H2 → 2NH3. Two NH3 give 2 N to match N2, then 3H2 gives the 6 H needed."},
+      "mistakes": [
+        {"match": "3", "feedback": "3 goes in front of H2. Start with nitrogen: 2 on the left, so how many NH3?"}
+      ]
+    },
+    {
+      "kind": "number",
+      "prompt": "In the balanced equation N2 + 3H2 → 2NH3, how many hydrogen atoms are on each side?",
+      "answer": "6",
+      "hints": [
+        {"text": "Left side: 3H2 means 3 molecules with 2 H each."},
+        {"text": "Right side: 2NH3 means 2 molecules with 3 H each."},
+        {"text": "Both work out to the same number."}
+      ],
+      "solution": {"text": "Left: 3 × 2 = 6. Right: 2 × 3 = 6. Six hydrogen atoms on each side."},
+      "mistakes": [
+        {"match": "3", "feedback": "Multiply the coefficient by the subscript: 3 × 2.", "misconception_id": "misc_be_coefficient_only_first"}
+      ]
+    }
+  ],
+  "recap": {
+    "text": "Recap: atoms are rearranged, never created or destroyed, so equations must balance. Subscripts count atoms in one particle; coefficients multiply the whole formula. Balance by changing coefficients only.",
+    "speech": "Recap. Atoms are rearranged, never created or destroyed, so equations must balance. Subscripts count atoms in one particle, and coefficients multiply the whole formula. Balance by changing coefficients only.",
+    "board": [
+      {"type": "write_math", "latex": "2\\text{H}_2 + \\text{O}_2 \\rightarrow 2\\text{H}_2\\text{O}", "label": "Remember"}
+    ]
+  }
+}

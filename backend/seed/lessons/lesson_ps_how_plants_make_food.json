@@ -1,0 +1,248 @@
+{
+  "lesson_id": "lesson_ps_how_plants_make_food",
+  "topic_id": "topic_photosynthesis",
+  "title": "How plants make their own food",
+  "welcome": {
+    "text": "Here's a puzzle. A tiny acorn grows into an oak tree weighing tonnes. Where does all that mass come from? Most people say the soil. It doesn't: the tree builds itself mostly out of the air. Today you'll see how.",
+    "speech": "Here's a puzzle. A tiny acorn grows into an oak tree weighing tonnes. Where does all that mass come from? Most people say the soil. It doesn't. The tree builds itself mostly out of the air. Today you'll see how.",
+    "board": [
+      {"type": "write_text", "text": "Acorn → oak tree: where does the mass come from?", "ref": "q"},
+      {"type": "highlight", "target_ref": "q", "color": "yellow", "note": "not the soil!"}
+    ]
+  },
+  "concepts": [
+    {
+      "unit_id": "unit_ps_reactants_products",
+      "title": "Reactants and products",
+      "concept_id": "concept_ps_inputs_outputs",
+      "goal": "State what goes into and comes out of photosynthesis.",
+      "explain": {
+        "text": "Photosynthesis is how plants make their own food. They take in carbon dioxide from the air and water from the soil. Using light energy, they turn them into glucose, a sugar, and oxygen.",
+        "speech": "Photosynthesis is how plants make their own food. They take in carbon dioxide from the air and water from the soil. Using light energy, they turn them into glucose, a sugar, and oxygen.",
+        "board": [
+          {"type": "write_text", "text": "Photosynthesis = plants making their own food"},
+          {"type": "write_math", "latex": "\\text{carbon dioxide} + \\text{water} \\xrightarrow{\\text{light}} \\text{glucose} + \\text{oxygen}", "label": "Word equation", "ref": "eq"},
+          {"type": "highlight", "target_ref": "eq", "color": "green", "note": "reactants on the left, products on the right"}
+        ]
+      },
+      "alternative": {
+        "text": "Think of a leaf as a tiny kitchen. The ingredients are carbon dioxide and water. The cooker runs on sunlight. The meal it makes is glucose, and oxygen is the steam that escapes from the kitchen.",
+        "speech": "Think of a leaf as a tiny kitchen. The ingredients are carbon dioxide and water. The cooker runs on sunlight. The meal it makes is glucose, and oxygen is the steam that escapes.",
+        "board": [
+          {"type": "write_text", "text": "Ingredients: carbon dioxide + water"},
+          {"type": "write_text", "text": "Energy: sunlight"},
+          {"type": "write_text", "text": "Meal: glucose   Steam: oxygen"}
+        ]
+      },
+      "examples": [
+        {
+          "text": "Let's write the symbol equation. Carbon dioxide is CO2, water is H2O, glucose is C6H12O6 and oxygen is O2. Balanced, it's six CO2 plus six H2O making one glucose and six O2.",
+          "speech": "Let's write the symbol equation. Carbon dioxide is C O 2, water is H 2 O, glucose is C 6 H 12 O 6, and oxygen is O 2. Balanced, it's six carbon dioxide plus six water making one glucose and six oxygen.",
+          "board": [
+            {"type": "write_math", "latex": "6\\text{CO}_2 + 6\\text{H}_2\\text{O} \\xrightarrow{\\text{light}} \\text{C}_6\\text{H}_{12}\\text{O}_6 + 6\\text{O}_2", "label": "Symbol equation", "ref": "sym"},
+            {"type": "highlight", "target_ref": "sym", "color": "yellow", "note": "6 of each, except glucose"}
+          ]
+        },
+        {
+          "text": "Pondweed in bright light gives off streams of bubbles. Those bubbles are oxygen, a product of photosynthesis. Put the pondweed in the dark and the bubbles stop.",
+          "speech": "Pondweed in bright light gives off streams of bubbles. Those bubbles are oxygen, a product of photosynthesis. Put it in the dark and the bubbles stop.",
+          "board": [
+            {"type": "write_text", "text": "Pondweed in light → bubbles of oxygen"},
+            {"type": "write_text", "text": "In the dark → no bubbles"}
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "choice",
+          "prompt": "Which are the products of photosynthesis?",
+          "choices": ["Glucose and oxygen", "Carbon dioxide and water", "Oxygen and water", "Glucose and carbon dioxide"],
+          "answer": "Glucose and oxygen",
+          "hints": [
+            {"text": "Products are what's made, on the right of the arrow."},
+            {"text": "Look at the right-hand side of the word equation on the board."},
+            {"text": "The plant makes a sugar and releases a gas. The sugar is glucose. Which gas?"}
+          ],
+          "solution": {"text": "The products are glucose and oxygen. Carbon dioxide and water are the reactants that go in."},
+          "mistakes": [
+            {"match": "Carbon dioxide and water", "feedback": "Those are the ingredients going in (the reactants), not what's made."},
+            {"match": "Glucose and carbon dioxide", "feedback": "Carbon dioxide is taken in, not made.", "misconception_id": null},
+            {"match": "Oxygen and water", "feedback": "Water is taken in, not made. What sugar does the plant make?"}
+          ]
+        },
+        {
+          "kind": "short",
+          "prompt": "Where does a plant get the carbon it uses to build glucose?",
+          "speech": "Where does a plant get the carbon it uses to build glucose?",
+          "answer": "carbon dioxide from the air",
+          "accept": ["co2", "carbon dioxide", "the air", "from the air", "co2 from the air"],
+          "keywords": [["carbon dioxide", "co2"], ["air", "atmosphere"]],
+          "hints": [
+            {"text": "Glucose is made of carbon, hydrogen and oxygen. Which reactant contains carbon?"},
+            {"text": "Look at the reactants: carbon dioxide and water. Only one has carbon in it."},
+            {"text": "It's a gas that enters through the leaves. Where does that gas come from?"}
+          ],
+          "solution": {"text": "From carbon dioxide in the air. It enters the leaves, and its carbon becomes part of glucose. That's where the oak tree's mass comes from."},
+          "mistakes": [
+            {"match": "soil", "feedback": "Not the soil! Roots take in water and minerals, but the carbon comes from carbon dioxide in the air.", "misconception_id": "misc_ps_food_from_soil"},
+            {"match": "water", "feedback": "Water has no carbon in it (H2O). Which reactant does?"}
+          ]
+        }
+      ]
+    },
+    {
+      "unit_id": "unit_ps_light_chlorophyll",
+      "title": "Light and chlorophyll",
+      "concept_id": "concept_ps_light_chlorophyll",
+      "goal": "Explain why photosynthesis needs light and chlorophyll.",
+      "explain": {
+        "text": "Making glucose needs energy, and that energy comes from light. It's captured by chlorophyll, the green pigment inside chloroplasts in leaf cells. No light means no energy, so no photosynthesis.",
+        "speech": "Making glucose needs energy, and that energy comes from light. It's captured by chlorophyll, the green pigment inside chloroplasts in leaf cells. No light means no energy, so no photosynthesis.",
+        "board": [
+          {"type": "write_text", "text": "Light energy → absorbed by chlorophyll", "ref": "c"},
+          {"type": "write_text", "text": "Chlorophyll is in chloroplasts (leaf cells)"},
+          {"type": "highlight", "target_ref": "c", "color": "green", "note": "the green pigment"}
+        ]
+      },
+      "alternative": {
+        "text": "Chlorophyll works like a solar panel on the roof of each leaf cell. It catches sunlight and passes that energy on to build sugar. At night the panel has nothing to catch.",
+        "speech": "Chlorophyll works like a solar panel in each leaf cell. It catches sunlight and passes that energy on to build sugar. At night the panel has nothing to catch.",
+        "board": [
+          {"type": "write_text", "text": "Chlorophyll = the leaf's solar panel"},
+          {"type": "write_text", "text": "Night: no light → no energy → no glucose made"}
+        ]
+      },
+      "examples": [
+        {
+          "text": "A plant is kept in the dark for two days, then a leaf is tested with iodine. It stays brown: there's no starch. Without light it couldn't make glucose to store as starch.",
+          "speech": "A plant is kept in the dark for two days, then a leaf is tested with iodine. It stays brown, so there's no starch. Without light it couldn't make glucose to store as starch.",
+          "board": [
+            {"type": "write_text", "text": "2 days in the dark → iodine test"},
+            {"type": "write_text", "text": "Stays brown → no starch → no photosynthesis", "ref": "r"},
+            {"type": "highlight", "target_ref": "r", "color": "yellow"}
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "choice",
+          "prompt": "What is the job of chlorophyll?",
+          "choices": ["To absorb light energy", "To take in water", "To release oxygen into the soil", "To make the leaf stronger"],
+          "answer": "To absorb light energy",
+          "hints": [
+            {"text": "Photosynthesis needs an energy source. Where does that energy come from?"},
+            {"text": "Chlorophyll is a green pigment. Pigments absorb light."},
+            {"text": "It works like a solar panel. What does a solar panel catch?"}
+          ],
+          "solution": {"text": "Chlorophyll absorbs light energy, which powers the making of glucose."},
+          "mistakes": [
+            {"match": "To take in water", "feedback": "Water comes in through the roots. Chlorophyll's job is about energy."}
+          ]
+        },
+        {
+          "kind": "short",
+          "prompt": "Why can't a plant photosynthesise at night?",
+          "answer": "there is no light energy",
+          "accept": ["no light", "no sunlight", "there is no light", "no light energy"],
+          "keywords": [["light", "sunlight", "sun"]],
+          "hints": [
+            {"text": "What does photosynthesis need that is missing at night?"},
+            {"text": "Think about what chlorophyll absorbs."},
+            {"text": "It's an energy source that comes from the Sun."}
+          ],
+          "solution": {"text": "At night there's no light, so chlorophyll has no energy to absorb and glucose can't be made."},
+          "mistakes": [
+            {"match": "cold", "feedback": "Temperature matters, but the main reason is something more basic: what energy source is missing at night?"}
+          ]
+        }
+      ]
+    },
+    {
+      "unit_id": "unit_ps_limiting_factors",
+      "title": "Limiting factors",
+      "concept_id": "concept_ps_limiting_factors",
+      "goal": "Explain how the factor in shortest supply limits the rate.",
+      "explain": {
+        "text": "The rate of photosynthesis depends on light intensity, carbon dioxide concentration and temperature. Whichever one is in shortest supply holds the rate back. That one is called the limiting factor.",
+        "speech": "The rate of photosynthesis depends on light intensity, carbon dioxide concentration and temperature. Whichever one is in shortest supply holds the rate back. That one is called the limiting factor.",
+        "board": [
+          {"type": "write_text", "text": "Rate depends on: light, carbon dioxide, temperature"},
+          {"type": "write_text", "text": "Limiting factor = the one in shortest supply", "ref": "lf"},
+          {"type": "highlight", "target_ref": "lf", "color": "yellow"}
+        ]
+      },
+      "alternative": {
+        "text": "Picture a bike factory with plenty of workers but very few wheels. Hiring more workers won't make more bikes: wheels are the limit. In a leaf, adding more light won't help if carbon dioxide is the thing running short.",
+        "speech": "Picture a bike factory with plenty of workers but very few wheels. Hiring more workers won't make more bikes, because wheels are the limit. In a leaf, more light won't help if carbon dioxide is running short.",
+        "board": [
+          {"type": "write_text", "text": "More workers, too few wheels → no more bikes"},
+          {"type": "write_text", "text": "More light, too little CO2 → no faster photosynthesis"}
+        ]
+      },
+      "examples": [
+        {
+          "text": "A greenhouse in winter has bright lamps on, but the air is cold. Turning the lamps up barely changes the rate. Warming the greenhouse makes the rate jump, so temperature was the limiting factor.",
+          "speech": "A greenhouse in winter has bright lamps on, but the air is cold. Turning the lamps up barely changes the rate. Warming the greenhouse makes the rate jump, so temperature was the limiting factor.",
+          "board": [
+            {"type": "write_text", "text": "Brighter lamps → rate barely changes"},
+            {"type": "write_text", "text": "Warmer air → rate jumps", "ref": "w"},
+            {"type": "highlight", "target_ref": "w", "color": "green", "note": "temperature was limiting"}
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "choice",
+          "prompt": "A plant is given more light, but its rate of photosynthesis stays the same. What is the most likely reason?",
+          "choices": ["Another factor, such as carbon dioxide, is now limiting", "The plant has too much chlorophyll", "More light always slows photosynthesis down", "The plant no longer needs water"],
+          "answer": "Another factor, such as carbon dioxide, is now limiting",
+          "hints": [
+            {"text": "If light isn't helping any more, light isn't the thing in short supply."},
+            {"text": "Think of the bike factory: what happens when wheels run out?"},
+            {"text": "Something else is now holding the rate back. What else does photosynthesis need?"}
+          ],
+          "solution": {"text": "Light is no longer the limiting factor. Something else, like carbon dioxide concentration or temperature, is now in shortest supply."},
+          "mistakes": [
+            {"match": "More light always slows photosynthesis down", "feedback": "More light usually speeds it up until something else runs short.", "misconception_id": "misc_ps_more_always_faster"}
+          ]
+        }
+      ]
+    }
+  ],
+  "practice": [
+    {
+      "kind": "number",
+      "prompt": "In 6CO2 + 6H2O → C6H12O6 + 6O2, how many oxygen molecules are made for each glucose molecule?",
+      "speech": "In the symbol equation, how many oxygen molecules are made for each glucose molecule?",
+      "answer": "6",
+      "hints": [
+        {"text": "Look at the number in front of O2 on the right."},
+        {"text": "One glucose is made. How many O2 appear alongside it?"},
+        {"text": "The big number in front of a formula counts the molecules."}
+      ],
+      "solution": {"text": "Six. The equation makes one glucose and six O2 molecules."},
+      "mistakes": [
+        {"match": "2", "feedback": "The 2 is inside O2 (two atoms per molecule). Count the molecules: the number in front."}
+      ]
+    },
+    {
+      "kind": "short",
+      "prompt": "A farmer adds extra lights to a greenhouse, but the crops don't grow any faster. Suggest one thing the farmer could change instead.",
+      "answer": "increase the carbon dioxide concentration or the temperature",
+      "keywords": [["carbon dioxide", "co2", "temperature", "warm", "heat", "heater"]],
+      "hints": [
+        {"text": "Light isn't limiting any more. What else affects the rate?"},
+        {"text": "There are three factors on the board: light, carbon dioxide and temperature."},
+        {"text": "Try raising one of the other two."}
+      ],
+      "solution": {"text": "Increase the carbon dioxide concentration, for example with a paraffin heater, or raise the temperature. One of those is now limiting."}
+    }
+  ],
+  "recap": {
+    "text": "Recap: photosynthesis turns carbon dioxide and water into glucose and oxygen, powered by light absorbed by chlorophyll. The rate is limited by whichever of light, carbon dioxide or temperature is in shortest supply.",
+    "speech": "Recap. Photosynthesis turns carbon dioxide and water into glucose and oxygen, powered by light absorbed by chlorophyll. The rate is limited by whichever of light, carbon dioxide or temperature is in shortest supply.",
+    "board": [
+      {"type": "write_math", "latex": "6\\text{CO}_2 + 6\\text{H}_2\\text{O} \\xrightarrow{\\text{light}} \\text{C}_6\\text{H}_{12}\\text{O}_6 + 6\\text{O}_2", "label": "Remember"}
+    ]
+  }
+}

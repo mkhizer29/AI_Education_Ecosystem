@@ -1,11 +1,20 @@
 """The teaching engine: decides what happens next. Deterministic, testable, no I/O.
 
-Per unit the lesson follows explore -> worked example -> try it (the pattern used by revision
-sites such as Save My Exams: understand the idea, watch one solved, then practise):
+Explicit lesson states (reported on every turn as `lesson_state` / `lesson_states`):
 
-  explore         explain ONE idea in the current teaching style, then wait ("Got it?")
-  worked_example  solve a fresh example line by line on the board, then ask a new question
-  try_it          wait for the answer -> assess -> adapt:
+  INTRO -> EXPLAIN -> DEMONSTRATE -> ASK -> WAIT_FOR_ANSWER -> EVALUATE -> REMEDIATE_OR_ADVANCE
+  -> ... -> (independent practice) -> RECAP
+
+The tutor leads: Start Lesson runs INTRO..WAIT_FOR_ANSWER in one turn (welcome and story,
+explain the first idea on the board, work an example, ask a check question) and then STOPS. Only a
+student message (an answer, an interruption) or a deliberate skip moves the lesson on; nothing is
+advanced by timers. State lives in the session row, so a refresh resumes the same question.
+
+Per unit:
+  explain         ONE idea in the current teaching style
+  demonstrate     a worked example (skipped for independent practice)
+  ask / wait      a check question, then stop
+  evaluate        assess the answer -> remediate or advance:
       correct            mastery up (knowledge tracing); mastered -> next unit, else one more
       partially correct  say what is right, ask for the missing part (same question)
       incorrect          diagnose the misconception -> targeted feedback -> hint 1 -> hint 2
@@ -26,7 +35,13 @@ from typing import Any
 from app.db.base import new_id
 from app.domains.tutor import intent as intents
 from app.domains.tutor import mastery
-from app.domains.tutor.topics.base import TEACHING_STYLES, Assessment, QuestionSpec, TopicPack
+from app.domains.tutor.topics.base import (
+    TEACHING_STYLES,
+    Assessment,
+    Explanation,
+    QuestionSpec,
+    TopicPack,
+)
 
 MAX_QUESTIONS_PER_UNIT = 5
 MAX_ATTEMPTS_BEFORE_WORKED = 3  # wrong answers on one question before the worked step
@@ -52,6 +67,9 @@ class TurnPlan:
     explain_unit: str | None = None  # explore / reteach: unit explained in `strategy`
     worked: bool = False  # show the worked example of `demo` (or of the pending question)
     demo: QuestionSpec | None = None
+    demo_block: Explanation | None = None  # a worked example given as an explanation
+    skipped: QuestionSpec | None = None  # question the student skipped (its solution is shown)
+    intro: bool = False  # welcome + hook story before the first explanation
     hint_level: int = 0
     ask: bool = False  # (re-)ask the pending question at the end of the turn
     new_question: bool = False
@@ -87,7 +105,7 @@ def new_state(
             "status": "mastered" if prior.get("secure") or p >= mastery.MASTERED
             else "not_started",
             "asked": 0, "correct": 0, "alt_requests": 0, "strategies_tried": [],
-            "misconceptions": {},
+            "misconceptions": {}, "independent": u.independent, "examples_shown": 0,
         })  # fmt: skip
     start = _first_unit(units, focus_misconception_id)
     style = preferences.get("teaching_style") or chosen_style or inferred_style or "step_by_step"
@@ -177,9 +195,17 @@ def _ask_new(
     state: dict[str, Any], pack: TopicPack, session_id: str, now: datetime, difficulty: str
 ) -> None:
     unit = current_unit(state)
-    q = pack.make_question(
-        unit["unit_id"], difficulty, _rng(state, session_id, "q"), state["focus_misconception_id"]
-    )
+    last = unit.get("last_prompt")
+    for attempt in range(6):  # never ask the question the student just answered
+        q = pack.make_question(
+            unit["unit_id"],
+            difficulty,
+            _rng(state, session_id, f"q{attempt}"),
+            state["focus_misconception_id"],
+        )
+        if q.prompt != last:
+            break
+    unit["last_prompt"] = q.prompt
     unit["asked"] += 1
     state["pending"] = {
         **q.to_dict(),
@@ -202,17 +228,84 @@ def pending_question(state: dict[str, Any]) -> QuestionSpec | None:
 
 
 # --- Turns -------------------------------------------------------------------------------------
-def opening(state: dict[str, Any]) -> TurnPlan:
+LESSON_STATES = (
+    "INTRO",
+    "EXPLAIN",
+    "DEMONSTRATE",
+    "ASK",
+    "WAIT_FOR_ANSWER",
+    "EVALUATE",
+    "REMEDIATE_OR_ADVANCE",
+    "RECAP",
+)
+_REMEDIATE_OR_ADVANCE = {
+    "targeted_feedback", "hint", "reteach", "worked_step", "praise_advance", "praise_practice",
+    "clarify", "example", "skip",
+}  # fmt: skip
+
+
+def lesson_states(plan: TurnPlan) -> list[str]:
+    """The lesson states this turn passes through, in order (last one = where it stops)."""
+    states: list[str] = []
+    if plan.assessment is not None:
+        states.append("EVALUATE")
+    if plan.move in _REMEDIATE_OR_ADVANCE and (plan.assessment or plan.intent):
+        states.append("REMEDIATE_OR_ADVANCE")
+    if plan.intro:
+        states.append("INTRO")
+    if plan.explain_unit:
+        states.append("EXPLAIN")
+    if plan.worked or plan.demo_block is not None:
+        states.append("DEMONSTRATE")
+    if plan.completed:
+        states.append("RECAP")
+    elif plan.ask:
+        states += ["ASK", "WAIT_FOR_ANSWER"]
+    return states or ["WAIT_FOR_ANSWER"]
+
+
+def _demo_for(
+    state: dict[str, Any], pack: TopicPack, session_id: str, unit: dict[str, Any]
+) -> tuple[Explanation | None, QuestionSpec | None]:
+    """A worked example for the unit: the pack's authored example, else a generated one."""
+    example = getattr(pack, "example", None)
+    if callable(example):
+        block = example(unit["unit_id"], unit.get("examples_shown", 0))
+        unit["examples_shown"] = unit.get("examples_shown", 0) + 1
+        if block is not None:
+            return block, None
+    demo = pack.make_question(
+        unit["unit_id"],
+        "easy" if unit["mastery"] < 0.5 else "medium",
+        _rng(state, session_id, f"demo{unit.get('examples_shown', 0)}"),
+        None,
+    )
+    unit["examples_shown"] = unit.get("examples_shown", 0) + 1
+    return None, demo
+
+
+def _teach_unit(
+    state: dict[str, Any], pack: TopicPack, session_id: str, now: datetime, plan: TurnPlan
+) -> TurnPlan:
+    """EXPLAIN -> DEMONSTRATE (unless independent practice) -> ASK -> WAIT_FOR_ANSWER."""
     unit = current_unit(state)
     unit["status"] = "in_progress"
     unit["strategies_tried"].append(state["strategy"])
-    return TurnPlan(
-        move="introduce",
-        stage="explore",
-        explain_unit=unit["unit_id"],
-        clear_board=True,
-        situation="greeting",
-    )
+    plan.explain_unit = unit["unit_id"]
+    if not unit.get("independent"):
+        plan.demo_block, plan.demo = _demo_for(state, pack, session_id, unit)
+        plan.worked = plan.demo is not None
+    _ask_new(state, pack, session_id, now, _difficulty(state))
+    plan.ask = plan.new_question = True
+    plan.clear_board = True
+    return plan
+
+
+def opening(state: dict[str, Any], pack: TopicPack, session_id: str, now: datetime) -> TurnPlan:
+    """Start Lesson: the tutor teaches straight away and stops at the first question."""
+    plan = TurnPlan(move="introduce", stage="explore", situation="greeting",
+                    intro=callable(getattr(pack, "intro", None)))  # fmt: skip
+    return _teach_unit(state, pack, session_id, now, plan)
 
 
 def step(
@@ -222,7 +315,7 @@ def step(
     pending = state.get("pending")
     fmt = pending["answer_format"] if pending else None
     variables = (pending or {}).get("variables") or ["x", "y"]
-    intent = intents.classify(text, fmt, variables)
+    intent = intents.classify(text, fmt, variables, (pending or {}).get("choices") or [])
 
     if state.get("completed"):
         plan = TurnPlan(
@@ -256,6 +349,8 @@ def _without_pending(
         return plan
     if intent == "ask_question":
         return TurnPlan(move="answer_question", stage="explore", situation="question")
+    if intent == "wait":
+        return TurnPlan(move="pause", stage="explore", situation="slow")
     if intent == "slow_down":
         state["prefs"]["pace"] = "slower"
     skip_worked = intent == "speed_up" or (pace_label(state) == "quick" and unit["mastery"] >= 0.6)
@@ -341,6 +436,17 @@ def _with_pending(
         return plan
     if intent == "ask_question":
         return TurnPlan(move="answer_question", stage="try_it", ask=True, situation="question")
+    if intent == "another_example":
+        block, demo = _demo_for(state, pack, session_id, unit)
+        plan = TurnPlan(move="example", stage="worked_example", demo_block=block, demo=demo,
+                        worked=demo is not None, ask=True, situation="another")  # fmt: skip
+        plan.events.append({"kind": "alternative_request", "unit_id": unit["unit_id"]})
+        return plan
+    if intent == "wait":
+        return TurnPlan(move="pause", stage="try_it", situation="slow",
+                        ask=False)  # fmt: skip
+    if intent == "skip":
+        return _skip(state, pack, session_id, now)
     if intent == "slow_down":
         state["prefs"]["pace"] = "slower"
         pending["hint_level"] = max(pending["hint_level"], 1)
@@ -555,16 +661,29 @@ def _advance(state: dict[str, Any], pack: TopicPack, session_id: str, now: datet
     state["unit_index"] = nxt
     state["stage"] = "explore"
     state["phase"] = "teaching"
-    unit = current_unit(state)
-    unit["status"] = "in_progress"
     if not state["prefs"].get("teaching_style"):
         state["strategy"] = state.get("inferred_style") or state["strategy"]
-    unit["strategies_tried"].append(state["strategy"])
-    return TurnPlan(
-        move="praise_advance",
-        stage="explore",
-        explain_unit=unit["unit_id"],
-        advanced_from=done["unit_id"],
-        clear_board=True,
-        situation="advance",
-    )
+    plan = TurnPlan(move="praise_advance", stage="explore", advanced_from=done["unit_id"],
+                    situation="advance")  # fmt: skip
+    return _teach_unit(state, pack, session_id, now, plan)
+
+
+def _skip(state: dict[str, Any], pack: TopicPack, session_id: str, now: datetime) -> TurnPlan:
+    """Deliberate skip: show this question's solution, then move on to the next part."""
+    unit = current_unit(state)
+    old = pending_question(state)
+    state["pending"] = None
+    if unit["status"] != "mastered":
+        unit["status"] = "needs_review"
+    plan = _advance(state, pack, session_id, now)
+    plan.move = "skip" if not plan.completed else plan.move
+    plan.situation = "worked" if not plan.completed else plan.situation
+    plan.events = [
+        {
+            "kind": "reteach",
+            "unit_id": unit["unit_id"],
+            "detail": {"style": state["strategy"], "reason": "skip"},
+        }
+    ] + plan.events
+    plan.skipped = old
+    return plan

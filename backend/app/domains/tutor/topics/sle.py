@@ -1061,6 +1061,22 @@ class SimultaneousEquationsPack:
     def teaching_notes(self, unit_id: str) -> str:
         return NOTES[unit_id]
 
+    def intro(self) -> Explanation:
+        """Welcome hook: a two-clue shopping puzzle that one equation alone can't solve."""
+        return _x(
+            "Here's a puzzle. A pen and a notebook cost 10 dollars together, and the notebook "
+            "costs 4 dollars more than the pen. One clue isn't enough to find both prices, but "
+            "two clues together are. That's exactly what simultaneous equations do.",
+            "Here's a puzzle. A pen and a notebook cost 10 dollars together, and the notebook "
+            "costs 4 dollars more than the pen. One clue isn't enough to find both prices, but "
+            "two clues together are. That's exactly what simultaneous equations do.",
+            [
+                _note("Pen + notebook = 10", "c1"),
+                _note("Notebook - pen = 4", "c2"),
+                _hl("c2", "two clues, two unknowns"),
+            ],
+        )
+
     def make_question(
         self, unit_id: str, difficulty: str, rng: Random, focus_misconception_id: str | None
     ) -> QuestionSpec:

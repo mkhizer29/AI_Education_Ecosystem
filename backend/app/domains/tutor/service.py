@@ -40,7 +40,10 @@ from app.db.models import (
 )
 from app.domains.learning import curriculum_service, mappers
 from app.domains.tutor import compose, engine, memory, safety
-from app.domains.tutor.topics import pack_for
+from app.domains.tutor.blueprint import BlueprintPack
+from app.domains.tutor.lesson_planner import plan_lesson
+from app.domains.tutor.packs import pack_for
+from app.domains.tutor.topics.generic import GenericPack
 
 logger = logging.getLogger("app.tutor")
 
@@ -52,6 +55,11 @@ def clock() -> datetime:
 
 def _aware(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def _topic_phrase(name: str) -> str:
+    """ "Photosynthesis" -> "photosynthesis" for mid-sentence use; keeps acronyms like "DNA"."""
+    return name if not name or name[:2].isupper() else name[0].lower() + name[1:]
 
 
 def _first_name(display_name: str) -> str:
@@ -112,10 +120,14 @@ def _turn_contract(
             if plan.response_seconds is not None
             else None,
         }
+    states = engine.lesson_states(plan)
+    state["lesson_state"] = states[-1]
     turn = {
         "move": plan.move,
         "phase": state["phase"],
         "stage": plan.stage,
+        "lesson_state": states[-1],
+        "lesson_states": states,
         "unit_id": unit["unit_id"],
         "unit_title": unit["title"],
         "concept_id": unit["concept_id"],
@@ -155,7 +167,12 @@ def open_session(
     custom, adjusted = safety.sanitize_custom_instructions(prefs.get("custom_instructions"))
     prefs["custom_instructions"] = custom
     topic = curriculum_service.get_topic(db, session.topic_id)
-    pack = pack_for(topic)
+    model = _model(settings, model_factory)
+    pack = pack_for(topic, session.lesson_id)
+    if pack is None:
+        # No authored lesson and no hand-built pack: plan one (model) or build from curriculum.
+        lesson = curriculum_service.get_lesson(db, session.lesson_id) if session.lesson_id else None
+        pack = BlueprintPack(plan_lesson(model, topic, lesson))
     student = db.get(UserRow, session.student_id)
     profile = memory.load(db, session.student_id, session.topic_id)
     data = memory.start_session(profile.data or {}, prefs)
@@ -172,15 +189,19 @@ def open_session(
         inferred_style=memory.inferred_style(data),
     )
     state["inferred_style"] = memory.inferred_style(data)
+    state["topic_name"] = _topic_phrase(topic.name)
+    if isinstance(pack, BlueprintPack):
+        # Stored, so a refresh (or a later turn) teaches exactly the same lesson.
+        state["blueprint"] = pack.blueprint.model_dump(mode="json")
     _labels(db, session.topic_id)
-    plan = engine.opening(state)
     now = clock()
+    plan = engine.opening(state, pack, session.id, now)
     composed = compose.compose(
         plan,
         state,
         pack,
         Random(f"{session.id}:open"),
-        model=_model(settings, model_factory),
+        model=model,
         history=[],
         memory_summary=memory.summary_for_model(data),
     )
@@ -208,7 +229,7 @@ def handle_message(
     assert state_row is not None
     state = _copy(state_row.state)
     topic = curriculum_service.get_topic(db, session.topic_id)
-    pack = pack_for(topic)
+    pack = pack_for(topic, session.lesson_id, state) or GenericPack(topic)
     _labels(db, session.topic_id)
     now = clock()
     student_at = now
@@ -329,6 +350,8 @@ def state_contract(session_id: str, state: dict[str, Any]) -> TutorSessionState:
         pending_question=compose.question_contract(state) if pending else None,
         pace=engine.pace_label(state),
         strategy=state["strategy"],
+        lesson_state=state.get("lesson_state") or "WAIT_FOR_ANSWER",
+        lesson_title=(state.get("blueprint") or {}).get("title"),
     )
 
 

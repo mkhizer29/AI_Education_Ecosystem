@@ -6,13 +6,15 @@ import type { ChatMessage, TutorEvent } from "@/lib/api/types";
 
 /**
  * Plays one adaptive tutor turn (docs/adaptive-tutor.md) beat by beat: say a line, write that
- * beat's board items while it is being said, move the avatar (write / point / nod), then wait.
+ * beat's board items while it is being said, cue the character (write / point / celebrate ...),
+ * then stop and wait for the student.
  *
  * With read-aloud on, each beat is spoken and the next starts when speech ends; otherwise beats
- * are paced by their length. The parent shows the board up to `revealed` and the avatar from
- * `gesture` / `talking`. Students can skip at any time.
+ * are paced by their length. The parent shows the board up to `revealed` and drives the
+ * character from `cue` / `tone` / `talking`. Students can pause, resume or skip at any time.
  */
 
+/** Gestures the 3D rig understands (kept for the 3D renderer). */
 export type AvatarGesture = "idle" | "write" | "point" | "nod";
 
 type BoardEvent = Extract<TutorEvent, { action_id: string }>;
@@ -26,7 +28,11 @@ export type Playback = {
   /** Action IDs revealed so far; null once the whole turn is shown. */
   revealed: string[] | null;
   gesture: AvatarGesture;
+  /** Raw lesson cue from the event (wave, explain, write, point, think, celebrate, ...). */
+  cue: string;
+  tone: string;
   talking: boolean;
+  paused: boolean;
   caption: string;
 };
 
@@ -77,9 +83,12 @@ export function beatsOf(message: ChatMessage): Beat[] {
   return beats.filter((b) => b.speak || b.board.length > 0);
 }
 
-function gestureFor(e: TutorEvent | null): AvatarGesture {
-  if (!e || !("gesture" in e)) return "idle";
-  switch (e.gesture) {
+function cueOf(e: TutorEvent | null): string {
+  return e && "gesture" in e && typeof e.gesture === "string" ? e.gesture : "idle";
+}
+
+export function gestureFor(cue: string): AvatarGesture {
+  switch (cue) {
     case "write":
       return "write";
     case "point":
@@ -110,6 +119,8 @@ export function useTurnPlayer({
   const [playback, setPlayback] = useState<Playback | null>(null);
   const run = useRef(0);
   const timers = useRef<number[]>([]);
+  // What a resume needs: the message, its beats, the current beat and what is already written.
+  const current = useRef<{ message: ChatMessage; beats: Beat[]; beat: number; shown: string[] } | null>(null);
 
   const clearTimers = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -121,25 +132,19 @@ export function useTurnPlayer({
 
   const finish = useCallback((messageId: string) => {
     clearTimers();
+    current.current = null;
     setPlayback((p) =>
       p && p.messageId === messageId
-        ? { ...p, revealed: null, gesture: "idle", talking: false, caption: "" }
+        ? { ...p, revealed: null, gesture: "idle", cue: "idle", talking: false, paused: false, caption: "" }
         : p,
     );
   }, []);
 
-  const play = useCallback(
-    (message: ChatMessage) => {
-      const beats = beatsOf(message);
+  const runFrom = useCallback(
+    (message: ChatMessage, beats: Beat[], startBeat: number, shown: string[]) => {
       run.current += 1;
       const token = run.current;
       clearTimers();
-      stopSpeech();
-      if (beats.length === 0) {
-        setPlayback(null);
-        return;
-      }
-      const shown: string[] = [];
       const id = message.message_id;
 
       const step = (i: number) => {
@@ -148,16 +153,21 @@ export function useTurnPlayer({
           finish(id);
           return;
         }
+        current.current = { message, beats, beat: i, shown };
         const beat = beats[i];
         const speech = beat.speak?.speech_text ?? "";
         const est = estimateMs(speech || "");
+        const cue = cueOf(beat.speak);
         setPlayback({
           messageId: id,
           beat: i,
           beats: beats.length,
           revealed: [...shown],
-          gesture: gestureFor(beat.speak),
+          gesture: gestureFor(cue),
+          cue,
+          tone: beat.speak?.tone ?? "neutral",
           talking: true,
+          paused: false,
           caption: beat.speak?.text ?? "",
         });
 
@@ -165,11 +175,12 @@ export function useTurnPlayer({
         const gap = Math.min(1400, est / (beat.board.length + 1));
         beat.board.forEach((e, j) => {
           later(350 + j * gap, () => {
-            if (token !== run.current) return;
+            if (token !== run.current || shown.includes(e.action_id)) return;
             shown.push(e.action_id);
+            const boardCue = cueOf(e);
             setPlayback((p) =>
               p && p.messageId === id
-                ? { ...p, revealed: [...shown], gesture: gestureFor(e) }
+                ? { ...p, revealed: [...shown], gesture: gestureFor(boardCue), cue: boardCue }
                 : p,
             );
           });
@@ -187,15 +198,50 @@ export function useTurnPlayer({
         // Safety net: never wait forever on a speech engine that drops its end event.
         later(spoke ? est * 2 + 4000 : est, next);
       };
-      step(0);
+      step(startBeat);
     },
-    [finish, speak, stopSpeech, voiceOn],
+    [finish, speak, voiceOn],
   );
+
+  const play = useCallback(
+    (message: ChatMessage) => {
+      const beats = beatsOf(message);
+      stopSpeech();
+      if (beats.length === 0) {
+        run.current += 1;
+        clearTimers();
+        current.current = null;
+        setPlayback(null);
+        return;
+      }
+      runFrom(message, beats, 0, []);
+    },
+    [runFrom, stopSpeech],
+  );
+
+  /** Pause mid-turn ("Wait"): stop talking and writing, keep the place. */
+  const pause = useCallback(() => {
+    if (!current.current) return;
+    run.current += 1;
+    clearTimers();
+    stopSpeech();
+    setPlayback((p) => (p ? { ...p, talking: false, paused: true, gesture: "idle", cue: "listen" } : p));
+  }, [stopSpeech]);
+
+  /** Resume from the start of the beat that was interrupted. */
+  const resume = useCallback(() => {
+    const c = current.current;
+    if (!c) return;
+    runFrom(c.message, c.beats, c.beat, c.shown);
+  }, [runFrom]);
 
   const skip = useCallback(() => {
     run.current += 1;
+    current.current = null;
     stopSpeech();
-    setPlayback((p) => (p ? { ...p, revealed: null, gesture: "idle", talking: false, caption: "" } : p));
+    setPlayback((p) =>
+      p ? { ...p, revealed: null, gesture: "idle", cue: "idle", talking: false, paused: false, caption: "" } : p,
+    );
     clearTimers();
   }, [stopSpeech]);
 
@@ -208,5 +254,5 @@ export function useTurnPlayer({
   );
 
   const playing = playback !== null && playback.revealed !== null;
-  return { playback, playing, play, skip };
+  return { playback, playing, play, skip, pause, resume, paused: playing && (playback?.paused ?? false) };
 }

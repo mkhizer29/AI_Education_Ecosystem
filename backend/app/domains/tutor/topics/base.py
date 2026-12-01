@@ -32,6 +32,7 @@ class Unit:
     concept_id: str | None
     goal: str  # one sentence: what the student can do after this unit
     misconception_ids: list[str] = field(default_factory=list)
+    independent: bool = False  # practice on your own: no worked example before the question
 
 
 @dataclass

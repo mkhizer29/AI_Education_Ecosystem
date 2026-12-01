@@ -58,8 +58,7 @@ _add(
         {
             "example": ["Great, let's see it in action. I'll solve one, line by line."],
             "greeting": [
-                "Hey {name}! Ready to crack simultaneous equations together? We'll go one "
-                "small step at a time."
+                "Hey {name}! Ready to crack {topic} together? We'll go one small step at a time."
             ],
             "intro": ["Okay, next idea: {title}.", "Let's look at {title} together."],
             "correct": ["Yes! Exactly right.", "Nailed it, {name}!", "That's it, nice work!"],
@@ -107,9 +106,7 @@ _add(
         "answers with over-the-top hype. Example: 'That negative sign really said bye. Rude.'",
         {
             "example": ["Watch closely. I'll do one, then it's your turn to shine."],
-            "greeting": [
-                "{name}! Simultaneous equations. Two equations, two unknowns, zero chill. Let's go."
-            ],
+            "greeting": ["{name}! Today: {topic}. Zero chill. Let's go."],
             "intro": ["New boss level: {title}.", "Next up: {title}. Try to keep up (you will)."],
             "correct": [
                 "Okay, show-off. That's right.",
@@ -135,7 +132,7 @@ _add(
             "clarify": ["Was that an answer or a riddle?"],
             "slow": ["Slowing down. Dramatically."],
             "fast": ["Speed mode, activated. Don't trip."],
-            "complete": ["Lesson cleared, {name}. The equations never stood a chance."],
+            "complete": ["Lesson cleared, {name}. That topic never stood a chance."],
         },
         bold_lines={
             "wrong": [
@@ -196,7 +193,7 @@ _add(
         {
             "example": ["Okay, real example, real drama. Watch how this one unfolds."],
             "greeting": [
-                "{name}, sit down, I have tea. Two equations, two unknowns, and they're "
+                "{name}, sit down, I have tea. Today's scandal is {topic}, and it's been "
                 "hiding something."
             ],
             "intro": ["New episode: {title}.", "Okay so the next scandal is {title}."],
@@ -253,10 +250,7 @@ _add(
         "vocabulary (coefficient, eliminate, substitute). Measured praise. No emojis.",
         {
             "example": ["Let us look at a worked example, one line at a time."],
-            "greeting": [
-                "Hello {name}. Today we will learn to solve simultaneous equations by "
-                "elimination, one idea at a time."
-            ],
+            "greeting": ["Hello {name}. Today we will learn about {topic}, one idea at a time."],
             "intro": ["Next: {title}.", "We now move on to {title}."],
             "correct": ["Correct.", "That is correct. Well done."],
             "streak": ["Consistently correct. Good."],
@@ -296,8 +290,8 @@ _add(
         {
             "example": ["Here's a model answer, line by line, the way examiners like it."],
             "greeting": [
-                "{name}, simultaneous equations are reliable marks in every paper. Let's "
-                "make sure you collect all of them."
+                "{name}, {topic} is reliable marks in the exam. Let's make sure you collect "
+                "all of them."
             ],
             "intro": ["Next exam skill: {title}.", "Mark-earning skill: {title}."],
             "correct": ["Correct. That's the mark.", "Full marks for that step."],

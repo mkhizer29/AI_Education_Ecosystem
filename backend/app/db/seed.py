@@ -253,11 +253,64 @@ def seed_database(engine: Engine, *, reset: bool = False) -> bool:
     session = create_session_factory(engine)()
     try:
         if is_seeded(session):
-            return False
+            # Already seeded: add curriculum rows that are new in the seed files (e.g. new
+            # subjects), never touching or deleting existing rows or anyone's work.
+            return add_missing_curriculum(session, curriculum)
         write_seed(session, identities, curriculum)
         return True
     finally:
         session.close()
+
+
+def add_missing_curriculum(session: Session, cur: SeedCurriculum) -> bool:
+    """Insert curriculum rows whose IDs are not in the database yet. Returns True if any were."""
+    added = 0
+
+    def missing(model: type, key: str) -> bool:
+        return session.get(model, key) is None
+
+    for s in cur.subjects:
+        if missing(SubjectRow, s.subject_id):
+            session.add(SubjectRow(id=s.subject_id, qualification_id=s.qualification_id,
+                                   name=s.name, syllabus_code=s.syllabus_code,
+                                   syllabus_version=s.syllabus_version))  # fmt: skip
+            added += 1
+    session.flush()
+    for t in cur.topics:
+        if missing(TopicRow, t.topic_id):
+            session.add(TopicRow(id=t.topic_id, subject_id=t.subject_id, name=t.name,
+                                 description=t.description))  # fmt: skip
+            added += 1
+    session.flush()
+    for o in cur.objectives:
+        if missing(LearningObjectiveRow, o.objective_id):
+            session.add(LearningObjectiveRow(id=o.objective_id, topic_id=o.topic_id, code=o.code,
+                                             description=o.description))  # fmt: skip
+            added += 1
+    for c in cur.concepts:
+        if missing(ConceptRow, c.concept_id):
+            session.add(ConceptRow(id=c.concept_id, topic_id=c.topic_id, name=c.name,
+                                   description=c.description))  # fmt: skip
+            added += 1
+    session.flush()
+    for m in cur.misconceptions:
+        if missing(MisconceptionRow, m.misconception_id):
+            session.add(MisconceptionRow(id=m.misconception_id, topic_id=m.topic_id,
+                                         concept_id=m.concept_id, label=m.label,
+                                         description=m.description))  # fmt: skip
+            added += 1
+    for lesson in cur.lessons:
+        if missing(LessonRow, lesson.lesson_id):
+            session.add(LessonRow(
+                id=lesson.lesson_id, topic_id=lesson.topic_id, title=lesson.title,
+                summary=lesson.summary, objective_ids=lesson.objective_ids,
+                concept_ids=lesson.concept_ids,
+                worked_examples=[e.model_dump(mode="json") for e in lesson.worked_examples],
+            ))  # fmt: skip
+            added += 1
+    if added:
+        session.commit()
+    return added > 0
 
 
 def main() -> None:

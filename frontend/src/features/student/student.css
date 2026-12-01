@@ -223,3 +223,279 @@ body:has(.student-theme) {
     animation: none;
   }
 }
+
+/* --- Tutor character (character/svg-tutor.tsx) ------------------------------------------ */
+/* One state at a time, set by character-state.ts from lesson events. Reduced motion keeps the
+   poses but drops the movement. */
+.tutor-svg {
+  overflow: visible;
+}
+.tutor-svg * {
+  transform-box: fill-box;
+}
+.tutor-svg .t-shadow {
+  fill: color-mix(in oklab, var(--foreground) 14%, transparent);
+}
+.tutor-svg .t-cheek {
+  fill: #ff7a90;
+  opacity: 0.28;
+}
+.tutor-svg .t-figure {
+  transform-origin: 50% 100%;
+  animation: t-breathe 3.6s ease-in-out infinite;
+}
+.tutor-svg .t-head {
+  transform-origin: 50% 92%;
+  transition: transform 260ms ease;
+}
+.tutor-svg .t-arm {
+  transform-origin: 50% 4%;
+  transition: transform 320ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.tutor-svg .t-eye {
+  transform-origin: 50% 50%;
+  animation: t-blink 4.8s infinite;
+}
+.tutor-svg .t-eye:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.tutor-svg .t-pupil,
+.tutor-svg .t-brow {
+  transition: transform 240ms ease;
+}
+.tutor-svg .t-mouth,
+.tutor-svg .t-eyes-happy,
+.tutor-svg .t-prop,
+.tutor-svg .t-thumb {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.tutor-svg .t-mouth-smile {
+  opacity: 1;
+}
+.tutor-svg .t-mouth-talk {
+  transform-origin: 50% 30%;
+}
+
+/* Talking: approximate mouth movement while a line is spoken or read (not lip-sync). */
+.tutor-svg[data-talking="true"] .t-mouth {
+  opacity: 0;
+}
+.tutor-svg[data-talking="true"] .t-mouth-talk {
+  opacity: 1;
+  animation: t-talk 0.42s steps(3, jump-none) infinite alternate;
+}
+.tutor-svg[data-talking="true"] .t-head {
+  animation: t-bob 1.4s ease-in-out infinite;
+}
+
+/* speaking: an open, explaining hand */
+.tutor-svg[data-state="speaking"] .t-arm-front {
+  transform: rotate(28deg);
+}
+
+/* writing: marker arm up at the board (to the character's right = viewer's left), scribbling */
+.tutor-svg[data-state="writing"] .t-arm-front {
+  animation: t-scribble 0.5s ease-in-out infinite alternate;
+}
+.tutor-svg[data-state="writing"] .t-pupil {
+  transform: translate(-2.2px, -1.5px);
+}
+
+/* pointing: arm straight towards the board, brows up */
+.tutor-svg[data-state="pointing"] .t-arm-front {
+  transform: rotate(98deg);
+}
+.tutor-svg[data-state="pointing"] .t-pupil {
+  transform: translate(-2.2px, 0);
+}
+.tutor-svg[data-state="pointing"] .t-brow {
+  transform: translateY(-2px);
+}
+
+/* thinking: hand to chin, eyes up, thought bubble */
+.tutor-svg[data-state="thinking"] .t-arm-back {
+  transform: rotate(150deg);
+}
+.tutor-svg[data-state="thinking"] .t-pupil {
+  transform: translate(1.5px, -2.4px);
+}
+.tutor-svg[data-state="thinking"] .t-head {
+  transform: rotate(-4deg);
+}
+.tutor-svg[data-state="thinking"] .t-mouth-smile {
+  opacity: 0;
+}
+.tutor-svg[data-state="thinking"] .t-mouth-o,
+.tutor-svg[data-state="thinking"] .t-think {
+  opacity: 1;
+}
+.tutor-svg[data-state="thinking"] .t-think {
+  animation: t-float 2s ease-in-out infinite;
+}
+
+/* listening: head tilted towards the student, sound waves, slow nods */
+.tutor-svg[data-state="listening"] .t-head {
+  animation: t-nod 2.6s ease-in-out infinite;
+}
+.tutor-svg[data-state="listening"] .t-listen {
+  opacity: 1;
+  animation: t-pulse 1.6s ease-in-out infinite;
+}
+
+/* happy: big smile, happy eyes, arm up, sparkles, a little bounce */
+.tutor-svg[data-state="happy"] .t-eyes {
+  opacity: 0;
+}
+.tutor-svg[data-state="happy"] .t-eyes-happy,
+.tutor-svg[data-state="happy"] .t-sparkles {
+  opacity: 1;
+}
+.tutor-svg[data-state="happy"] .t-mouth-smile {
+  opacity: 0;
+}
+.tutor-svg[data-state="happy"]:not([data-talking="true"]) .t-mouth-grin {
+  opacity: 1;
+}
+.tutor-svg[data-state="happy"] .t-arm-back {
+  transform: rotate(-150deg);
+}
+.tutor-svg[data-state="happy"] .t-figure {
+  animation: t-bounce 0.9s ease-in-out 2;
+}
+.tutor-svg[data-state="happy"] .t-sparkles {
+  animation: t-twinkle 1.2s ease-in-out infinite;
+}
+
+/* encouraging: thumbs up and a warm smile */
+.tutor-svg[data-state="encouraging"] .t-arm-back {
+  transform: rotate(-140deg);
+}
+.tutor-svg[data-state="encouraging"] .t-thumb {
+  opacity: 1;
+}
+.tutor-svg[data-state="encouraging"] .t-mouth-smile {
+  opacity: 0;
+}
+.tutor-svg[data-state="encouraging"]:not([data-talking="true"]) .t-mouth-grin {
+  opacity: 1;
+}
+.tutor-svg[data-state="encouraging"] .t-head {
+  animation: t-nod 1.6s ease-in-out 2;
+}
+
+/* confused: head tilt, one brow up, question mark */
+.tutor-svg[data-state="confused"] .t-head {
+  transform: rotate(-8deg);
+}
+.tutor-svg[data-state="confused"] .t-brow-l {
+  transform: translateY(-4px) rotate(-8deg);
+}
+.tutor-svg[data-state="confused"] .t-mouth-smile {
+  opacity: 0;
+}
+.tutor-svg[data-state="confused"] .t-mouth-o,
+.tutor-svg[data-state="confused"] .t-question {
+  opacity: 1;
+}
+
+@keyframes t-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-1px) scaleY(1.012);
+  }
+}
+@keyframes t-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes t-talk {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1.1);
+  }
+}
+@keyframes t-bob {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(2deg) translateY(-1px);
+  }
+}
+@keyframes t-scribble {
+  from {
+    transform: rotate(104deg);
+  }
+  to {
+    transform: rotate(118deg);
+  }
+}
+@keyframes t-nod {
+  0%,
+  100% {
+    transform: rotate(5deg);
+  }
+  50% {
+    transform: rotate(5deg) translateY(2px);
+  }
+}
+@keyframes t-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes t-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes t-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes t-twinkle {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutor-svg *,
+  .tutor-svg .t-figure,
+  .tutor-svg .t-eye {
+    animation: none !important;
+  }
+  .tutor-svg[data-state="writing"] .t-arm-front {
+    transform: rotate(110deg);
+  }
+}

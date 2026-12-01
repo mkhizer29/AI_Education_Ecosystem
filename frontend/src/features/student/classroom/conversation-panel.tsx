@@ -15,8 +15,8 @@ import type { ChatMessage, LessonContext } from "@/lib/api/types";
 import { useLessonSession, type InputMode } from "../lib/use-lesson-session";
 import { MathText } from "../ui/math";
 import { ErrorNotice } from "../ui/states";
-import { CharacterPicker, TutorAvatar } from "./tutor-avatar";
-import type { AvatarGesture } from "./turn-player";
+import { characterState, type CharacterState } from "../character/character-state";
+import { CharacterPicker, TutorAvatar, TutorCharacter } from "./tutor-avatar";
 import { useTurnPlayer } from "./turn-player";
 import { latestTurn, TutorReplies, VerdictLine } from "./tutor-turn";
 import { useReadAloudPreference } from "../voice/read-aloud-preference";
@@ -35,8 +35,8 @@ const TUTOR_STYLES = [
 ] as const;
 
 export type AvatarState = {
+  state: CharacterState;
   talking: boolean;
-  gesture: AvatarGesture;
   status: string;
   playing: boolean;
   onSkip: () => void;
@@ -133,20 +133,34 @@ export function ConversationView({
   const [style, setStyle] = useState<string | null>(null);
   const avatarVisible = active && Boolean(turn);
   const avatarTalking = player.playing && (playback?.talking ?? false);
-  const avatarGesture: AvatarGesture = player.playing ? (playback?.gesture ?? "idle") : "idle";
+  const avatarCharacter: CharacterState = characterState({
+    playing: player.playing,
+    paused: player.paused,
+    talking: playback?.talking ?? false,
+    cue: playback?.cue ?? "idle",
+    micOpen: listening,
+    sending,
+    verdict: turn?.assessment?.verdict ?? null,
+    move: turn?.move ?? null,
+    lessonState: turn?.lesson_state ?? null,
+  });
   const reportReveal = useEffectEvent((id: string | null, revealed: string[] | null) =>
     onBoardReveal?.(id, revealed),
   );
   useEffect(() => {
     reportReveal(playback?.messageId ?? null, playback?.revealed ?? null);
   }, [playback?.messageId, playback?.revealed]);
-  const avatarStatus = player.playing
+  const avatarStatus = player.paused
+    ? "Paused. Press Continue when you're ready."
+    : player.playing
     ? playback?.gesture === "write"
       ? "Writing on the board…"
       : playback?.gesture === "point"
         ? "Showing you on the board…"
         : "Explaining…"
-    : sending
+    : listening
+      ? "Listening…"
+      : sending
       ? "Reading your answer…"
       : turn?.awaiting_question_id
         ? "Your turn. I'm waiting for your answer."
@@ -157,8 +171,8 @@ export function ConversationView({
     onAvatar?.(
       avatarVisible
         ? {
+            state: avatarCharacter,
             talking: avatarTalking,
-            gesture: avatarGesture,
             status: avatarStatus,
             playing: player.playing,
             onSkip: player.skip,
@@ -168,7 +182,7 @@ export function ConversationView({
   );
   useEffect(() => {
     reportAvatar();
-  }, [avatarVisible, avatarTalking, avatarGesture, avatarStatus, player.playing]);
+  }, [avatarVisible, avatarTalking, avatarCharacter, avatarStatus, player.playing]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -433,11 +447,16 @@ export function ConversationView({
           <div className="px-5 py-8">{startArea}</div>
         ) : (
           <div className="flex gap-4 px-5 pt-3 pb-1">
+            {latest?.tutor && onAvatar && (
+              <div className="shrink-0 sm:hidden" aria-hidden>
+                <TutorCharacter state={avatarCharacter} talking={avatarTalking} size={64} />
+              </div>
+            )}
             {latest?.tutor && !onAvatar && (
               <TutorAvatar
                 layout="figure"
-                talking={player.playing && (playback?.talking ?? false)}
-                gesture={player.playing ? (playback?.gesture ?? "idle") : "idle"}
+                talking={avatarTalking}
+                state={avatarCharacter}
                 status={avatarStatus}
                 playing={player.playing}
                 onSkip={player.skip}
@@ -465,6 +484,16 @@ export function ConversationView({
                       >
                         <SpeakerIcon off={playingLatest} />
                         {playingLatest ? "Stop" : latest.tutor ? "Replay" : "Listen"}
+                      </button>
+                    )}
+                    {playingLatest && !player.paused && (
+                      <button type="button" onClick={player.pause} className="font-medium hover:text-foreground">
+                        Wait
+                      </button>
+                    )}
+                    {player.paused && (
+                      <button type="button" onClick={player.resume} className="font-medium text-accent hover:underline">
+                        Continue
                       </button>
                     )}
                     {playingLatest && (
@@ -560,8 +589,8 @@ export function ConversationView({
       </header>
       {active && turn && (
         <TutorAvatar
-          talking={player.playing && (playback?.talking ?? false)}
-          gesture={player.playing ? (playback?.gesture ?? "idle") : "idle"}
+          talking={avatarTalking}
+          state={avatarCharacter}
           status={avatarStatus}
           playing={player.playing}
           onSkip={player.skip}

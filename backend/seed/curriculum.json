@@ -13,6 +13,27 @@
       "name": "Mathematics",
       "syllabus_code": "0580",
       "syllabus_version": null
+    },
+    {
+      "subject_id": "subj_cambridge_igcse_biology",
+      "qualification_id": "qual_cambridge_igcse",
+      "name": "Biology",
+      "syllabus_code": "0610",
+      "syllabus_version": null
+    },
+    {
+      "subject_id": "subj_cambridge_igcse_chemistry",
+      "qualification_id": "qual_cambridge_igcse",
+      "name": "Chemistry",
+      "syllabus_code": "0620",
+      "syllabus_version": null
+    },
+    {
+      "subject_id": "subj_cambridge_igcse_physics",
+      "qualification_id": "qual_cambridge_igcse",
+      "name": "Physics",
+      "syllabus_code": "0625",
+      "syllabus_version": null
     }
   ],
   "topics": [
@@ -21,6 +42,24 @@
       "subject_id": "subj_cambridge_igcse_mathematics",
       "name": "Simultaneous linear equations",
       "description": "Solving a pair of linear equations in two unknowns, focusing on the elimination method."
+    },
+    {
+      "topic_id": "topic_photosynthesis",
+      "subject_id": "subj_cambridge_igcse_biology",
+      "name": "Photosynthesis",
+      "description": "How green plants use light energy to make glucose from carbon dioxide and water, and what limits the rate."
+    },
+    {
+      "topic_id": "topic_balancing_equations",
+      "subject_id": "subj_cambridge_igcse_chemistry",
+      "name": "Balancing chemical equations",
+      "description": "Using the conservation of atoms to balance symbol equations with coefficients."
+    },
+    {
+      "topic_id": "topic_speed_distance_time",
+      "subject_id": "subj_cambridge_igcse_physics",
+      "name": "Speed, distance and time",
+      "description": "Calculating speed, rearranging speed = distance / time, and reading distance-time graphs."
     }
   ],
   "objectives": [
@@ -41,6 +80,60 @@
       "topic_id": "topic_simultaneous_linear_equations",
       "code": null,
       "description": "Check a solution by substituting it into both original equations."
+    },
+    {
+      "objective_id": "obj_ps_define",
+      "topic_id": "topic_photosynthesis",
+      "code": null,
+      "description": "Describe photosynthesis as the process by which plants make carbohydrates from raw materials using energy from light."
+    },
+    {
+      "objective_id": "obj_ps_equation",
+      "topic_id": "topic_photosynthesis",
+      "code": null,
+      "description": "State the word equation and the balanced symbol equation for photosynthesis."
+    },
+    {
+      "objective_id": "obj_ps_limiting",
+      "topic_id": "topic_photosynthesis",
+      "code": null,
+      "description": "Explain how light intensity, carbon dioxide concentration and temperature limit the rate of photosynthesis."
+    },
+    {
+      "objective_id": "obj_be_conservation",
+      "topic_id": "topic_balancing_equations",
+      "code": null,
+      "description": "Explain that atoms are not created or destroyed in a chemical reaction."
+    },
+    {
+      "objective_id": "obj_be_count",
+      "topic_id": "topic_balancing_equations",
+      "code": null,
+      "description": "Count the atoms of each element in a formula, including subscripts and coefficients."
+    },
+    {
+      "objective_id": "obj_be_balance",
+      "topic_id": "topic_balancing_equations",
+      "code": null,
+      "description": "Balance a symbol equation by changing coefficients only."
+    },
+    {
+      "objective_id": "obj_sdt_define",
+      "topic_id": "topic_speed_distance_time",
+      "code": null,
+      "description": "Define speed as distance travelled per unit time."
+    },
+    {
+      "objective_id": "obj_sdt_calculate",
+      "topic_id": "topic_speed_distance_time",
+      "code": null,
+      "description": "Calculate speed, distance or time using speed = distance / time, with correct units."
+    },
+    {
+      "objective_id": "obj_sdt_graph",
+      "topic_id": "topic_speed_distance_time",
+      "code": null,
+      "description": "Determine speed from the gradient of a distance-time graph."
     }
   ],
   "concepts": [
@@ -61,6 +154,60 @@
       "topic_id": "topic_simultaneous_linear_equations",
       "name": "Back-substitution",
       "description": "Substitute the first value found into an equation to find the second unknown."
+    },
+    {
+      "concept_id": "concept_ps_inputs_outputs",
+      "topic_id": "topic_photosynthesis",
+      "name": "Reactants and products",
+      "description": "Carbon dioxide and water are turned into glucose and oxygen."
+    },
+    {
+      "concept_id": "concept_ps_light_chlorophyll",
+      "topic_id": "topic_photosynthesis",
+      "name": "Light and chlorophyll",
+      "description": "Chlorophyll in chloroplasts absorbs light energy to drive the reaction."
+    },
+    {
+      "concept_id": "concept_ps_limiting_factors",
+      "topic_id": "topic_photosynthesis",
+      "name": "Limiting factors",
+      "description": "The factor in shortest supply limits the rate of photosynthesis."
+    },
+    {
+      "concept_id": "concept_be_conservation",
+      "topic_id": "topic_balancing_equations",
+      "name": "Conservation of atoms",
+      "description": "The same number of each type of atom appears on both sides of an equation."
+    },
+    {
+      "concept_id": "concept_be_counting",
+      "topic_id": "topic_balancing_equations",
+      "name": "Counting atoms",
+      "description": "A subscript counts atoms in one particle; a coefficient multiplies the whole formula."
+    },
+    {
+      "concept_id": "concept_be_coefficients",
+      "topic_id": "topic_balancing_equations",
+      "name": "Balancing with coefficients",
+      "description": "Balance by putting numbers in front of formulae, never by changing subscripts."
+    },
+    {
+      "concept_id": "concept_sdt_speed",
+      "topic_id": "topic_speed_distance_time",
+      "name": "Speed equation",
+      "description": "Speed is the distance travelled divided by the time taken."
+    },
+    {
+      "concept_id": "concept_sdt_rearrange",
+      "topic_id": "topic_speed_distance_time",
+      "name": "Rearranging the equation",
+      "description": "distance = speed x time and time = distance / speed."
+    },
+    {
+      "concept_id": "concept_sdt_graph",
+      "topic_id": "topic_speed_distance_time",
+      "name": "Distance-time graphs",
+      "description": "The gradient (steepness) of a distance-time graph is the speed."
     }
   ],
   "misconceptions": [
@@ -91,6 +238,62 @@
       "concept_id": "concept_sle_back_substitution",
       "label": "Stops after one unknown",
       "description": "Finds one unknown and does not substitute back to find the other."
+    },
+    {
+      "misconception_id": "misc_ps_food_from_soil",
+      "topic_id": "topic_photosynthesis",
+      "concept_id": "concept_ps_inputs_outputs",
+      "label": "Plants get food from soil",
+      "description": "Thinks plants take their food (glucose) from the soil rather than making it."
+    },
+    {
+      "misconception_id": "misc_ps_oxygen_reactant",
+      "topic_id": "topic_photosynthesis",
+      "concept_id": "concept_ps_inputs_outputs",
+      "label": "Oxygen as a reactant",
+      "description": "Thinks oxygen is used up in photosynthesis instead of being produced."
+    },
+    {
+      "misconception_id": "misc_ps_more_always_faster",
+      "topic_id": "topic_photosynthesis",
+      "concept_id": "concept_ps_limiting_factors",
+      "label": "More of any factor is always faster",
+      "description": "Thinks increasing any factor always increases the rate, ignoring the limiting factor."
+    },
+    {
+      "misconception_id": "misc_be_change_subscript",
+      "topic_id": "topic_balancing_equations",
+      "concept_id": "concept_be_coefficients",
+      "label": "Changes subscripts",
+      "description": "Changes a subscript (e.g. H2O to H2O2) to balance, which changes the substance."
+    },
+    {
+      "misconception_id": "misc_be_coefficient_only_first",
+      "topic_id": "topic_balancing_equations",
+      "concept_id": "concept_be_counting",
+      "label": "Coefficient applies to first element only",
+      "description": "Thinks a coefficient multiplies only the first element of a formula."
+    },
+    {
+      "misconception_id": "misc_sdt_inverted",
+      "topic_id": "topic_speed_distance_time",
+      "concept_id": "concept_sdt_speed",
+      "label": "Divides time by distance",
+      "description": "Calculates time / distance instead of distance / time."
+    },
+    {
+      "misconception_id": "misc_sdt_units",
+      "topic_id": "topic_speed_distance_time",
+      "concept_id": "concept_sdt_speed",
+      "label": "Mixes units",
+      "description": "Uses minutes or kilometres without converting, giving the wrong unit."
+    },
+    {
+      "misconception_id": "misc_sdt_graph_height",
+      "topic_id": "topic_speed_distance_time",
+      "concept_id": "concept_sdt_graph",
+      "label": "Reads speed from height",
+      "description": "Reads the speed from the height of a distance-time graph instead of its gradient."
     }
   ],
   "lessons": [
@@ -114,6 +317,57 @@
           ]
         }
       ]
+    },
+    {
+      "lesson_id": "lesson_ps_how_plants_make_food",
+      "topic_id": "topic_photosynthesis",
+      "title": "How plants make their own food",
+      "objective_ids": [
+        "obj_ps_define",
+        "obj_ps_equation",
+        "obj_ps_limiting"
+      ],
+      "concept_ids": [
+        "concept_ps_inputs_outputs",
+        "concept_ps_light_chlorophyll",
+        "concept_ps_limiting_factors"
+      ],
+      "summary": "Plants use light energy, absorbed by chlorophyll, to turn carbon dioxide and water into glucose and oxygen. The rate is limited by whichever factor is in shortest supply.",
+      "worked_examples": []
+    },
+    {
+      "lesson_id": "lesson_be_balancing_intro",
+      "topic_id": "topic_balancing_equations",
+      "title": "Balancing equations step by step",
+      "objective_ids": [
+        "obj_be_conservation",
+        "obj_be_count",
+        "obj_be_balance"
+      ],
+      "concept_ids": [
+        "concept_be_conservation",
+        "concept_be_counting",
+        "concept_be_coefficients"
+      ],
+      "summary": "Atoms are rearranged, not created or destroyed, so both sides must have the same atoms. Count atoms carefully, then balance using coefficients only.",
+      "worked_examples": []
+    },
+    {
+      "lesson_id": "lesson_sdt_speed_basics",
+      "topic_id": "topic_speed_distance_time",
+      "title": "Speed, distance and time",
+      "objective_ids": [
+        "obj_sdt_define",
+        "obj_sdt_calculate",
+        "obj_sdt_graph"
+      ],
+      "concept_ids": [
+        "concept_sdt_speed",
+        "concept_sdt_rearrange",
+        "concept_sdt_graph"
+      ],
+      "summary": "Speed is distance divided by time. Rearrange the equation to find distance or time, and read speed from the gradient of a distance-time graph.",
+      "worked_examples": []
     }
   ],
   "questions": [
