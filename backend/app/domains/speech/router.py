@@ -40,6 +40,8 @@ def get_catalog(settings: AppSettings, factory: ProviderFactory) -> SpeechCatalo
     provider, reason = _provider(settings, factory)
     if provider is None or reason:
         return SpeechCatalog(available=False, reason=reason)
+    if callable(warm := getattr(provider, "warm", None)):
+        warm()  # the classroom asks for this as it opens
     voices = provider.voices()
     ids = [v.voice_id for v in voices]
     defaults = [

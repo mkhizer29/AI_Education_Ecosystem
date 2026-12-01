@@ -119,6 +119,25 @@ export function activeKeyAt(timeline: readonly BoardOp[], upTo: number = timelin
   return op.key;
 }
 
+/**
+ * Where each "page" of the board ends: how many operations to replay to see the board just before
+ * it was cleared, and finally the board as it is now. Empty pages are left out.
+ */
+export function boardPages(timeline: readonly BoardOp[]): number[] {
+  const ends: number[] = [];
+  let written = false;
+  timeline.forEach((op, i) => {
+    if (op.kind === "clear") {
+      if (written) ends.push(i);
+      written = false;
+    } else {
+      written = true;
+    }
+  });
+  if (written || ends.length === 0) ends.push(timeline.length);
+  return ends;
+}
+
 /** The board after replaying the first `upTo` operations. */
 export function boardAt(timeline: readonly BoardOp[], upTo: number = timeline.length): BoardItem[] {
   let items: BoardItem[] = [];

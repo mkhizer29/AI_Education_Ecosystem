@@ -141,6 +141,7 @@ export class SpeechPlayer {
     text: string,
     onDone?: (succeeded: boolean) => void,
     tone?: { rate?: number; pitch?: number },
+    events: { onStart?: () => void; onProgress?: (share: number) => void } = {},
   ): boolean {
     const chunks = splitForSpeech(text);
     this.stopInternal();
@@ -152,14 +153,26 @@ export class SpeechPlayer {
     const chosen = preferredVoiceURI();
     const voice = this.voices.find((v) => chosen && v.voiceURI === chosen) ?? pickVoice(this.voices, lang);
     this.setSpeaking(id);
+    const total = chunks.reduce((n, c) => n + c.length, 0);
+    let said = 0;
 
     chunks.forEach((chunk, index) => {
       if (token !== this.token) return;
+      const before = said;
+      said += chunk.length;
       const u = new this.Utterance(chunk);
       u.lang = voice?.lang ?? lang;
       if (voice) u.voice = voice;
       u.rate = tone?.rate ?? this.options.rate ?? DEFAULT_SPEECH_RATE;
       if (tone?.pitch !== undefined) u.pitch = tone.pitch;
+      u.onstart = () => {
+        if (token !== this.token) return;
+        if (index === 0) events.onStart?.();
+        events.onProgress?.(before / total);
+      };
+      u.onboundary = (event: SpeechSynthesisEvent) => {
+        if (token === this.token) events.onProgress?.((before + (event.charIndex ?? 0)) / total);
+      };
       u.onend = () => {
         if (token === this.token && index === chunks.length - 1) {
           this.setSpeaking(null);

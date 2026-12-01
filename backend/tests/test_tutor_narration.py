@@ -140,6 +140,16 @@ VOCAB = narration.vocabulary(
             "All of the cell's chemical reactions happen in this jelly, girl.",
             "amount",
         ),
+        (  # seen live: the amount moved onto the joke
+            "It's a jelly where most of the cell's chemical reactions happen.",
+            "It's the sticky jelly where the cell's chemical reactions throw the most drama.",
+            "amount",
+        ),
+        (  # seen live: the acronym was dropped
+            "It contains DNA, the genetic material that controls everything the cell does.",
+            "She's the diva holding the genetic material, controlling everything the cell does.",
+            "DNA",
+        ),
         (
             "The nucleus doesn't release energy for the cell.",
             "The nucleus releases energy for the cell, honestly.",
@@ -203,6 +213,19 @@ def test_unfaithful_retellings_are_rejected(plain: str, told: str, why: str) -> 
 def test_faithful_retellings_are_accepted(plain: str, told: str) -> None:
     assert narration.rejection(plain, told, VOCAB, []) is None
     assert not narration.is_copy(plain, told)
+
+
+def test_an_amount_may_move_with_what_it_counts() -> None:
+    assert (
+        narration.rejection(
+            "It's a jelly where most of the cell's chemical reactions happen.",
+            "Honestly, the jelly is the party, and most of the chemical reactions in the cell "
+            "happen right there.",
+            set(),
+            [],
+        )
+        is None
+    )
 
 
 def test_multi_word_diagram_names_stay_whole() -> None:

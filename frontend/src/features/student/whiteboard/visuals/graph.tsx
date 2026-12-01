@@ -75,6 +75,7 @@ export function GraphView({
   yRange = DEFAULT_RANGE,
   points = [],
   title,
+  onPick,
 }: {
   functions: readonly PlotFunction[];
   params?: Readonly<Record<string, number>>;
@@ -82,6 +83,8 @@ export function GraphView({
   yRange?: Range;
   points?: readonly PlotPoint[];
   title: string;
+  /** Clicking the graph picks a point (graph coordinates). */
+  onPick?: (x: number, y: number) => void;
 }) {
   const sx = (x: number) => ((x - xRange[0]) / (xRange[1] - xRange[0])) * W;
   const sy = (y: number) => H - ((y - yRange[0]) / (yRange[1] - yRange[0])) * H;
@@ -93,7 +96,20 @@ export function GraphView({
 
   return (
     <figure className="overflow-hidden rounded-2xl border border-border bg-surface">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} className="block h-auto w-full" data-testid="graph">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={title}
+        className={`block h-auto w-full ${onPick ? "cursor-crosshair" : ""}`}
+        data-testid="graph"
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          if (!onPick || box.width === 0 || box.height === 0) return;
+          const u = (event.clientX - box.left) / box.width;
+          const v = (event.clientY - box.top) / box.height;
+          onPick(xRange[0] + u * (xRange[1] - xRange[0]), yRange[1] - v * (yRange[1] - yRange[0]));
+        }}
+      >
         <defs>
           <clipPath id={clipId}>
             <rect width={W} height={H} />

@@ -25,10 +25,18 @@ export function AIBoard({
   upTo: requested,
   onUpToChange,
   hasPresenter = false,
+  still = false,
+  steps = true,
+  clearedNote = "The instructor cleared the board.",
 }: {
   timeline: readonly BoardOp[];
   upTo: number;
   hasPresenter?: boolean;
+  /** Showing an earlier board: nothing is being written, so nothing animates or scrolls. */
+  still?: boolean;
+  /** Offer Previous / Next step. */
+  steps?: boolean;
+  clearedNote?: string;
   onUpToChange: (upTo: number) => void;
 }) {
   const total = timeline.length;
@@ -40,6 +48,24 @@ export function AIBoard({
   const written = useRef(upTo);
   // Lines already on the board when it first rendered are shown at once, never re-written.
   const [initialKeys] = useState(() => new Set(items.map((i) => i.key)));
+
+  // The answer area opening under the board makes the board shorter: keep the newest line in view.
+  useEffect(() => {
+    const scroller = listRef.current?.closest(".overflow-y-auto");
+    if (still || !scroller || typeof ResizeObserver === "undefined") return;
+    let height = scroller.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const next = scroller.clientHeight;
+      const last = listRef.current?.lastElementChild;
+      if (next < height - 8 && last) {
+        const below = last.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+        if (below > -8) scroller.scrollBy?.({ top: below + 32 });
+      }
+      height = next;
+    });
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [still]);
 
   // Keep what the tutor is writing in view (it writes while it talks): the newest item, and
   // above all the active part of it (e.g. the label just drawn on a tall figure).
@@ -67,7 +93,7 @@ export function AIBoard({
     <div className="space-y-4">
       {items.length === 0 ? (
         <p className="py-10 text-center font-hand text-xl text-muted">
-          {upTo === 0 ? "Press Next step to start the working." : "The instructor cleared the board."}
+          {upTo === 0 ? "Press Next step to start the working." : clearedNote}
         </p>
       ) : (
         <ol ref={listRef} className="space-y-3" aria-live="polite" aria-label="Instructor's working">
@@ -83,7 +109,11 @@ export function AIBoard({
         </ol>
       )}
 
-      <div className={`flex flex-wrap items-center gap-2 border-t border-border/70 pt-3 ${hasPresenter ? "max-sm:pr-28" : ""}`}>
+      <div
+        className={`flex-wrap items-center gap-2 border-t border-border/70 pt-3 ${hasPresenter ? "max-sm:pr-28" : ""} ${
+          still || !steps ? "hidden" : "flex"
+        }`}
+      >
         <button
           type="button"
           onClick={() => set(upTo - 1)}

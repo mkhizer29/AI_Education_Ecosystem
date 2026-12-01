@@ -187,15 +187,25 @@ function figureHeight(parts: FigurePart[]): number {
   return Math.ceil(bottom) + 32;
 }
 
+/** Parts the student can choose (a diagram question). */
+export type FigurePick = {
+  parts: readonly string[];
+  picked: string | null;
+  disabled: boolean;
+  onPick: (part: string) => void;
+};
+
 export function FigureView({
   spec,
   active = false,
   animate = true,
+  pick,
 }: {
   spec: FigureSpec;
   /** This figure holds the board's newest item: mark its active label for the tutor's hand. */
   active?: boolean;
   animate?: boolean;
+  pick?: FigurePick;
 }) {
   // Parts already drawn when the figure first renders (a restored board) are not redrawn.
   const [shown] = useState(() => new Set(animate ? [] : spec.parts.map((p) => p.id)));
@@ -216,10 +226,14 @@ export function FigureView({
           const ly = py(part.label_y ?? part.y);
           const isActive = active && spec.active === part.id;
           const [x1, y1, x2, y2] = part.label ? leader(part, lx, ly) : [0, 0, 0, 0];
+          const pickable = pick?.parts.includes(part.id) ?? false;
           return (
             <g
               key={part.id}
-              className={fresh ? "fig-part fig-new" : "fig-part"}
+              onClick={pickable && !pick?.disabled ? () => pick?.onPick(part.id) : undefined}
+              className={`${fresh ? "fig-part fig-new" : "fig-part"} ${pickable ? "fig-pick" : ""} ${
+                pickable && pick?.picked === part.id ? "fig-picked" : ""
+              }`}
               style={{ "--step": step } as CSSProperties}
               data-part={part.id}
               data-board-active={isActive && !part.label ? "true" : undefined}

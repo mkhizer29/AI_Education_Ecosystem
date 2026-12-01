@@ -199,6 +199,8 @@ def test_explaining_again_never_repeats_the_same_words(client: TestClient) -> No
 
 def test_asking_for_a_picture_gets_the_picture(client: TestClient) -> None:
     session = start(client, SLE)
-    message = post(client, session["session_id"], "show me a graph").json()["instructor_message"]
-    assert message["tutor"]["strategy"] == "visual"
-    assert any(a["type"] == "plot_function" for a in message["whiteboard_actions"])
+    for _ in range(2):  # asking again still gets the picture, not some other style
+        r = post(client, session["session_id"], "show me a picture")
+        message = r.json()["instructor_message"]
+        assert message["tutor"]["strategy"] == "visual"
+        assert any(a["type"] == "plot_function" for a in message["whiteboard_actions"])

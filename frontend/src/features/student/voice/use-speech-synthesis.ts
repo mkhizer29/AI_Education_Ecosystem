@@ -47,8 +47,9 @@ export function useSpeechSynthesis(options: { lang?: string; rate?: number } = {
     (
       id: string,
       text: string,
-      onDone?: () => void,
+      onDone?: (succeeded?: boolean) => void,
       tone?: { rate?: number; pitch?: number },
+      events?: { onStart?: () => void; onProgress?: (share: number) => void },
     ): boolean => {
       const p = player();
       if (!p) {
@@ -56,7 +57,7 @@ export function useSpeechSynthesis(options: { lang?: string; rate?: number } = {
         return false;
       }
       setError(null);
-      return p.speak(id, text, onDone, tone);
+      return p.speak(id, text, onDone, tone, events);
     },
     [player],
   );

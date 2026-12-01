@@ -740,7 +740,7 @@ def _scaling_question(rng: Random, difficulty: str) -> QuestionSpec:
         f"Multiply all three terms by {k}: {lin_speech(*expected)}.",
         [
             _math(f"{k} \\times ({lin(*e).split(' =')[0]}) = {k} \\times {_latex_num(e[2])}"),
-            _math(lin(*expected), "w", f"\\times {k}"),
+            _math(lin(*expected), "w", f"\u00d7 {k}"),
             _hl("w", "every term scaled", "green"),
         ],
     )

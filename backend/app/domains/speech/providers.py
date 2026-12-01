@@ -84,6 +84,7 @@ class KokoroProvider:
         self._dir = model_dir
         self._threads = threads
         self._engine: Any = None
+        self._warming = False
         self._lock = threading.Lock()  # one line at a time: the model uses every core it gets
 
     def check(self) -> str | None:
@@ -116,6 +117,22 @@ class KokoroProvider:
             self._engine = Kokoro.from_session(session, str(self._dir / KOKORO_VOICES))
             logger.info("Kokoro voice model loaded")
         return self._engine
+
+    def warm(self) -> None:
+        """Load the model in the background, so the first line of a lesson isn't the slow one."""
+        if self._engine is not None or self._warming or self.check():
+            return
+        self._warming = True
+
+        def load() -> None:
+            try:
+                self.synthesize("Ready.", "af_heart", 1.0, 0.5)
+            except Exception as exc:  # the first real line will report it
+                logger.info("Voice model warm-up failed: %s", exc)
+            finally:
+                self._warming = False
+
+        threading.Thread(target=load, name="voice-warm-up", daemon=True).start()
 
     def synthesize(self, text: str, voice_id: str, speed: float, exaggeration: float) -> bytes:
         if voice_id not in KOKORO_CAST:

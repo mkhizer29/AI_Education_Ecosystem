@@ -194,8 +194,8 @@ def _next_style(
     not tried yet in this unit, so nobody hears the same explanation twice in a row."""
     unit = current_unit(state)
     available = _styles(pack, unit["unit_id"])
-    if requested and requested in available and requested != state["strategy"]:
-        return requested
+    if requested and requested in available:
+        return requested  # they asked for it by name, even if it is the style in use
     tried = set(unit["strategies_tried"]) | {state["strategy"]}
     preferred = state["prefs"].get("teaching_style")
     for style in [preferred, *available]:

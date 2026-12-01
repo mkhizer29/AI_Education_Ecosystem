@@ -40,6 +40,8 @@ export type TutorQuestion = Schemas["TutorQuestion"];
 export type TutorSessionState = Schemas["TutorSessionState"];
 export type TutorPreferences = Schemas["TutorPreferences"];
 export type TutorCatalog = Schemas["TutorCatalog"];
+export type QuestionInteraction = Schemas["QuestionInteraction"];
+export type SpeechCatalog = Schemas["SpeechCatalog"];
 export type StudentLearningMemory = Schemas["StudentLearningMemory"];
 export type ClassLearningSignals = Schemas["ClassLearningSignals"];
 

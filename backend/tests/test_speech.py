@@ -152,6 +152,19 @@ def test_kokoro_explains_what_is_missing(tmp_path: Path, monkeypatch) -> None:
     assert "download_voice_model" in provider.check()
 
 
+def test_opening_the_classroom_warms_the_voice_up(client: TestClient, fake: FakeProvider) -> None:
+    warmed: list[bool] = []
+    fake.warm = lambda: warmed.append(True)  # type: ignore[attr-defined]
+    client.get(f"{API}/catalog")
+    assert warmed == [True]
+
+
+def test_a_missing_model_is_not_warmed(tmp_path: Path) -> None:
+    provider = KokoroProvider(tmp_path)
+    provider.warm()
+    assert provider._warming is False and provider._engine is None
+
+
 class FakeHttp:
     def __init__(self, status: int = 200, content: bytes = WAV) -> None:
         self.status, self.content, self.sent = status, content, []

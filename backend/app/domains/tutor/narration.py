@@ -84,6 +84,9 @@ _STOP = {
 }  # fmt: skip
 CONTENT_SHARE = 0.7  # of a sentence's longer content words a retelling has to keep
 COPY_RATIO = 0.9  # more similar than this is a copy, not a retelling
+_ACRONYM = re.compile(r"\b[A-Z]{2,5}\b")
+_AMOUNT_WORD = re.compile(r"\b(most|many|few|fewer|some|all|every|both|half|only)\b", re.I)
+AMOUNT_REACH = 6  # an amount must stay this close to the thing it counts
 _AMOUNTS = [(r"most", r"all|every|only"), (r"some", r"all|every|no"), (r"all|every", r"some|most")]
 
 
@@ -209,6 +212,11 @@ def rejection(
         return f"dropped {sorted(need - have)}"
     if have - need:
         return f"brought in {sorted(have - need)}"
+    lost = set(_ACRONYM.findall(plain_c)) - set(_ACRONYM.findall(plain_r)) - {"OK"}
+    if lost:
+        return f"dropped {sorted(lost)}"
+    if moved := _moved_amount(plain_c, plain_r):
+        return f"changed an amount ('{moved}')"
     content = {_stem(w) for w in content_words(plain_c)}
     if content:
         kept = {c for c in content if re.search(rf"\b{re.escape(c)}", plain_r, re.I)}
@@ -240,6 +248,23 @@ def rejection(
         return "unsafe wording"
     if safety.reveals_answer(plain_r, forbidden):
         return "reveals the answer"
+    return None
+
+
+def _moved_amount(plain: str, retold: str) -> str | None:
+    """An amount that no longer counts what it counted: "most of the reactions happen" must not
+    become "the reactions throw the most drama". Returns the amount word."""
+    for m in _AMOUNT_WORD.finditer(plain):
+        after = re.findall(r"[A-Za-z']+", plain[m.end() :])[:AMOUNT_REACH]
+        counted = {_stem(w) for w in after if len(w) >= 5 and w.lower() not in _STOP}
+        if not counted:
+            continue
+        for hit in re.finditer(rf"\b{m[1]}\b", retold, re.I):
+            near = re.findall(r"[A-Za-z']+", retold[hit.end() :])[: AMOUNT_REACH + 2]
+            if any(w.lower().startswith(c) for w in near for c in counted):
+                break
+        else:
+            return m[1].lower()
     return None
 
 

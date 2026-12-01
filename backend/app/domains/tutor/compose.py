@@ -615,7 +615,7 @@ def compose(
         role = "ask" if plan.new_question else "reask"
         lead = lead_in(role)
         b.speak(
-            f"{lead} {question.prompt.replace(chr(10), ' ')}".strip(),
+            f"{lead} {_one_line(question.prompt)}".strip(),
             f"{lead} {question.prompt_speech}".strip(),
             "point",
             "curious",
@@ -685,6 +685,11 @@ def compose(
         events=b.events,
         rendered_by="llm" if rendered.opening or retold else "offline",
     )
+
+
+def _one_line(prompt: str) -> str:
+    """A multi-line prompt as running text; equations on their own lines get a comma between."""
+    return re.sub(r"\$\n\$", "$, $", prompt).replace("\n", " ")
 
 
 def _key_terms(state: dict[str, Any], pack: TopicPack) -> list[str]:

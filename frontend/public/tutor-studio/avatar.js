@@ -88,7 +88,7 @@ function startAvatar() {
   const draw=gl?makeGpuRenderer(mesh):makeCanvasRenderer(mesh);
   if(!draw){canvas.hidden=true;document.getElementById("reset").hidden=true;return}
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-  let gesture="idle", aim=null, yaw=boardMode?-.2:.25, startX=null, speaking=false, active=true, frame=0, previous=-100;
+  let gesture="idle", aim=null, mouthLevel=null, yaw=boardMode?-.2:.25, startX=null, speaking=false, active=true, frame=0, previous=-100;
   canvas.onpointerdown=e=>{startX=e.clientX;canvas.setPointerCapture(e.pointerId)};
   canvas.onpointermove=e=>{if(startX!==null){yaw+=(e.clientX-startX)*.012; startX=e.clientX; schedule()}};
   canvas.onpointercancel=canvas.onpointerup=()=>{startX=null};
@@ -108,6 +108,11 @@ function startAvatar() {
     if(e.data?.type==="tutor-speaking"){
       speaking=e.data.active===true; schedule();
     }
+    // Loudness of the narration (0-1), or null when there is no audio to follow.
+    if(e.data?.type==="tutor-mouth"){
+      mouthLevel=typeof e.data.level==="number"&&isFinite(e.data.level)?Math.min(1,Math.max(0,e.data.level)):null;
+      schedule();
+    }
   });
   mesh.length=0;
   function schedule(){if(!frame && active && !document.hidden)frame=requestAnimationFrame(render)}
@@ -123,7 +128,7 @@ function startAvatar() {
     const reach=aim===null?null:-Math.min(2.4,Math.max(.35,aim/98*1.18));
     const arm=gesture==="write"?(reach??-.85)+.10*Math.sin(motion*13):gesture==="point"?(reach??-1.18):-.05;
     const nod=gesture==="nod"?.12*Math.sin(motion*7):0;
-    draw(w,h,yaw,motion,speaking && !reduce.matches,arm,.149+nod);
+    draw(w,h,yaw,motion,speaking && !reduce.matches,arm,.149+nod,mouthLevel);
     portrait.hidden=true;
     if(!reduce.matches)schedule();
   }
@@ -185,7 +190,7 @@ function makeGpuRenderer(mesh){
   const uniforms=Object.fromEntries(["yaw","bob","aspect","blink","mouth","arm","tilt"].map(k=>[k,gl.getUniformLocation(program,k)]));
   gl.enable(gl.DEPTH_TEST);
   const count=mesh.length/10;
-  return function draw(w,h,yaw,motion,speaking,arm,tilt){
+  return function draw(w,h,yaw,motion,speaking,arm,tilt,level){
     gl.uniform1f(uniforms.arm,arm);gl.uniform1f(uniforms.tilt,tilt);
     gl.viewport(0,0,w,h);
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -193,7 +198,7 @@ function makeGpuRenderer(mesh){
     gl.uniform1f(uniforms.bob,Math.sin(motion*2)*.045);
     gl.uniform1f(uniforms.aspect,w/h);
     gl.uniform1f(uniforms.blink,1-.88*Math.pow(Math.max(0,Math.sin(motion*1.3)),100));
-    gl.uniform1f(uniforms.mouth,speaking?1.8+1.15*Math.sin(motion*19):1);
+    gl.uniform1f(uniforms.mouth,!speaking?1:level===null?1.8+1.15*Math.sin(motion*19):1+3.2*level);
     gl.drawArrays(gl.TRIANGLES,0,count);
   };
 }
@@ -207,12 +212,12 @@ function makeCanvasRenderer(mesh) {
     const points=[0,10,20].map(offset=>mesh.slice(i+offset,i+offset+3));
     triangles.push({points, normal:mesh.slice(i+3,i+6), color:mesh.slice(i+6,i+9), group:mesh[i+9]});
   }
-  return function draw(w,h,yaw,time,speaking,arm,tilt){
+  return function draw(w,h,yaw,time,speaking,arm,tilt,level){
     const ct=Math.cos(tilt), st=Math.sin(tilt);
     yaw+=.035*Math.sin(time*1.1);
     const co=Math.cos(yaw), si=Math.sin(yaw), scale=Math.min(h,w/.89)*.24;
     const bob=.045*Math.sin(time*2), blink=1-.88*Math.pow(Math.max(0,Math.sin(time*1.3)),100);
-    const mouth=speaking?1.8+1.15*Math.sin(time*19):1;
+    const mouth=!speaking?1:level===null?1.8+1.15*Math.sin(time*19):1+3.2*level;
     const visible=[];
     for(const t of triangles){
       let [a,b,c]=t.normal;

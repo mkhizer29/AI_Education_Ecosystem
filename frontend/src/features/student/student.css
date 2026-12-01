@@ -651,3 +651,39 @@ body:has(.student-theme) {
     transform: rotate(var(--aim));
   }
 }
+
+/* --- Mouth follows the sound (voice/mouth.ts sets --mouth and data-lipsync) ---------------- */
+[data-lipsync="true"] .tutor-svg[data-talking="true"] .t-mouth-talk {
+  animation: none;
+  transform: scale(calc(0.85 + var(--mouth, 0) * 0.25), calc(0.18 + var(--mouth, 0) * 1.25));
+  transition: transform 60ms linear;
+}
+
+/* --- Diagram questions: parts can be clicked ------------------------------------------------ */
+.fig .fig-pick {
+  cursor: pointer;
+}
+.fig .fig-pick .fig-line {
+  transition:
+    stroke-width 150ms ease,
+    stroke 150ms ease;
+}
+.fig .fig-pick:hover .fig-line:not(.fig-leader):not(.fig-detail),
+.fig .fig-picked .fig-line:not(.fig-leader):not(.fig-detail) {
+  stroke: var(--accent);
+  stroke-width: 4.5;
+}
+.fig .fig-picked .fig-text {
+  fill: var(--accent);
+  font-weight: 700;
+}
+/* A wide invisible-feeling target around small parts. */
+.fig .fig-pick .fig-text {
+  font-size: 26px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lipsync="true"] .tutor-svg[data-talking="true"] .t-mouth-talk {
+    transition: none;
+    transform: none;
+  }
+}

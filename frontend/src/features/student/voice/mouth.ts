@@ -1,0 +1,81 @@
+/**
+ * How open the tutor's mouth is right now (0-1), from the sound being played. Published as the CSS
+ * variable `--mouth` on the document (SVG tutors) and as an event (the 3D rig). `data-lipsync` on
+ * the document says whether the level follows real audio, so the characters know whether to use
+ * it or their generic talking animation.
+ */
+
+export const MOUTH_EVENT = "classroom:mouth";
+
+export function setMouth(level: number | null): void {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  if (level === null) {
+    root.removeAttribute("data-lipsync");
+    root.style.removeProperty("--mouth");
+  } else {
+    root.setAttribute("data-lipsync", "true");
+    root.style.setProperty("--mouth", level.toFixed(2));
+  }
+  window.dispatchEvent(new CustomEvent<number | null>(MOUTH_EVENT, { detail: level }));
+}
+
+let context: AudioContext | null = null;
+
+function audioContext(): AudioContext | null {
+  if (context) return context;
+  const Ctor = typeof window === "undefined" ? undefined : window.AudioContext;
+  if (!Ctor) return null;
+  try {
+    context = new Ctor();
+  } catch {
+    context = null;
+  }
+  return context;
+}
+
+/**
+ * Follow the loudness of a playing audio element. Returns a function that stops following. If the
+ * browser can't analyse audio, the element simply plays and the generic animation is used.
+ */
+export function followMouth(audio: HTMLAudioElement): () => void {
+  const ctx = audioContext();
+  if (!ctx || ctx.state !== "running") {
+    void ctx?.resume().catch(() => {});
+    return () => {};
+  }
+  let frame = 0;
+  let analyser: AnalyserNode;
+  let source: MediaElementAudioSourceNode;
+  try {
+    source = ctx.createMediaElementSource(audio);
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    analyser.connect(ctx.destination);
+  } catch {
+    return () => {};
+  }
+  const samples = new Uint8Array(analyser.fftSize);
+  let smooth = 0;
+  const tick = () => {
+    analyser.getByteTimeDomainData(samples);
+    let sum = 0;
+    for (const s of samples) sum += ((s - 128) / 128) ** 2;
+    const level = Math.min(1, Math.sqrt(sum / samples.length) * 5);
+    smooth = level > smooth ? level : smooth * 0.72 + level * 0.28; // open fast, close softly
+    setMouth(smooth);
+    frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+  return () => {
+    cancelAnimationFrame(frame);
+    try {
+      source.disconnect();
+      analyser.disconnect();
+    } catch {
+      // already gone
+    }
+    setMouth(null);
+  };
+}
