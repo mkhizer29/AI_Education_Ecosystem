@@ -77,6 +77,12 @@ Personalities tell the **whole turn**, not just the opening (`narration.py`, `de
   negations and opposites unchanged; no invented mark allocations; not a copy; asks nothing. A beat
   that fails is told with the checked sentence plus the personality's own lines, on its own.
 * With no model, every beat is told that second way, so personalities still differ offline.
+  The added lines are transitions, not padding: an opener leads into a block (never naming the
+  part about to be drawn), a short link carries a long explanation from one drawing to the next
+  (intensity 3 only), and a tail lands the block (intensity 2 and 3). A lesson opens greeting →
+  hook → "here's the plan" → first idea → example → question; nothing is asked before it is taught.
+* The model is told its lines are one continuous telling: lines marked `continues` carry on with a
+  transition instead of restarting, re-greeting or repeating a catchphrase.
 * Tone, gesture and pauses (`SpeakEvent.pause_after_ms`) also come from the personality.
 
 These are strict word checks, not proof of meaning: a fluent but slightly loose comparison can

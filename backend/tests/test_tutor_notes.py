@@ -115,7 +115,7 @@ def test_the_plan_is_said_before_the_first_idea_and_nothing_is_asked_before_it_i
 ) -> None:
     message = start(client)["messages"][0]
     lines = [e["text"] for e in message["tutor"]["events"] if e["type"] == "speak"]
-    plan = next(i for i, t in enumerate(lines) if "Here's the plan" in t)
+    plan = next(i for i, t in enumerate(lines) if "First, inside an animal cell." in t)
     explain = next(i for i, t in enumerate(lines) if "cell membrane" in t)
     hook = next(i for i, t in enumerate(lines) if "30 trillion" in t)
     assert hook < plan < explain < len(lines) - 1

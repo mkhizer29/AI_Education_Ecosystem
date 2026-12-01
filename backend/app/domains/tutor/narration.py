@@ -342,24 +342,35 @@ def lead_in(personality: str, role: str, rng: Random, seen: dict[str, list[int]]
     return _pick(options, f"{personality}.{role}.lead", rng, seen, None)
 
 
+# The block already announces itself ("Watch how I'd answer one", "Here's another one"): an
+# opener in front of it would say the same thing twice.
+_ANNOUNCES = re.compile(r"^\s*(?:watch\b|here'?s\b|here is\b|let me (?:show|tell)\b)", re.I)
+
+
 def wrap_offline(
     beat: Beat, personality: str, intensity: int, rng: Random, seen: dict[str, list[int]]
 ) -> tuple[str, str]:
-    """Checked sentences, word for word, with the personality's lines around them."""
+    """Checked sentences, word for word, with the personality's lines around them.
+
+    The lines are transitions, never padding: an opener leads into a block (its first beat), a
+    short link carries a long explanation on from one drawing to the next, and a tail lands the
+    block (its last beat). An opener never names the part being drawn, so nothing is announced
+    before the block's own first sentence sets it up.
+
+    Intensity 1 (subtle): openers only. 2 (expressive): openers and tails. 3 (full): openers,
+    links between every beat of an explanation, and tails.
+    """
     d = delivery.get(personality)
     text, speech = beat.event["text"], beat.event["speech_text"]
-    leads, tails = d.leads.get(beat.role) or [], d.tails.get(beat.role) or []
-    index = beat.event["beat"]
-    focus = focus_of(beat)
-    if intensity <= 1:
-        use_lead, use_tail = beat.first, False
-    elif intensity == 2:
-        use_lead, use_tail = beat.first or (index % 2 == 0 and not beat.last), beat.last
-    else:
-        use_lead, use_tail = True, beat.last or not beat.first
     key = f"{personality}.{beat.role}"
-    lead = _pick(leads, key + ".lead", rng, seen, focus) if use_lead else ""
-    tail = _pick(tails, key + ".tail", rng, seen, focus) if use_tail else ""
+    lead = tail = ""
+    if beat.first:
+        if beat.role not in ("example", "worked") or not _ANNOUNCES.search(text):
+            lead = _pick(d.leads.get(beat.role) or [], key + ".lead", rng, seen, None)
+    elif intensity >= 3:
+        lead = _pick(d.links.get(beat.role) or [], key + ".link", rng, seen, focus_of(beat))
+    if beat.last and intensity >= 2:
+        tail = _pick(d.tails.get(beat.role) or [], key + ".tail", rng, seen, None)
     join = lambda body: " ".join(p for p in (lead, body, tail) if p)  # noqa: E731
     return join(text), join(speech)
 
@@ -411,14 +422,22 @@ under "keep" literally;
 "most", "many" and "both" exactly as they are;
 - copy tokens like [[M1]] exactly, once each, in the same order, and write no other maths;
 - 1 to 3 sentences, up to twice the original length; never ask the student anything or end with a \
-question; plain text, no emoji."""
+question; plain text, no emoji.
+
+The lines are one continuous telling, in order. A line marked "continues" carries on from the \
+line before it: link it with a natural transition ("and then", "now", "next"), never greet, \
+restart the story or reuse the catchphrase you just used. Don't pad: no stock reassurance or \
+filler that says nothing."""
 
 
 def performance_lines(beats: list[Beat]) -> list[dict[str, Any]]:
     lines = []
     for i, beat in enumerate(beats):
         text, _ = tokenise(beat.event["text"])
-        lines.append({"id": i, "plain": text, "keep": content_words(text)})
+        line: dict[str, Any] = {"id": i, "plain": text, "keep": content_words(text)}
+        if not beat.first:
+            line["continues"] = True
+        lines.append(line)
     return lines
 
 

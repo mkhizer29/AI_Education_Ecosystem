@@ -554,11 +554,11 @@ class BlueprintPack:
         board += [{"type": "write_text", "text": f"{i}. {t}"} for i, t in enumerate(titles, 1)]
         named = [_mid(t) for t in titles]
         if len(named) == 1:
-            said = f"Here's the plan: {named[0]}."
+            said = f"Just one idea today: {named[0]}."
         elif len(named) == 2:
-            said = f"Here's the plan. First, {named[0]}. Then, {named[1]}."
+            said = f"First, {named[0]}. Then, {named[1]}."
         else:
-            said = (f"Here's the plan. First, {named[0]}. Then, {', then '.join(named[1:-1])}. "
+            said = (f"First, {named[0]}. Then, {', then '.join(named[1:-1])}. "
                     f"And finally, {named[-1]}.")  # fmt: skip
         return Explanation(said, to_speech(said), board)
 

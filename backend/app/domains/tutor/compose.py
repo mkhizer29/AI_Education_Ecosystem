@@ -600,7 +600,7 @@ def compose(
         if callable(agenda):
             # What we'll cover: said plainly and written as the first notes.
             plan_of = agenda()
-            lead = lead_in("agenda")
+            lead = lead_in("agenda") or "Here's the plan."
             b.speak(f"{lead} {plan_of.text}".strip(), f"{lead} {plan_of.speech}".strip(),
                     "point", role="agenda")  # fmt: skip
             b.board(plan_of.board)

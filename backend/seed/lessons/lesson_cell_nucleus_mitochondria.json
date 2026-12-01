@@ -54,8 +54,8 @@
       },
       "examples": [
         {
-          "text": "Watch how I'd answer one. A cell needs to make a new protein, so which part tells it how? The nucleus, because its DNA holds the instructions for making proteins. Notice that I named the part and gave the reason.",
-          "speech": "Watch how I'd answer one. A cell needs to make a new protein, so which part tells it how? The nucleus, because its D N A holds the instructions for making proteins. Notice that I named the part and gave the reason.",
+          "text": "A cell needs to make a new protein, so which part tells it how? The nucleus, because its DNA holds the instructions for making proteins. Notice that I named the part and gave the reason.",
+          "speech": "A cell needs to make a new protein, so which part tells it how? The nucleus, because its D N A holds the instructions for making proteins. Notice that I named the part and gave the reason.",
           "board": [
             {"type": "write_text", "text": "Q: Which part has the instructions for a protein?"},
             {"type": "write_text", "text": "A: Nucleus, because its DNA holds the instructions", "ref": "ans"},
