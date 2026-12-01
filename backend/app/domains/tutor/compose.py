@@ -257,10 +257,11 @@ def offline_opening(plan: TurnPlan, state: dict[str, Any], rng: Random) -> str:
 
     topic = state.get("topic_name") or "this topic"
 
+    mild = bool(prefs.get("mild_language"))
+
     def say(situation: str, **values: str) -> str:
-        return personality.line(
-            pid, situation, rng, intensity, maths=_is_maths(state), name=name, topic=topic, **values
-        )
+        return personality.line(pid, situation, rng, intensity, maths=_is_maths(state), mild=mild,
+                                name=name, topic=topic, **values)  # fmt: skip
 
     parts: list[str] = []
     if plan.move == "introduce":
@@ -469,10 +470,11 @@ def _checked_opening(
         return None
     pending = pending_question(state)
     forbidden = pending.forbidden if pending else []
-    if safety.is_unsafe_output(text) or safety.reveals_answer(text, forbidden):
+    mild = bool(state["prefs"].get("mild_language"))
+    if safety.is_unsafe_output(text, mild) or safety.reveals_answer(text, forbidden):
         logger.warning("Tutor opening rejected by the safety/answer guard")
         return None
-    if not speech or len(speech.split()) > words * 2 or safety.is_unsafe_output(speech):
+    if not speech or len(speech.split()) > words * 2 or safety.is_unsafe_output(speech, mild):
         speech = to_speech(text)
     return text, speech
 
@@ -563,7 +565,7 @@ def compose(
     seen: dict[str, list[int]] = state.setdefault("lines_used", {})
 
     def lead_in(role: str) -> str:
-        return narration.lead_in(pid, role, rng, seen)
+        return narration.lead_in(pid, role, rng, seen, intensity)
 
     b = _Builder()
     if plan.assessment and plan.assessment.verdict != "unclear":
@@ -711,8 +713,9 @@ def compose(
     if opening is not None:
         opening.event["text"], opening.event["speech_text"] = opening_text, opening_speech
     retold = narration.apply(
-        b.told, pid, intensity, rng, seen, rendered.beats, vocab, forbidden, _plain
-    )
+        b.told, pid, intensity, rng, seen, rendered.beats, vocab, forbidden, _plain,
+        mild_language=bool(prefs.get("mild_language")),
+    )  # fmt: skip
 
     suggestions = (
         ["Give me a hint", "Explain it differently", "Another example", "Skip"]

@@ -388,8 +388,22 @@ describe("your tutor", () => {
     expect(mocks.POST.mock.calls[0][1].body.preferences).toMatchObject({ personality: "playful_savage", intensity: 3 });
     fireEvent.click(screen.getByRole("button", { name: "Your tutor" }));
     fireEvent.click(screen.getByRole("tab", { name: "Personality" }));
-    await act(async () => fireEvent.click(screen.getByRole("radio", { name: /Juicy gossip/ })));
+    await act(async () => fireEvent.click(screen.getByRole("radio", { name: /Juicy tea/ })));
     expect(mocks.PATCH.mock.calls[0][1].body).toEqual({ student_id: "stu_demo_ali", personality: "juicy_gossip", intensity: 3 });
+  });
+
+  it("keeps language school-safe unless an 18+ student opts in", async () => {
+    mocks.PATCH.mockImplementation(() => ok({ custom_instructions_adjusted: false }));
+    render(<ClassroomView lesson={LESSON} />);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start lesson" })));
+    expect(mocks.POST.mock.calls[0][1].body.preferences).toMatchObject({ mild_language: false });
+    fireEvent.click(screen.getByRole("button", { name: "Your tutor" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Personality" }));
+    const optIn = screen.getByRole("checkbox", { name: /Allow mild language\s*18\+/ }) as HTMLInputElement;
+    expect(optIn.checked).toBe(false);
+    await act(async () => fireEvent.click(optIn));
+    expect(mocks.PATCH.mock.calls[0][1].body).toEqual({ student_id: "stu_demo_ali", mild_language: true });
   });
 
   it("says so when a change couldn't be saved, and puts it back", async () => {

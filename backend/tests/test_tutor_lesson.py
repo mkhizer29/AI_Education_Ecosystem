@@ -445,7 +445,7 @@ def test_model_phrases_the_turn_in_character(llm_client) -> None:
     assert turn["rendered_by"] == "llm"
     assert session["messages"][0]["text"].startswith("Hey Ali! Two clues")
     system = fake.calls[0]["system"]
-    assert "Juicy gossip" in system and "cricket" in system
+    assert "Juicy tea" in system and "cricket" in system
     assert "Never insult" in system and "Move: introduce" in system
 
 

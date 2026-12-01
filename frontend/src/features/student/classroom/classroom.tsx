@@ -92,6 +92,7 @@ export function ClassroomView({
       pace: preferences.prefs.pace,
       teaching_style: preferences.prefs.teaching_style ?? undefined,
       custom_instructions: preferences.prefs.custom_instructions ?? undefined,
+      mild_language: preferences.prefs.mild_language,
     });
   };
 

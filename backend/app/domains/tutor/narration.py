@@ -188,6 +188,7 @@ def rejection(
     vocab: set[str],
     forbidden: list[str],
     names: list[str] | None = None,
+    mild_language: bool = False,
 ) -> str | None:
     """Why this retelling can't be used, or None if it is faithful. Both are tokenised."""
     if not retold.strip():
@@ -246,7 +247,7 @@ def rejection(
                 return "negated a key term"
     if _ASKS_STUDENT.search(plain_r) or plain_r.rstrip().endswith("?"):
         return "asked the student"
-    if safety.is_unsafe_output(_without_words(plain_r, plain_c)):
+    if safety.is_unsafe_output(_without_words(plain_r, plain_c), mild_language):
         return "unsafe wording"
     if safety.reveals_answer(plain_r, forbidden):
         return "reveals the answer"
@@ -336,9 +337,14 @@ def _pick(
     return line
 
 
-def lead_in(personality: str, role: str, rng: Random, seen: dict[str, list[int]]) -> str:
-    """The personality's own line before a hint, a question, an example, ..."""
+def lead_in(
+    personality: str, role: str, rng: Random, seen: dict[str, list[int]], intensity: int = 2
+) -> str:
+    """The personality's own line before a hint, a question, the plan, ... At intensity 1 it is
+    always the shortest, plainest one."""
     options = delivery.get(personality).leads.get(role) or []
+    if intensity <= 1 and options:
+        return min(options, key=len)
     return _pick(options, f"{personality}.{role}.lead", rng, seen, None)
 
 
@@ -348,7 +354,12 @@ _ANNOUNCES = re.compile(r"^\s*(?:watch\b|here'?s\b|here is\b|let me (?:show|tell
 
 
 def wrap_offline(
-    beat: Beat, personality: str, intensity: int, rng: Random, seen: dict[str, list[int]]
+    beat: Beat,
+    personality: str,
+    intensity: int,
+    rng: Random,
+    seen: dict[str, list[int]],
+    mild_language: bool = False,
 ) -> tuple[str, str]:
     """Checked sentences, word for word, with the personality's lines around them.
 
@@ -370,7 +381,10 @@ def wrap_offline(
     elif intensity >= 3:
         lead = _pick(d.links.get(beat.role) or [], key + ".link", rng, seen, focus_of(beat))
     if beat.last and intensity >= 2:
-        tail = _pick(d.tails.get(beat.role) or [], key + ".tail", rng, seen, None)
+        tails = d.tails.get(beat.role) or []
+        if mild_language and intensity >= 3:  # 18+ opt-in: now and then, at full intensity
+            tails = [*tails, *d.mild_tails.get(beat.role, [])]
+        tail = _pick(tails, key + (".tail+" if mild_language else ".tail"), rng, seen, None)
     join = lambda body: " ".join(p for p in (lead, body, tail) if p)  # noqa: E731
     return join(text), join(speech)
 
@@ -467,6 +481,7 @@ def apply(
     vocab: set[str],
     forbidden: list[str],
     clean: Any,
+    mild_language: bool = False,
 ) -> int:
     """Voice every beat in place. Returns how many beats use the model's retelling."""
     d = delivery.get(personality)
@@ -475,7 +490,7 @@ def apply(
     used = 0
     for beat in beats:
         if beat.role not in RETELLABLE:
-            _stage(beat, d)
+            _stage(beat, d, intensity)
             continue
         canonical_text, canonical_speech = beat.event["text"], beat.event["speech_text"]
         i = next((n for n, c in enumerate(candidates) if c is beat), -1)
@@ -483,7 +498,7 @@ def apply(
         if i in retold:
             tokens, spans = tokenise(canonical_text)
             candidate = clean(retold[i])
-            reason = rejection(tokens, candidate, vocab, forbidden, names)
+            reason = rejection(tokens, candidate, vocab, forbidden, names, mild_language)
             if reason is None and personality != "professional_teacher":
                 reason = "copied the original" if is_copy(tokens, candidate) else None
             if reason is None:
@@ -496,19 +511,41 @@ def apply(
             beat.event["speech_text"] = speech_for(text, canonical_text, canonical_speech)
         else:
             beat.event["text"], beat.event["speech_text"] = wrap_offline(
-                beat, personality, intensity, rng, seen
+                beat, personality, intensity, rng, seen, mild_language
             )
-        _stage(beat, d)
+        _stage(beat, d, intensity)
     return used
 
 
-def _stage(beat: Beat, d: delivery.Delivery) -> None:
-    """Tone of voice, pause and body language for the beat's role."""
+# Intensity changes how the tutor behaves, not only what it says: how long it holds a dramatic
+# pause, how much its voice colours each beat, and how much it acts with its body.
+PAUSE_SCALE = {1: 0.4, 2: 1.0, 3: 1.6}
+_TEACHING = {"hook", "agenda", "explain", "example", "worked", "remediate", "skipped", "set_up"}
+_CALM_GESTURES = {"explain", "point", "write", "listen", "idle", "encourage", "wave"}
+_CALMER = {"celebrate": "encourage", "think": "explain"}
+
+
+def _stage(beat: Beat, d: delivery.Delivery, intensity: int = 2) -> None:
+    """Tone of voice, pause and body language for the beat's role, scaled by intensity.
+
+    1 (subtle): teaching beats in a neutral voice, calm gestures only, short pauses.
+    2 (expressive): the personality's tones, gestures and pauses.
+    3 (full): longer dramatic pauses, plus a beat of suspense inside long explanations, and the
+    personality's gesture even on beats that draw (the hand comes off the board to perform).
+    """
     event = beat.event
     tone = d.tones.get(beat.role)
     if tone and beat.role != "opening":
         event["tone"] = tone
+    if intensity <= 1 and beat.role in _TEACHING:
+        event["tone"] = "neutral"
     gesture = d.gestures.get(beat.role)
-    if gesture and not beat.board and beat.role not in ("opening", "recap"):
+    drawing = bool(beat.board) and intensity < 3
+    if gesture and not drawing and beat.role not in ("opening", "recap"):
         event["gesture"] = gesture  # while drawing, the hand stays on the board
-    event["pause_after_ms"] = d.pauses.get(beat.role, 0) if beat.last else 0
+    if intensity <= 1 and event.get("gesture") not in _CALM_GESTURES:
+        event["gesture"] = _CALMER.get(str(event.get("gesture")), "explain")
+    pause = d.pauses.get(beat.role, 0)
+    if not beat.last:
+        pause = pause // 3 if intensity >= 3 and beat.role in _TEACHING else 0
+    event["pause_after_ms"] = min(2000, round(pause * PAUSE_SCALE.get(intensity, 1.0)))

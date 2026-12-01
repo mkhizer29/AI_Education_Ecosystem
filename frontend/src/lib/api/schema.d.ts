@@ -3170,6 +3170,11 @@ export interface components {
              */
             intensity?: number;
             /**
+             * Mild Language
+             * @description 18+ opt-in, off by default (school-safe). Lets playful personalities use occasional mild swearing ('damn', 'hell', 'crap') aimed at the situation or the mistake, never at the student. Strong profanity, slurs and put-downs stay blocked.
+             */
+            mild_language?: boolean;
+            /**
              * Pace
              * @enum {string}
              */
@@ -3411,6 +3416,8 @@ export interface components {
             custom_instructions?: string | null;
             /** Intensity */
             intensity?: number | null;
+            /** Mild Language */
+            mild_language?: boolean | null;
             /** Pace */
             pace?: ("auto" | "slower" | "faster") | null;
             /** Personality */

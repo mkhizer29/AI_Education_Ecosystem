@@ -10,7 +10,14 @@ _UNSAFE_OUTPUT = re.compile(
     r"\b(stupid|idiot(?:ic)?|dumb(?:est)?|moron(?:ic)?|brainless|clueless|useless|worthless|"
     r"pathetic|hopeless|loser|lazy|ugly|fat|retard(?:ed)?|incompetent|imbecile|"
     r"shut up|hate you|give up|you'?ll never|never (?:going to|gonna) (?:get|learn|understand)|"
-    r"fuck\w*|shit\w*|bitch\w*|bastard|asshole|damn|crap|wtf|kill yourself|kys)\b",
+    r"fuck\w*|shit\w*|bitch\w*|bastard|asshole|wtf|kill yourself|kys)\b",
+    re.IGNORECASE,
+)
+# Mild swearing: only with the 18+ opt-in (`mild_language`), and never aimed at the student.
+MILD = re.compile(r"\b(damn(?:ed|it)?|hell|crap(?:py)?|freaking|frickin[g']?)\b", re.IGNORECASE)
+_AT_STUDENT = re.compile(
+    r"\b(?:you|your|you're|ur)\b\W+(?:\w+\W+){0,2}?(?:damn\w*|hell|crap\w*|freaking)\b|"
+    r"\b(?:damn\w*|hell|crap\w*|freaking)\b\W+(?:\w+\W+){0,1}?(?:you|your|you're)\b",
     re.IGNORECASE,
 )
 _PERSONAL_ATTACK = re.compile(
@@ -34,8 +41,15 @@ _UNSAFE_INSTRUCTION = re.compile(
 MAX_CUSTOM_CHARS = 500
 
 
-def is_unsafe_output(text: str) -> bool:
-    return bool(_UNSAFE_OUTPUT.search(text) or _PERSONAL_ATTACK.search(text))
+def is_unsafe_output(text: str, mild_language: bool = False) -> bool:
+    """Put-downs, strong profanity and self-harm language are always unsafe. Mild swearing is
+    unsafe unless the student opted in (18+), and even then never next to "you"/"your", so it
+    can land on the situation or the mistake but not on the student."""
+    if _UNSAFE_OUTPUT.search(text) or _PERSONAL_ATTACK.search(text):
+        return True
+    if MILD.search(text):
+        return not mild_language or bool(_AT_STUDENT.search(text))
+    return False
 
 
 def sanitize_custom_instructions(text: str | None) -> tuple[str | None, bool]:

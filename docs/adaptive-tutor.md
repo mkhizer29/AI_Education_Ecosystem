@@ -89,7 +89,29 @@ These are strict word checks, not proof of meaning: a fluent but slightly loose 
 pass. The board always shows the checked content.
 
 Personality is independent of the avatar, the voice and the teaching style (`step_by_step`, `visual`, `analogy`,
-`socratic`, `exam_technique`). `intensity` 1–3 scales how strongly the character shows.
+`socratic`, `exam_technique`).
+
+`intensity` 1–3 changes behaviour, not only wording:
+
+| | 1 subtle | 2 expressive | 3 full |
+|---|---|---|---|
+| Character lines | opener per block, plainest lead-ins | + tails | + links inside long explanations, boldest reactions |
+| Voice tone | neutral on teaching beats | personality tones | personality tones |
+| Gestures | calm only (no celebrate/think) | personality gestures, hand stays on the board while drawing | personality gestures even while drawing |
+| Pauses | ×0.4 | ×1 | ×1.6, plus a beat of suspense inside explanations |
+| Model prompt | "teach first, light touch" | "one character moment per line" | "big reactions, running storylines, dramatic timing" |
+
+Juicy tea (`juicy_gossip`) tells the lesson as a running gossip story ("Girl, you need to hear
+this. So there's this queen called the nucleus..."); Playful savage reacts dramatically with playful
+sarcasm aimed at the mistake; Supportive best friend stays warm. Spoken analogies are allowed, but
+the board is never model-written, so it always keeps the curriculum terms.
+
+**Mild language (18+ opt-in).** `TutorPreferences.mild_language` is `false` by default, which is
+school-safe: any swearing is rejected. When a student turns on "Allow mild language (18+)",
+Playful savage and Juicy tea may use an occasional "damn", "hell" or "crap" (intensity 2+ in
+reactions, intensity 3 in tails), and model retellings may too. It is only ever about the
+situation or the mistake: `safety.is_unsafe_output(text, mild_language=True)` still rejects strong
+profanity, slurs, put-downs, and any mild swear word within a few words of "you"/"your".
 
 Safety (`safety.py`) is enforced in code, not just in the prompt: model text with put-downs,
 profanity or the pending answer is rejected and replaced with built-in wording; custom

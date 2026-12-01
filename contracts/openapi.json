@@ -6318,6 +6318,11 @@
             "title": "Intensity",
             "type": "integer"
           },
+          "mild_language": {
+            "description": "18+ opt-in, off by default (school-safe). Lets playful personalities use occasional mild swearing ('damn', 'hell', 'crap') aimed at the situation or the mistake, never at the student. Strong profanity, slurs and put-downs stay blocked.",
+            "title": "Mild Language",
+            "type": "boolean"
+          },
           "pace": {
             "enum": [
               "auto",
@@ -7007,6 +7012,17 @@
               }
             ],
             "title": "Intensity"
+          },
+          "mild_language": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mild Language"
           },
           "pace": {
             "anyOf": [

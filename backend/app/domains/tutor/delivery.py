@@ -24,6 +24,8 @@ class Delivery:
     # Short transitions between the beats of one long block (intensity 3); `{focus}` lines name
     # the part drawn in that beat.
     links: dict[str, list[str]] = field(default_factory=dict)
+    # 18+ opt-in only (`mild_language`), at full intensity: mild swearing about the situation.
+    mild_tails: dict[str, list[str]] = field(default_factory=dict)
 
 
 DELIVERY: dict[str, Delivery] = {
@@ -205,7 +207,12 @@ DELIVERY: dict[str, Delivery] = {
             "ask": "point",
             "reask": "point",
         },
-        pauses={"hook": 350, "explain": 300, "remediate": 450},
+        pauses={"opening": 400, "hook": 350, "explain": 300, "remediate": 450},
+        mild_tails={
+            "explain": ["Damn, that's neat."],
+            "remediate": ["Hell of a comeback for the right answer."],
+            "example": ["Damn, too easy."],
+        },
     ),
     "juicy_gossip": Delivery(
         leads={
@@ -302,7 +309,12 @@ DELIVERY: dict[str, Delivery] = {
             "ask": "listen",
             "reask": "listen",
         },
-        pauses={"hook": 600, "explain": 450, "remediate": 600, "ask": 300},
+        pauses={"opening": 550, "hook": 600, "explain": 450, "remediate": 600, "ask": 300},
+        mild_tails={
+            "explain": ["Damn. The drama."],
+            "remediate": ["Hell of a plot twist, honestly."],
+            "example": ["Damn, iconic."],
+        },
     ),
     "professional_teacher": Delivery(
         leads={

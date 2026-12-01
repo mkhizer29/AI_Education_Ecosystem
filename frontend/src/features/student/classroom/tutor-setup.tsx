@@ -360,6 +360,26 @@ function PersonalityTab({
         </div>
       </fieldset>
 
+      <div className="rounded-lg border border-border px-3 py-2.5">
+        <label className="flex items-start gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            checked={prefs.mild_language}
+            onChange={(e) => void update({ mild_language: e.target.checked })}
+            className="mt-0.5 size-4 accent-accent"
+          />
+          <span>
+            <span className="font-medium">
+              Allow mild language <span className="ml-1 rounded bg-[#b42318] px-1.5 py-px text-[11px] font-bold text-white">18+</span>
+            </span>
+            <span className="mt-0.5 block text-xs text-muted">
+              Off by default (school-safe). When on, the playful personalities may say an occasional &quot;damn&quot; or
+              &quot;hell&quot; about the situation or the mistake, never about you. Only turn this on if you are 18 or older.
+            </span>
+          </span>
+        </label>
+      </div>
+
       <div>
         <label htmlFor="tutor-wishes" className="text-sm font-medium">
           Anything your tutor should know? (optional)
