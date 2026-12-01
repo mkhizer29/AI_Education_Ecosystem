@@ -257,3 +257,8 @@ body {
 .font-display.font-extrabold {
   font-weight: 700;
 }
+
+/* Handwriting for words written on the whiteboard. */
+.font-hand {
+  font-family: var(--font-hand), "Segoe Print", "Comic Sans MS", cursive;
+}

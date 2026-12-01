@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import type { Lesson } from "@/lib/api/types";
 
@@ -32,6 +32,9 @@ export function TeachingBoard({
   sessionId = null,
   sessionActive = false,
   stepNewReplies = false,
+  controlledUpTo = null,
+  onTakeOver,
+  presenter = null,
 }: {
   lesson: Lesson;
   timeline?: readonly BoardOp[];
@@ -40,6 +43,12 @@ export function TeachingBoard({
   sessionActive?: boolean;
   /** True when the latest change was a new reply: reveal its steps one at a time. */
   stepNewReplies?: boolean;
+  /** Set while the tutor is playing a turn: how many board operations are written so far. */
+  controlledUpTo?: number | null;
+  /** The student stepped the board themselves during playback. */
+  onTakeOver?: () => void;
+  /** Drawn standing in the board's bottom-right corner on the live view (the tutor character). */
+  presenter?: ReactNode;
 }) {
   const [view, setView] = useState<{ value: View; ops: number }>({
     value: timeline.length > 0 ? "live" : "example",
@@ -96,7 +105,7 @@ export function TeachingBoard({
   return (
     <section
       aria-labelledby="board-title"
-      className="flex min-h-[28rem] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:min-h-[max(32rem,calc(100dvh-12rem))]"
+      className="flex h-[36rem] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:h-[calc(100dvh-12rem)] lg:min-h-[32rem]"
     >
       <header className="space-y-3 border-b border-border px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -124,12 +133,23 @@ export function TeachingBoard({
         />
       </header>
 
-      <div className="board-surface flex-1 overflow-y-auto">
+      <div className="relative min-h-0 flex-1">
+      {presenter && current === "live" && (
+        <div className="absolute right-2 bottom-0 z-10 hidden sm:block">{presenter}</div>
+      )}
+      <div className="board-surface h-full overflow-y-auto">
         {current === "live" ? (
           <AnnotationLayer annotations={liveNotes} tool={tool} color={color} label="Live board notes">
-            <div className="min-h-[24rem] px-5 py-6 sm:px-8">
+            <div className={`min-h-[24rem] px-5 py-6 sm:px-8 ${presenter ? "sm:pr-48" : ""}`}>
               {timeline.length > 0 ? (
-                <AIBoard timeline={timeline} upTo={upTo} onUpToChange={(n) => setReveal({ upTo: n, known: timeline.length })} />
+                <AIBoard
+                  timeline={timeline}
+                  upTo={controlledUpTo ?? upTo}
+                  onUpToChange={(n) => {
+                    onTakeOver?.();
+                    setReveal({ upTo: n, known: timeline.length });
+                  }}
+                />
               ) : (
                 <div className="mx-auto max-w-sm py-10 text-center">
                   <p className="font-medium">The instructor&apos;s working will appear here</p>
@@ -154,6 +174,7 @@ export function TeachingBoard({
         )}
       </div>
 
+      </div>
       <footer className="border-t border-border bg-background/60 px-5 py-2.5 text-xs text-muted">
         {current === "live"
           ? "Written by the tutor during this session. Your marks are kept for this session in this browser tab."

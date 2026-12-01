@@ -112,8 +112,16 @@ export class SpeechPlayer {
     return this.speakingId;
   }
 
-  /** Speak `text` for message `id`, stopping anything already playing. False if nothing to say. */
-  speak(id: string, text: string): boolean {
+  /**
+   * Speak `text` for message `id`, stopping anything already playing. False if nothing to say.
+   * `onDone` runs once when the text finishes or fails, never when playback is stopped on purpose.
+   */
+  speak(
+    id: string,
+    text: string,
+    onDone?: () => void,
+    tone?: { rate?: number; pitch?: number },
+  ): boolean {
     const chunks = splitForSpeech(text);
     this.stopInternal();
     if (chunks.length === 0) return false;
@@ -128,9 +136,13 @@ export class SpeechPlayer {
       const u = new this.Utterance(chunk);
       u.lang = voice?.lang ?? lang;
       if (voice) u.voice = voice;
-      u.rate = this.options.rate ?? DEFAULT_SPEECH_RATE;
+      u.rate = tone?.rate ?? this.options.rate ?? DEFAULT_SPEECH_RATE;
+      if (tone?.pitch !== undefined) u.pitch = tone.pitch;
       u.onend = () => {
-        if (token === this.token && index === chunks.length - 1) this.setSpeaking(null);
+        if (token === this.token && index === chunks.length - 1) {
+          this.setSpeaking(null);
+          onDone?.();
+        }
       };
       u.onerror = (event: SpeechSynthesisErrorEvent) => {
         if (token !== this.token) return;
@@ -140,6 +152,7 @@ export class SpeechPlayer {
         this.synth.cancel();
         this.setSpeaking(null);
         this.callbacks.onError(event.error || "synthesis-failed");
+        onDone?.();
       };
       try {
         this.synth.speak(u);
@@ -148,6 +161,7 @@ export class SpeechPlayer {
         this.token++;
         this.setSpeaking(null);
         this.callbacks.onError(err instanceof Error ? err.message : "synthesis-failed");
+        onDone?.();
       }
     });
     return true;

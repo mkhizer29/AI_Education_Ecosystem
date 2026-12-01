@@ -114,7 +114,12 @@ def _plot(e1: Coeffs, e2: Coeffs, point: tuple[Fraction, Fraction] | None, title
         expr = f"{_num(m)}*x" if m else "0"
         if k:
             expr += f" {'+' if k > 0 else '-'} {_num(abs(k))}"
-        functions.append({"expression": expr, "label": lin(a, b, c)[:60]})
+        # The board's legend prints "y = <label>", so the label is the right-hand side only.
+        slope = "" if m == 0 else "x" if m == 1 else "-x" if m == -1 else f"{_num(m)}x"
+        label = slope + (
+            f" {'+' if k > 0 else '-'} {_num(abs(k))}" if k and slope else _num(k) if k else ""
+        )
+        functions.append({"expression": expr, "label": (label or "0")[:60]})
     cx, cy = (float(point[0]), float(point[1])) if point else (0.0, 0.0)
     spec: dict[str, Any] = {
         "type": "plot_function",

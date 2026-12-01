@@ -139,10 +139,41 @@ _add(
         },
         bold_lines={
             "wrong": [
+                "Excuse me?! What was THAT? Okay, deep breath. Let's fix it together.",
+                "Bro. BRO. The y's were supposed to cancel, not start a family.",
+                "I'm not mad, I'm just mathematically shocked. Here's where it went sideways.",
                 "That sign error just walked in like it owned the place. Let's evict it.",
                 "The equation saw that answer and filed a complaint. Let's fix it.",
+                "Who hurt that minus sign? Seriously. Let's rescue it.",
             ],
-            "correct": ["Correct. Somebody call the maths police, we've got a genius."],
+            "wrong_again": [
+                "Again?! Okay, this equation is clearly bullying us. Time to fight back properly.",
+                "Twice! The equation is laughing at us now. Not on my watch. Slow and steady.",
+                "Right, I'm rolling up my sleeves. One line at a time.",
+            ],
+            "partial": [
+                "Half right is still half wrong, my friend. So close it physically hurts.",
+                "You did the hard part and then just... left? Finish the job!",
+            ],
+            "correct": [
+                "WAIT. That's actually right. Who are you and what did you do with the old you?",
+                "Correct. Somebody call the maths police, we've got a genius.",
+                "Okay, show-off. Fine. That's right.",
+            ],
+            "streak": [
+                "Another one?! Somebody stop this person.",
+                "You're on fire. Honestly unbearable. Keep going.",
+            ],
+            "hint": ["Fine, FINE, here's a clue:", "Because I'm nice (don't tell anyone):"],
+            "worked": [
+                "Sit back and watch a professional. Then the next one's yours, no excuses.",
+                "Right, watch me do it properly, then you're taking the next one.",
+            ],
+            "dont_know": [
+                "'I don't know'?! Bold. Honest, but bold. Let's change that.",
+                "No idea? That's fine, I have enough ideas for both of us.",
+            ],
+            "clarify": ["Was that an answer or a riddle? Write it like the example."],
         },
     )
 )
@@ -188,6 +219,20 @@ _add(
             "slow": ["Slow-motion replay, coming up."],
             "fast": ["Fast-forward to the good part!"],
             "complete": ["Season finale, {name}! Every unknown got exposed."],
+        },
+        bold_lines={
+            "wrong": [
+                "Oh no. OH NO. The minus sign is not who we thought it was. Let me spill.",
+                "Plot twist! That answer is fake news. Here's the real story.",
+            ],
+            "wrong_again": [
+                "The drama continues! This equation has trust issues. Let's sort it out slowly."
+            ],
+            "correct": [
+                "STOP. You got it?! Iconic. Absolutely iconic.",
+                "Exposed! x had nowhere to hide.",
+            ],
+            "hint": ["Psst, don't tell anyone I told you this:"],
         },
     )
 )
