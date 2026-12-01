@@ -2787,6 +2787,16 @@
             ],
             "title": "Confidence"
           },
+          "diagnosis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepDiagnosis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "feedback": {
             "anyOf": [
               {
@@ -2860,6 +2870,87 @@
           "checked_at"
         ],
         "title": "StepCheckResult",
+        "type": "object"
+      },
+      "StepDiagnosis": {
+        "additionalProperties": false,
+        "description": "Traceable explanation of an incorrect step (A05). Absent for steps that are not incorrect.",
+        "properties": {
+          "candidate_misconception_ids": {
+            "description": "When deferred because several misconceptions fit: the candidates.",
+            "items": {
+              "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+              "examples": [
+                "misc_sle_subtraction_sign_error"
+              ],
+              "maxLength": 80,
+              "pattern": "^misc_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Candidate Misconception Ids",
+            "type": "array"
+          },
+          "category": {
+            "enum": [
+              "sign_error",
+              "inconsistent_operation",
+              "partial_scaling",
+              "inverse_operation",
+              "calculation_error",
+              "unclassified"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "deferred_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deferred Reason"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "prerequisite_gap": {
+            "description": "The misconception belongs to a prerequisite concept in another topic.",
+            "title": "Prerequisite Gap",
+            "type": "boolean"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rule that matched ('known_mistake' for a seeded example); null if deferred.",
+            "title": "Rule"
+          },
+          "source_expressions": {
+            "description": "Equations the step was derived from: the question's given equations or the student's earlier correct steps.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Expressions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "category",
+          "rule",
+          "source_expressions",
+          "prerequisite_gap",
+          "model_version"
+        ],
+        "title": "StepDiagnosis",
         "type": "object"
       },
       "StepEvidence": {

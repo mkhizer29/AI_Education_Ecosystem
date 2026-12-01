@@ -1651,6 +1651,7 @@ export interface components {
             checked_at: string;
             /** Confidence */
             confidence?: number | null;
+            diagnosis?: components["schemas"]["StepDiagnosis"] | null;
             /**
              * Feedback
              * @description Short neutral feedback. Must not reveal the answer.
@@ -1680,6 +1681,41 @@ export interface components {
              * @enum {string}
              */
             verdict: "correct" | "incorrect" | "uncertain" | "unsupported";
+        };
+        /**
+         * StepDiagnosis
+         * @description Traceable explanation of an incorrect step (A05). Absent for steps that are not incorrect.
+         */
+        StepDiagnosis: {
+            /**
+             * Candidate Misconception Ids
+             * @description When deferred because several misconceptions fit: the candidates.
+             */
+            candidate_misconception_ids?: string[];
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "sign_error" | "inconsistent_operation" | "partial_scaling" | "inverse_operation" | "calculation_error" | "unclassified";
+            /** Deferred Reason */
+            deferred_reason?: string | null;
+            /** Model Version */
+            model_version: string;
+            /**
+             * Prerequisite Gap
+             * @description The misconception belongs to a prerequisite concept in another topic.
+             */
+            prerequisite_gap: boolean;
+            /**
+             * Rule
+             * @description Rule that matched ('known_mistake' for a seeded example); null if deferred.
+             */
+            rule: string | null;
+            /**
+             * Source Expressions
+             * @description Equations the step was derived from: the question's given equations or the student's earlier correct steps.
+             */
+            source_expressions: string[];
         };
         /** StepEvidence */
         StepEvidence: {
