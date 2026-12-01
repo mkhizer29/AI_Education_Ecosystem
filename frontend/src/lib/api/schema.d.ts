@@ -4573,9 +4573,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["NextActionRequest"];
+                "application/json": components["schemas"]["NextActionRequest"] | null;
             };
         };
         responses: {

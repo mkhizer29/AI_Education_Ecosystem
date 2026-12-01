@@ -8,8 +8,12 @@ the student's step is what that mistake produces:
 * term_moved_without_sign_change  -> inverse_operation (a prerequisite gap, one-unknown skill)
   `3x + 4 = 19` -> `3x = 19 + 4`
 * combined_with_sign_error        -> sign_error
-  `2x + y = 7`, `x - y = 2` -> `3x + 2y = 9` (the -y treated as +y while adding). Only terms
-  with an unknown: a flipped constant is indistinguishable from the next rule.
+  `2x + y = 7`, `x - y = 2` -> `3x + 2y = 9` (the -y treated as +y while adding). Only
+  negative terms with an unknown: a flipped constant is indistinguishable from the next rule.
+
+The two-equation rules are not applied to a bare answer such as `x = 9`: with multipliers, a
+combination fits almost any value by coincidence, so those steps are deferred (or, when the
+student's own `a*x = c` step divides to the right unknown, an arithmetic slip).
 * different_operation_each_side   -> inconsistent_operation
   `3x + 2y = 12`, `x + 2y = 8` -> `2x = 20` (left sides subtracted, right sides added)
 * scaled_some_terms_only          -> partial_scaling
@@ -196,13 +200,16 @@ def _term_moved_without_sign_change(sources: Sequence[LinearForm]) -> Iterator[C
 
 def _combined_with_sign_error(sources: Sequence[LinearForm]) -> Iterator[Candidate]:
     for a, b in permutations(sources, 2):
-        for t in b.signed_terms:
-            if not any(_unknowns(t)):
-                continue  # a flipped constant is `different_operation_each_side`
-            flipped = _sub(b.vector, _scale(t, 2))  # b with one term's sign flipped
-            for k in COMBINE_MULTIPLIERS:
-                combined = _add(a.vector, _scale(flipped, k))
-                yield "combined_with_sign_error", (a.text, b.text), combined
+        for side, sign in ((b.lhs, 1), (b.rhs, -1)):
+            for t in side:
+                # Only a *negative* term with an unknown, as written (the misconception);
+                # a flipped constant is `different_operation_each_side`.
+                if not any(c < 0 for c in _unknowns(t)):
+                    continue
+                flipped = _sub(b.vector, _scale(t, 2 * sign))  # that term treated as positive
+                for k in COMBINE_MULTIPLIERS:
+                    combined = _add(a.vector, _scale(flipped, k))
+                    yield "combined_with_sign_error", (a.text, b.text), combined
 
 
 def _different_operation_each_side(sources: Sequence[LinearForm]) -> Iterator[Candidate]:
@@ -225,11 +232,20 @@ def _scaled_some_terms_only(sources: Sequence[LinearForm]) -> Iterator[Candidate
                     yield "scaled_some_terms_only", (f.text,), _add(f.vector, _scale(part, k - 1))
 
 
-_STRUCTURAL_RULES = (
-    _term_moved_without_sign_change,
-    _combined_with_sign_error,
-    _different_operation_each_side,
-)
+_SINGLE_SOURCE_RULES = (_term_moved_without_sign_change,)
+_TWO_SOURCE_RULES = (_combined_with_sign_error, _different_operation_each_side)
+
+
+def _is_bare_answer(form: LinearForm) -> bool:
+    """`x = 9` / `9 = x`: one unknown on one side, a number on the other. Combining two
+    equations with a multiplier lines up with almost any such answer by coincidence."""
+    if len(form.lhs) != 1 or len(form.rhs) != 1:
+        return False
+    sides = (form.lhs[0], form.rhs[0])
+    return any(
+        [abs(c) for c in _unknowns(a) if c] == [1] and not any(_unknowns(b))
+        for a, b in (sides, sides[::-1])
+    )
 
 
 def _valid_results(sources: Sequence[LinearForm]) -> Iterator[tuple[tuple[str, ...], Vector]]:
@@ -286,6 +302,7 @@ def diagnose(
     if not student or any(s is None for s in student):
         return _deferred("Only linear steps are classified.")
     targets = [s.vector for s in student if s is not None]
+    bare_answers_only = all(_is_bare_answer(s) for s in student if s is not None)
 
     sources: list[LinearForm] = []
     for text, equations in working:
@@ -297,7 +314,8 @@ def diagnose(
         return _deferred("No linear working to compare the step with.")
 
     matches: dict[str, tuple[str, ...]] = {}  # rule_id -> sources of its first match
-    for generate in _STRUCTURAL_RULES:
+    rules = _SINGLE_SOURCE_RULES + (() if bare_answers_only else _TWO_SOURCE_RULES)
+    for generate in rules:
         for rule_id, texts, v in generate(sources):
             if any(_parallel(t, v) for t in targets):
                 matches[rule_id] = texts

@@ -80,9 +80,11 @@ def get_student_topic_diagnostic(
     summary="[A06] Decide (and log) the next instructional action for a student and topic",
 )
 def decide_next_action(
-    student_id: StudentId, topic_id: TopicId, body: NextActionRequest, db: DbSession
+    student_id: StudentId, topic_id: TopicId, db: DbSession, body: NextActionRequest | None = None
 ) -> InstructionalDecision:
-    return decision_service.decide_next_action(db, student_id, topic_id, body)
+    return decision_service.decide_next_action(
+        db, student_id, topic_id, body or NextActionRequest()
+    )
 
 
 @router.get(

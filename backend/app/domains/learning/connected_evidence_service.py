@@ -11,8 +11,10 @@ topics): A05 misconceptions grouped by concept, repair hints about them, and A04
 Read-only; a fixed number of queries regardless of class size.
 """
 
+import logging
 from collections import defaultdict
 
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -37,6 +39,8 @@ from app.domains.learning.progress_service import (
     steps_by_attempt,
 )
 
+logger = logging.getLogger("app.learning.c02")
+
 
 def _authorize(db: Session, class_id: str, teacher_id: str) -> ClassRow:
     mappers.get_user(db, teacher_id, "teacher")
@@ -59,8 +63,13 @@ def _lesson_evidence(
     found: dict[str, list[LessonConceptEvidence]] = defaultdict(list)
     unlinked: list[str] = []
     for rec in recordings:
-        summary = LessonSummary.model_validate(rec.summary) if rec.summary else None
-        feedback = TeachingFeedback.model_validate(rec.feedback) if rec.feedback else None
+        try:
+            summary = LessonSummary.model_validate(rec.summary) if rec.summary else None
+            feedback = TeachingFeedback.model_validate(rec.feedback) if rec.feedback else None
+        except ValidationError:  # one unreadable recording must not hide the rest
+            logger.warning("Skipping recording %s: stored summary/feedback is invalid", rec.id)
+            unlinked.append(rec.id)
+            continue
         common = {
             "recording_id": rec.id,
             "recording_title": rec.title,

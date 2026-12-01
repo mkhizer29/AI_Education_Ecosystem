@@ -7790,11 +7790,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NextActionRequest"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/NextActionRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {

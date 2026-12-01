@@ -59,7 +59,7 @@ def _next_topic(db: Session, topic_id: str) -> str | None:
 
 
 def _content(db: Session, topic_ids: set[str]) -> tuple[dict[str, str], dict[str, tuple[str, ...]]]:
-    """First lesson and the first questions (seed order) that teach each concept."""
+    """Per concept: the first lesson (by ID) teaching it and its first questions (seed order)."""
     lessons: dict[str, str] = {}
     for lesson in db.scalars(
         select(LessonRow).where(LessonRow.topic_id.in_(topic_ids)).order_by(LessonRow.id)

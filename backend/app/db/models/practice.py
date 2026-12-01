@@ -62,7 +62,7 @@ class HintRow(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
-# --- Additive (A05). New table only, so create_all() adds it without a reset.
+# --- Additive (A05). New table only: create_all() adds it to an existing database.
 
 
 class StepDiagnosisRow(Base):

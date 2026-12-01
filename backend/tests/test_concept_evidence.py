@@ -261,3 +261,14 @@ def test_only_the_class_teacher_may_read(client: TestClient) -> None:
 )
 def test_bad_requests(client: TestClient, path: str, params: dict, status: int) -> None:
     assert client.get(f"{API}{path}", params=params).status_code == status
+
+
+def test_an_unreadable_recording_is_skipped_not_fatal(client: TestClient) -> None:
+    add_recording(client, "rec_aaaa000000000007", covered=[("Elimination", ELIM, 1)])
+    add_recording(client, "rec_aaaa000000000008", covered=[("Scaling", SCALING, 1)])
+    with client.app.state.session_factory() as db:
+        db.get(RecordingRow, "rec_aaaa000000000008").summary = {"unexpected": "shape"}
+        db.commit()
+    result = evidence(client)
+    assert concept(result, ELIM).coverage == "taught"
+    assert result.recordings_without_concept_links == ["rec_aaaa000000000008"]

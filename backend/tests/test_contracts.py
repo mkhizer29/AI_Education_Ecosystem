@@ -110,3 +110,25 @@ def test_seed_rejects_given_equations_the_answer_does_not_solve() -> None:
     )
     with pytest.raises(ValueError, match="given_equations"):
         validate_references(identities, cur.model_copy(update={"questions": [bad]}))
+
+
+def test_seed_rejects_duplicate_prerequisites() -> None:
+    identities, cur = load_seed_files()
+    doubled = [
+        c.model_copy(update={"prerequisite_concept_ids": c.prerequisite_concept_ids * 2})
+        if c.prerequisite_concept_ids
+        else c
+        for c in cur.concepts
+    ]
+    with pytest.raises(ValueError, match="duplicate prerequisite"):
+        validate_references(identities, cur.model_copy(update={"concepts": doubled}))
+
+
+def test_seed_requires_given_equations() -> None:
+    identities, cur = load_seed_files()
+    q = cur.questions[0]
+    bare = q.model_copy(
+        update={"reference": q.reference.model_copy(update={"given_equations": []})}
+    )
+    with pytest.raises(ValueError, match="given_equations"):
+        validate_references(identities, cur.model_copy(update={"questions": [bare]}))

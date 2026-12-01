@@ -3,6 +3,10 @@
 Owner: Kabeer. Builds on the P13–P15 practice engine (`backend/app/domains/learning/`). Every
 part is rule-based and deterministic: no AI provider is needed and results are reproducible.
 
+> **Existing local database? Run `npm run seed` once.** New tables are created on startup, but
+> the new seed content (prerequisite topic, prerequisite links, `given_equations`) only arrives
+> with a reseed. Without it everything still works; A05 just has fewer equations to reason from.
+
 ## Curriculum groundwork (minimal A03 slice)
 
 A04–A06 need to know what a concept depends on, so the seed now has:
@@ -48,6 +52,9 @@ coefficient vectors, so it is fast (under 100 ms worst case) and deterministic.
   with `candidate_misconception_ids`.
 - Dividing through is only treated as a valid step for an `a*x = c` equation; otherwise every
   wrong `x = value` would look like an arithmetic slip.
+- The two-equation rules are never applied to a bare answer (`x = 9`): with multipliers, some
+  combination fits almost any value by coincidence. Sign errors only flip *negative* terms
+  with an unknown, as the misconception describes.
 - Non-linear steps, and steps nothing explains → `unclassified` with a `deferred_reason`.
   No misconception is recorded, so evidence, insights and mastery are not polluted.
 
@@ -128,7 +135,7 @@ Modules: `domains/learning/instruction_policy.py` (pure policy) and `decision_se
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| POST | `/students/{student_id}/topics/{topic_id}/next-action` | `NextActionRequest` | `InstructionalDecision` (201, logged) |
+| POST | `/students/{student_id}/topics/{topic_id}/next-action` | `NextActionRequest` (optional) | `InstructionalDecision` (201, logged) |
 | GET | `/students/{student_id}/topics/{topic_id}/decisions` | – | `InstructionalDecisionList` |
 
 **Inputs.** A04 mastery for the topic and its prerequisites, the A05 misconceptions seen in this
@@ -141,7 +148,7 @@ prerequisites first, then weakest first.
 |---|---|---|---|
 | 1 | `prerequisite_gap` | prerequisite misconception active, or a prerequisite needs support | `prerequisite_lesson` |
 | 2 | `check_prerequisite` | a concept needs support and its prerequisite is unassessed/uncertain | `understanding_check` on the prerequisite |
-| 3 | `recurring_misconception` | a misconception seen 2+ times | `worked_example` (`visual_demonstration` if that was just tried) |
+| 3 | `recurring_misconception` | a misconception seen 2+ times | `worked_example` → `visual_demonstration` → `understanding_check` (gathers the evidence that lets the concept recover) → repeat |
 | 4 | `needs_support` | a concept needs support | `explanation` → `analogy` → `visual_demonstration` → `worked_example`, skipping those already tried; then its prerequisite lesson |
 | 5 | `assess` | a concept is not assessed / uncertain | `understanding_check` |
 | 6 | `consolidate` | a concept is developing | `understanding_check` |
@@ -192,7 +199,8 @@ until S01 adds real identity). For each concept of the topic, then its prerequis
   it was never taught.
 - **Source preserved:** `curriculum` carries the board, qualification and subject (syllabus code
   and version) the IDs belong to. `recordings_without_concept_links` lists ready recordings
-  whose summary matched none of the concepts (possible topic mismatch).
+  whose summary matched none of the concepts (possible topic mismatch), or whose stored
+  summary/feedback could not be read (skipped and logged rather than failing the response).
 
 This moves the concept join that `frontend/src/features/teacher/insights/teaching-links.ts`
 does in the browser (P10) to the server and extends it with feedback, hints, prerequisites and

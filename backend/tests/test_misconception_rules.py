@@ -31,7 +31,7 @@ def run(question_id: str, step: str, earlier: tuple[str, ...] = ()):
 # a student plausibly makes; the expected label is what a teacher would call it.
 LABELLED = [
     ("q_sle_001", (), "3x + 2y = 9", "sign_error"),  # added, -y treated as +y
-    ("q_sle_002", (), "2x + 4y = 4", "sign_error"),  # subtracted, +2y not negated
+    ("q_sle_003", (), "5x + 4y = 16", "sign_error"),  # added, -y treated as +y
     ("q_sle_001", (), "3x = 5", "inconsistent_operation"),  # left added, right subtracted
     ("q_sle_002", (), "2x = 20", "inconsistent_operation"),
     ("q_sle_003", (), "5x + 2y = 10", "inconsistent_operation"),
@@ -57,6 +57,17 @@ DEFERRED = [
     ("q_sle_001", (), "x + y = 1"),
     ("q_sle_002", (), "7x - 5y = 1"),
     ("q_sle_001", (), "x*y = 2"),  # non-linear: not analysed
+    # A positive term mishandled is not "a negative term treated as positive".
+    ("q_sle_002", (), "2x + 4y = 4"),
+    # Bare wrong answers: two-equation rules with multipliers fit these by coincidence.
+    ("q_sle_001", (), "x = 9"),  # more likely "forgot to divide 3x = 9"
+    ("q_sle_001", (), "x = 5"),
+    ("q_sle_001", (), "x = -9"),
+    ("q_sle_001", (), "y = -3"),
+    ("q_sle_002", (), "x = 1"),
+    ("q_sle_002", (), "x = 5"),
+    ("q_sle_002", (), "x = -1"),
+    ("q_sle_002", (), "x = 10"),
 ]
 
 
@@ -195,3 +206,17 @@ def test_deferred_step_has_no_misconception(client: TestClient) -> None:
 def test_steps_that_are_not_incorrect_have_no_diagnosis(client: TestClient, expression) -> None:
     attempt_id = _start(client, "q_sle_001")
     assert _step(client, attempt_id, 0, expression).diagnosis is None
+
+
+def test_database_seeded_before_a05_still_works(client: TestClient) -> None:
+    """Old local databases have question references without given_equations."""
+    from app.db.models import QuestionRow
+
+    with client.app.state.session_factory() as db:
+        row = db.get(QuestionRow, "q_sle_002")
+        row.reference = {k: v for k, v in row.reference.items() if k != "given_equations"}
+        db.commit()
+    attempt_id = _start(client, "q_sle_002")
+    result = _step(client, attempt_id, 0, "4x + 4y = 4")
+    assert result.verdict == "incorrect"
+    assert result.diagnosis is not None and result.diagnosis.category == "unclassified"

@@ -9,8 +9,9 @@ reviewed and evaluated:
                            misconception is active                     -> prerequisite_lesson
 2. check_prerequisite      a struggling concept's prerequisite is unassessed/uncertain
                                                                        -> understanding_check
-3. recurring_misconception a misconception seen at least twice        -> worked_example
-                           (visual_demonstration if a worked example was the last attempt)
+3. recurring_misconception a misconception seen at least twice        -> worked_example,
+                           then visual_demonstration, then understanding_check (to gather
+                           the evidence that lets the concept recover), then repeat
 4. needs_support           teaching ladder on the weakest concept:
                            explanation -> analogy -> visual_demonstration -> worked_example,
                            skipping actions already tried on it in the recent decisions;
@@ -169,15 +170,34 @@ def decide(state: LearnerState) -> Decision:
             continue
         if m.occurrences >= RECURRING_MISCONCEPTION:
             tried = _tried(state, c.concept_id)
-            action = "visual_demonstration" if tried[:1] == ["worked_example"] else "worked_example"
+            # Alternate showing with checking, so the policy also gathers the evidence that
+            # lets the concept recover (otherwise it would only ever show examples).
+            last = tried[:1]
+            action = (
+                "visual_demonstration"
+                if last == ["worked_example"]
+                else "understanding_check"
+                if last == ["visual_demonstration"]
+                else "worked_example"
+            )
             return Decision(
                 action,
                 "recurring_misconception",
                 f"Misconception '{m.misconception_id}' seen {m.occurrences} times on "
-                f"'{c.concept_id}'; show a contrasting {action.replace('_', ' ')}.",
+                f"'{c.concept_id}'; next: {action.replace('_', ' ')}"
+                + (
+                    " contrasting it."
+                    if action != "understanding_check"
+                    else " to see if it stuck."
+                ),
                 concept_id=c.concept_id,
                 misconception_id=m.misconception_id,
                 lesson_id=state.lesson_for_concept.get(c.concept_id),
+                question_ids=(
+                    state.questions_for_concept.get(c.concept_id, ())
+                    if action == "understanding_check"
+                    else ()
+                ),
             )
 
     # 4. teaching ladder on the weakest struggling concept

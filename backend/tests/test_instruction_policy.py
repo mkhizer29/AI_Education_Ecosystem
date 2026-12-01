@@ -96,6 +96,15 @@ CONTROLLED = [
         ("visual_demonstration", "recurring_misconception", ELIM),
     ),
     (
+        "recurring misconception after a demonstration -> check it stuck",
+        state(
+            {ELIM: "developing"},
+            misconceptions=[("misc_sle_sign", ELIM, 3)],
+            recent=[("visual_demonstration", ELIM), ("worked_example", ELIM)],
+        ),
+        ("understanding_check", "recurring_misconception", ELIM),
+    ),
+    (
         "single misconception does not trigger the recurring rule",
         state({ELIM: "developing"}, misconceptions=[("misc_sle_sign", ELIM, 1)]),
         ("understanding_check", "consolidate", ELIM),
@@ -287,3 +296,18 @@ def test_bad_session_id_is_rejected(client: TestClient) -> None:
         f"{API}/students/{STUDENT}/topics/{SLE}/next-action", json={"session_id": "not-a-session"}
     )
     assert r.status_code == 422
+
+
+def test_recurring_check_carries_questions() -> None:
+    learner = state(
+        {ELIM: "developing"},
+        misconceptions=[("misc_sle_sign", ELIM, 2)],
+        recent=[("visual_demonstration", ELIM)],
+    )
+    assert decide(learner).question_ids == ("q_sle_001", "q_sle_002")
+
+
+def test_next_action_body_is_optional(client: TestClient) -> None:
+    r = client.post(f"{API}/students/{STUDENT}/topics/{SLE}/next-action")
+    assert r.status_code == 201, r.text
+    assert r.json()["session_id"] is None

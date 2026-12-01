@@ -135,6 +135,8 @@ def validate_references(identities: SeedIdentities, cur: SeedCurriculum) -> None
         check(m.concept_id, concepts, f"misconception {m.misconception_id}.concept_id")
     for c in cur.concepts:
         check(c.prerequisite_concept_ids, concepts, f"concept {c.concept_id}.prerequisites")
+        if len(set(c.prerequisite_concept_ids)) != len(c.prerequisite_concept_ids):
+            problems.append(f"concept {c.concept_id}: duplicate prerequisite ids")
     problems.extend(_prerequisite_cycles(cur))
     for lesson in cur.lessons:
         where = f"lesson {lesson.lesson_id}"
@@ -150,7 +152,7 @@ def validate_references(identities: SeedIdentities, cur: SeedCurriculum) -> None
         missing = set(q.answer_variables) - set(q.reference.final_answer)
         if missing:
             problems.append(f"{where}: final_answer missing {sorted(missing)}")
-        elif not step_checker.is_valid_example(
+        elif not q.reference.given_equations or not step_checker.is_valid_example(
             ", ".join(q.reference.given_equations),
             q.answer_variables,
             step_checker.solution_values(q.reference),

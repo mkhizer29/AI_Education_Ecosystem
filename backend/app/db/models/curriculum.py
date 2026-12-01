@@ -102,8 +102,8 @@ class QuestionRow(Base):
     reference: Mapped[dict[str, Any]] = mapped_column(JSON)
 
 
-# --- Additive (A03 slice for A04-A06). New table only, so create_all() adds it to an existing
-# database without a reset.
+# --- Additive (A03 slice for A04-A06). New table only: create_all() adds it to an existing
+# database, but the prerequisite content arrives only with `npm run seed` (reset).
 
 
 class ConceptPrerequisiteRow(Base):
