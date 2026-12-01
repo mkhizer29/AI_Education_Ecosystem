@@ -264,7 +264,8 @@ def _directive(
             f"Write ONLY your short in-character reaction, at most {words} words: react to the "
             "student, convey any facts above, and lead into what comes next. Do not explain the "
             "method in full, do not ask a question, and never state the answer to the question "
-            "the student is working on."
+            "the student is working on. Do not write equations, numbers or calculations: the "
+            "engine shows all the maths. Never contradict the judgement above."
         )
     lines.append(f'(For reference, a plain version would be: "{fallback}")')
     return "\n".join(lines)
@@ -315,16 +316,74 @@ def llm_opening(
     except Exception as exc:  # provider errors must never stop the lesson
         logger.warning("Tutor model unavailable (%s); using built-in wording", exc)
         return None
-    text = _limit_words(reply.text, words)
+    text = _limit_words(_plain(reply.text), words)
+    speech = _plain(reply.speech_text)
+    if plan.move != "answer_question":
+        # Asking is the engine's job: drop any question the model added, or the student
+        # would see two different questions in one turn.
+        text, removed = _drop_questions(text)
+        if removed:
+            speech = to_speech(text)
+    if not text:
+        return None
+    if plan.move != "answer_question" and _MATHS.search(text):
+        # Seen live: the model redid the arithmetic, wrongly. The engine owns all the maths.
+        logger.info("Tutor opening rejected: model wrote maths")
+        return None
+    if plan.assessment and _contradicts(text, plan.assessment.verdict):
+        logger.info("Tutor opening rejected: contradicts the %s verdict", plan.assessment.verdict)
+        return None
     pending = pending_question(state)
     forbidden = pending.forbidden if pending else []
     if safety.is_unsafe_output(text) or safety.reveals_answer(text, forbidden):
         logger.warning("Tutor opening rejected by the safety/answer guard")
         return None
-    speech = reply.speech_text if len(reply.speech_text.split()) <= words * 2 else to_speech(text)
-    if safety.is_unsafe_output(speech):
+    if not speech or len(speech.split()) > words * 2 or safety.is_unsafe_output(speech):
         speech = to_speech(text)
     return text, speech
+
+
+_ASKS = re.compile(
+    r"\?|\b(?:your turn|try this|try one|have a go|answer yes or no|yes or no)\b", re.IGNORECASE
+)
+
+
+_MATHS = re.compile(r"[=$\\]|\d\s*[-+*/×÷]\s*\d|\b\d+\s*[xy]\b")
+_NEGATIVE = re.compile(
+    r"\b(?:wrong|incorrect|not (?:quite|right|correct)|missed|mistake|oops|nope|try again|"
+    r"isn'?t right|doesn'?t (?:work|fit|satisfy)|actually)\b",
+    re.IGNORECASE,
+)
+_POSITIVE = re.compile(
+    r"\b(?:correct|right|nailed|exactly|spot on|well done|great job|perfect|genius)\b",
+    re.IGNORECASE,
+)
+
+
+def _contradicts(text: str, verdict: str) -> bool:
+    """True when the model's reaction disagrees with the engine's verdict."""
+    if verdict == "correct":
+        return bool(_NEGATIVE.search(text))
+    if verdict == "incorrect":
+        return bool(_POSITIVE.search(text)) and not _NEGATIVE.search(text)
+    return False
+
+
+def _drop_questions(text: str) -> tuple[str, bool]:
+    """Remove sentences that ask the student something. Returns (text, removed_any)."""
+    sentences = [s for s in _SENTENCE.split(text.strip()) if s.strip()]
+    kept = [s for s in sentences if not _ASKS.search(s)]
+    return " ".join(kept).strip(), len(kept) != len(sentences)
+
+
+def _plain(text: str) -> str:
+    """Strip Markdown emphasis/headings the model sometimes adds (chat text is plain + $LaTeX$)."""
+    text = re.sub(
+        r"\*\*([^*]+)\*\*|\*([^*\n]+)\*|__([^_]+)__",
+        lambda m: next(g for g in m.groups() if g),
+        text,
+    )
+    return re.sub(r"^#+\s*", "", text, flags=re.MULTILINE).strip()
 
 
 def _limit_words(text: str, words: int) -> str:
@@ -519,11 +578,11 @@ def _recap(state: dict[str, Any]) -> str:
     return text
 
 
-def history_for_model(rows: list[Any], limit: int = 6) -> list[dict[str, str]]:
+def history_for_model(rows: list[Any], limit: int = 4) -> list[dict[str, str]]:
     turns = []
     for m in rows[-limit:]:
         role = "assistant" if m.role == "instructor" else "user"
-        content = m.text[:1500]
+        content = m.text[:600]  # small window: keeps each call well inside the free-tier budget
         if role == "assistant":
             content = json.dumps({"text": content, "speech_text": "", "board": []})
         turns.append({"role": role, "content": content})
