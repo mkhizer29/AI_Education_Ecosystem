@@ -2557,6 +2557,30 @@
         "title": "IncorrectAnswerRecord",
         "type": "object"
       },
+      "InteractionTarget": {
+        "additionalProperties": false,
+        "description": "One clickable part of a `label_diagram` question.",
+        "properties": {
+          "part_id": {
+            "description": "Part of `visual.parts` to click (neutral id).",
+            "maxLength": 16,
+            "title": "Part Id",
+            "type": "string"
+          },
+          "value": {
+            "description": "Text to send as the answer, e.g. 'A'.",
+            "maxLength": 40,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "part_id"
+        ],
+        "title": "InteractionTarget",
+        "type": "object"
+      },
       "LearningObjective": {
         "additionalProperties": false,
         "properties": {
@@ -3752,6 +3776,71 @@
         "title": "Question",
         "type": "object"
       },
+      "QuestionInteraction": {
+        "additionalProperties": false,
+        "description": "How the classroom should let the student answer. Presentation only: the answer is still\nsent as the message text and marked by the engine. Nothing here reveals the answer.",
+        "properties": {
+          "allow_working": {
+            "default": false,
+            "description": "Offer lines for working above the final answer.",
+            "title": "Allow Working",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "choice",
+              "true_false",
+              "number",
+              "equation",
+              "values",
+              "short_text",
+              "label_diagram",
+              "graph_point"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/InteractionTarget"
+            },
+            "maxItems": 6,
+            "title": "Targets",
+            "type": "array"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unit shown beside a number.",
+            "title": "Unit"
+          },
+          "visual": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "label_diagram: a `draw_figure` action whose parts are lettered, not named. graph_point: a `plot_function` action without the answer point.",
+            "title": "Visual"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "QuestionInteraction",
+        "type": "object"
+      },
       "QuestionList": {
         "additionalProperties": false,
         "properties": {
@@ -4154,6 +4243,14 @@
             "title": "Gesture",
             "type": "string"
           },
+          "pause_after_ms": {
+            "default": 0,
+            "description": "Dramatic or thinking pause before the next beat.",
+            "maximum": 2000.0,
+            "minimum": 0.0,
+            "title": "Pause After Ms",
+            "type": "integer"
+          },
           "speech_text": {
             "description": "Plain words for text-to-speech.",
             "title": "Speech Text",
@@ -4191,6 +4288,194 @@
           "speech_text"
         ],
         "title": "SpeakEvent",
+        "type": "object"
+      },
+      "SpeechCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "description": "False: use the browser's voices.",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "defaults": {
+            "items": {
+              "$ref": "#/components/schemas/SpeechDefault"
+            },
+            "title": "Defaults",
+            "type": "array"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it isn't available, for the UI.",
+            "title": "Reason"
+          },
+          "voices": {
+            "items": {
+              "$ref": "#/components/schemas/SpeechVoice"
+            },
+            "title": "Voices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "SpeechCatalog",
+        "type": "object"
+      },
+      "SpeechDefault": {
+        "additionalProperties": false,
+        "description": "How a personality sounds unless the student picks another voice or speed.",
+        "properties": {
+          "personality": {
+            "enum": [
+              "supportive_friend",
+              "playful_savage",
+              "juicy_gossip",
+              "professional_teacher",
+              "exam_focused"
+            ],
+            "title": "Personality",
+            "type": "string"
+          },
+          "rate": {
+            "maximum": 1.6,
+            "minimum": 0.5,
+            "title": "Rate",
+            "type": "number"
+          },
+          "voice_id": {
+            "title": "Voice Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "personality",
+          "voice_id",
+          "rate"
+        ],
+        "title": "SpeechDefault",
+        "type": "object"
+      },
+      "SpeechRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "const": "en",
+            "title": "Language",
+            "type": "string"
+          },
+          "personality": {
+            "enum": [
+              "supportive_friend",
+              "playful_savage",
+              "juicy_gossip",
+              "professional_teacher",
+              "exam_focused"
+            ],
+            "title": "Personality",
+            "type": "string"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "maximum": 1.5,
+                "minimum": 0.6,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Speed multiplier on top of the personality's.",
+            "title": "Rate"
+          },
+          "text": {
+            "description": "Plain words, no LaTeX.",
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "neutral",
+              "encouraging",
+              "celebrating",
+              "playful",
+              "serious",
+              "curious"
+            ],
+            "title": "Tone",
+            "type": "string"
+          },
+          "voice_id": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null = the personality's own voice.",
+            "title": "Voice Id"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "SpeechRequest",
+        "type": "object"
+      },
+      "SpeechVoice": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "language": {
+            "const": "en",
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "voice_id": {
+            "maxLength": 60,
+            "title": "Voice Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "voice_id",
+          "name",
+          "description"
+        ],
+        "title": "SpeechVoice",
         "type": "object"
       },
       "StartAttemptRequest": {
@@ -4784,6 +5069,24 @@
             ],
             "title": "Input Mode",
             "type": "string"
+          },
+          "question_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `tq_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "tq_5b7e2a9c1d3f4e60"
+                ],
+                "maxLength": 80,
+                "pattern": "^tq_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Adaptive mode: set when the text is an answer submitted through the answer widget of this question. 409 `conflict` when the tutor has already moved on from it.",
+            "title": "Question Id"
           },
           "student_id": {
             "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
@@ -6116,6 +6419,17 @@
             ],
             "title": "Difficulty",
             "type": "string"
+          },
+          "interaction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionInteraction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Answer widget for the classroom; null = derive it from format."
           },
           "prompt": {
             "description": "Chat wording, with inline $LaTeX$.",
@@ -8335,6 +8649,114 @@
         "summary": "[Tutor] Change personality, teaching style, intensity, pace or custom instructions",
         "tags": [
           "tutor"
+        ]
+      }
+    },
+    "/api/v1/instructor/speech": {
+      "post": {
+        "operationId": "speak_api_v1_instructor_speech_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeechRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "audio/wav": {}
+            },
+            "description": "A complete WAV file."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[Speech] Say one line in the tutor's voice (WAV)",
+        "tags": [
+          "speech"
+        ]
+      }
+    },
+    "/api/v1/instructor/speech/catalog": {
+      "get": {
+        "operationId": "get_catalog_api_v1_instructor_speech_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeechCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[Speech] Natural voices the tutor can use",
+        "tags": [
+          "speech"
         ]
       }
     },
