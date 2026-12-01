@@ -1,0 +1,92 @@
+{
+  "contract": "TutorSessionState",
+  "description": "Plan progress for the session.",
+  "example": {
+    "session_id": "ses_9aa7c14c309846f4",
+    "phase": "awaiting_answer",
+    "preferences": {
+      "personality": "playful_savage",
+      "teaching_style": null,
+      "custom_instructions": "Use cricket examples.",
+      "intensity": 2,
+      "pace": "auto"
+    },
+    "custom_instructions_adjusted": false,
+    "current_unit_id": "unit_sle_scaling",
+    "units": [
+      {
+        "unit_id": "unit_sle_solution_meaning",
+        "title": "What a solution means",
+        "concept_id": null,
+        "status": "not_started",
+        "mastery": 0.25,
+        "questions_asked": 0,
+        "correct_answers": 0
+      },
+      {
+        "unit_id": "unit_sle_eliminate_by_adding",
+        "title": "Eliminate by adding",
+        "concept_id": "concept_sle_elimination",
+        "status": "not_started",
+        "mastery": 0.25,
+        "questions_asked": 0,
+        "correct_answers": 0
+      },
+      {
+        "unit_id": "unit_sle_back_substitution",
+        "title": "Back-substitution",
+        "concept_id": "concept_sle_back_substitution",
+        "status": "not_started",
+        "mastery": 0.25,
+        "questions_asked": 0,
+        "correct_answers": 0
+      },
+      {
+        "unit_id": "unit_sle_eliminate_by_subtracting",
+        "title": "Eliminate by subtracting",
+        "concept_id": "concept_sle_elimination",
+        "status": "not_started",
+        "mastery": 0.25,
+        "questions_asked": 0,
+        "correct_answers": 0
+      },
+      {
+        "unit_id": "unit_sle_scaling",
+        "title": "Scaling an equation",
+        "concept_id": "concept_sle_scaling",
+        "status": "in_progress",
+        "mastery": 0.5698,
+        "questions_asked": 2,
+        "correct_answers": 1
+      },
+      {
+        "unit_id": "unit_sle_full_solve",
+        "title": "Solve a pair from start to finish",
+        "concept_id": "concept_sle_elimination",
+        "status": "not_started",
+        "mastery": 0.25,
+        "questions_asked": 0,
+        "correct_answers": 0
+      }
+    ],
+    "pending_question": {
+      "question_id": "tq_5943f2fbff8b4fe2",
+      "unit_id": "unit_sle_scaling",
+      "concept_id": "concept_sle_scaling",
+      "prompt": "Multiply every term of $x + 3y = 25$ by $3$. Write the new equation.",
+      "prompt_speech": "Multiply every term of x plus 3 y equals 25 by 3. Write the new equation.",
+      "answer_format": "equation",
+      "variables": [
+        "x",
+        "y"
+      ],
+      "choices": [],
+      "answer_example": "?x + ?y = ?",
+      "difficulty": "medium",
+      "attempt": 1,
+      "asked_at": "2026-11-30T08:53:04Z"
+    },
+    "pace": "unknown",
+    "strategy": "step_by_step"
+  }
+}

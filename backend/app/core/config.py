@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     llm_provider: str = ""
     llm_api_key: str = ""
     llm_model: str = ""
+    # Local / self-hosted OpenAI-compatible server (LLM_PROVIDER=ollama or openai_compatible).
+    # Blank = http://localhost:11434/v1 (Ollama). No API key needed for local servers.
+    llm_base_url: str = ""
     stt_provider: str = ""
     stt_api_key: str = ""
     # Speech-to-text model; blank = the provider's default (groq: whisper-large-v3, which is more

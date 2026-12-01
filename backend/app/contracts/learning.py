@@ -57,13 +57,19 @@ class MisconceptionEvidence(ContractModel):
     misconception_id: MisconceptionId
     label: str
     concept_id: ConceptId | None = None
-    occurrences: int = Field(ge=1)
+    occurrences: int = Field(ge=1, description="Practice steps plus adaptive-tutor answers.")
+    tutor_occurrences: int = Field(
+        default_factory=lambda: 0,
+        ge=0,
+        description="How many of `occurrences` came from adaptive-tutor answers.",
+    )
     last_seen_at: UtcDateTime
-    examples: list[StepEvidence]
+    examples: list[StepEvidence] = Field(description="Practice steps only (may be empty).")
 
 
 class MasteryEstimate(ContractModel):
-    """Optional in the prototype (null). Knowledge tracing arrives in A04."""
+    """Null until the student has answered adaptive-tutor questions on the topic; then a Bayesian
+    knowledge-tracing estimate (`method: "bkt_tutor"`) averaged over the topic's tutor units."""
 
     value: Confidence
     method: str
@@ -94,7 +100,8 @@ class ClassMisconceptionSummary(ContractModel):
     label: str
     concept_id: ConceptId | None = None
     affected_student_ids: list[StudentId]
-    occurrences: int = Field(ge=1)
+    occurrences: int = Field(ge=1, description="Practice steps plus adaptive-tutor answers.")
+    tutor_occurrences: int = Field(default_factory=lambda: 0, ge=0)
     example: StepEvidence | None = None
 
 
@@ -103,6 +110,7 @@ class ClassTopicInsights(ContractModel):
     topic_id: TopicId
     student_count: int = Field(ge=0)
     students_with_attempts: int = Field(ge=0)
+    students_with_tutor_activity: int = Field(default_factory=lambda: 0, ge=0)
     misconceptions: list[ClassMisconceptionSummary]
     generated_at: UtcDateTime
 

@@ -90,7 +90,11 @@ def test_lesson_conversation_runs_on_groq_with_board_and_memory(tmp_path: Path) 
     with TestClient(app) as client:
         session = client.post(
             "/api/v1/instructor/sessions",
-            json={"student_id": STUDENT, "context": {"topic_id": TOPIC, "lesson_id": LESSON}},
+            json={
+                "student_id": STUDENT,
+                "mode": "chat",
+                "context": {"topic_id": TOPIC, "lesson_id": LESSON},
+            },
         ).json()
         url = f"/api/v1/instructor/sessions/{session['session_id']}/messages"
         r1 = client.post(url, json={"student_id": STUDENT, "text": "How do I eliminate y?"})

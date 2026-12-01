@@ -24,7 +24,8 @@ from app.contracts.instructor import (
 from app.core.config import Settings
 from app.core.errors import AppError, not_found
 from app.db.base import new_id, utcnow
-from app.db.models import LessonMessageRow, LessonSessionRow
+from app.db.models import LessonMessageRow, LessonSessionRow, TutorSessionStateRow
+from app.domains.tutor import service as tutor
 
 from .context import load_material, require_student, validate_context
 from .llm import ModelFactory, provider_unavailable
@@ -54,7 +55,7 @@ def _context(row: LessonSessionRow) -> LessonContext:
     )
 
 
-def _message(row: LessonMessageRow) -> ChatMessage:
+def _message(row: LessonMessageRow, turn: dict[str, Any] | None = None) -> ChatMessage:
     return ChatMessage.model_validate(
         {
             "message_id": row.id,
@@ -64,18 +65,23 @@ def _message(row: LessonMessageRow) -> ChatMessage:
             "input_mode": row.input_mode,
             "speech_text": row.speech_text,
             "whiteboard_actions": row.whiteboard_actions or [],
+            "tutor": turn,
             "created_at": _utc(row.created_at),
         }
     )
 
 
-def _session(row: LessonSessionRow, messages: list[LessonMessageRow]) -> LessonSession:
+def _session(db: Session, row: LessonSessionRow, messages: list[LessonMessageRow]) -> LessonSession:
+    state_row = db.get(TutorSessionStateRow, row.id)
+    turns = tutor.turns_for(db, row.id) if state_row is not None else {}
     return LessonSession(
         session_id=row.id,
         student_id=row.student_id,
         context=_context(row),
         status=row.status,
-        messages=[_message(m) for m in messages],
+        mode="adaptive" if state_row is not None else "chat",
+        tutor=tutor.state_contract(row.id, state_row.state) if state_row is not None else None,
+        messages=[_message(m, turns.get(m.id)) for m in messages],
         created_at=_utc(row.created_at),
     )
 
@@ -90,7 +96,13 @@ def _messages(db: Session, session_id: str) -> list[LessonMessageRow]:
     )
 
 
-def start_session(db: Session, body: StartLessonSessionRequest) -> LessonSession:
+def start_session(
+    db: Session,
+    body: StartLessonSessionRequest,
+    settings: Settings | None = None,
+    model_factory: ModelFactory | None = None,
+) -> LessonSession:
+    """Adaptive sessions (the default) open with the tutor's first teaching turn."""
     require_student(db, body.student_id)
     validate_context(db, body.student_id, body.context)
     ctx = body.context
@@ -105,15 +117,18 @@ def start_session(db: Session, body: StartLessonSessionRequest) -> LessonSession
         status="active",
     )
     db.add(row)
+    if body.mode == "adaptive":
+        db.flush()
+        tutor.open_session(db, row, body.preferences, settings, model_factory)
     db.commit()
-    return _session(row, [])
+    return _session(db, row, _messages(db, row.id))
 
 
 def get_session(db: Session, session_id: str) -> LessonSession:
     row = db.get(LessonSessionRow, session_id)
     if row is None:
         raise not_found("Session", session_id)
-    return _session(row, _messages(db, session_id))
+    return _session(db, row, _messages(db, session_id))
 
 
 def _history_for_model(history: list[LessonMessageRow]) -> list[dict[str, Any]]:
@@ -163,6 +178,11 @@ def send_message(
                     {"loc": ["body", "text"], "msg": "Message is empty.", "type": "value_error"}
                 ]
             },
+        )
+
+    if tutor.is_adaptive(db, session_id):
+        return tutor.handle_message(
+            db, session, student_text, body.input_mode, settings, model_factory
         )
 
     model = model_factory(settings)  # 503 ai_not_configured when credentials are missing

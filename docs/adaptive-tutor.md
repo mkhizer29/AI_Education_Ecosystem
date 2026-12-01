@@ -1,0 +1,172 @@
+# Adaptive AI tutor — engine and frontend integration contract
+
+| | |
+|---|---|
+| Owner | Aiman (student instructor) |
+| Code | `backend/app/domains/tutor/`, contracts in `backend/app/contracts/tutor.py` |
+| Tests | `backend/tests/test_tutor_lesson.py` (API, end to end), `backend/tests/test_tutor_engine.py` |
+| Fixtures | `contracts/fixtures/tutor/*.json` (generated from a real lesson run) |
+| Needs an API key? | **No.** Works offline; Groq (free tier) or a local Ollama make the wording more natural |
+
+## What it does
+
+The tutor is a **teaching engine**, not a chatbot. For every student message it decides the next
+move deterministically and only then (optionally) asks a language model to phrase the reaction in
+the chosen personality.
+
+```
+student message ──► intent (answer / hint / "explain differently" / question / ready ...)
+                ──► assess answer: SymPy-exact check + misconception simulation
+                ──► update mastery (Bayesian knowledge tracing) and learning memory
+                ──► choose move: teach · worked example · feedback · hint 1-3 · reteach
+                    in a new style · worked step · next unit · complete
+                ──► compose: in-character opening (LLM or built-in) + checked maths content
+                    as interleaved beats (speak a line → write it on the board) + question
+                ──► always end with await_input
+```
+
+Per unit the lesson follows **explore → worked example → try it** (the Save My Exams / Alt
+Academy pattern): explain one idea and wait; on "ok" solve a fresh example line by line on the
+board; then ask the student a new question and wait.
+
+### First lesson: simultaneous equations (6 units)
+
+| Unit | Check question | Misconceptions detected |
+|---|---|---|
+| What a solution means | Is (x, y) a solution of both? (yes/no) | checks only one equation |
+| Eliminate by adding | Add the equations — what do you get? | sign error, inconsistent operation, wrong operation |
+| Back-substitution | Given x, find y | sign error moving a term, stops at x |
+| Eliminate by subtracting | Subtract (with negative terms) | sign error with negatives, inconsistent operation |
+| Scaling an equation | Multiply every term by k | **partial scaling** (which term was missed), wrong multiplier |
+| Solve from start to finish | x = ?, y = ? | incomplete solution, swapped values, fits one equation, sign error / partial scaling (by simulating the mistake on the same numbers) |
+
+Questions are generated with integer solutions at three difficulty levels; difficulty follows
+mastery and pace. Answers are parsed from free text and speech ("I got 2x = 14", "x is 3 and y
+is minus 1", "3 and 1"). The answer key never leaves the server.
+
+### Adaptation rules (engine.py)
+
+| Situation | Move |
+|---|---|
+| Correct, mastery ≥ threshold | `praise_advance` → explore next unit |
+| Correct, not yet mastered | `praise_practice` → new question, difficulty adapts |
+| Partially correct | `targeted_feedback` naming what is right and what is missing, same question |
+| Incorrect, 1st / 2nd time | `targeted_feedback` + misconception + hint level 1 / 2, same question |
+| Incorrect 3 times, or hint ladder exhausted | `worked_step` on that question, re-teach in an untried style, fresh easier question |
+| "hint", "I'm stuck", "I don't know" | `hint` (levels 1 → 2 → 3) |
+| "explain it differently", "I don't get it", "show me a graph" | `reteach` with the next teaching style, then re-ask |
+| Side question ("why do we add?") | `answer_question`, then re-ask |
+| "slow down" / "too easy" | pace preference changes thresholds, difficulty and whether worked examples are shown |
+
+Mastery threshold: 0.85 (0.80 for quick, 0.90 for students needing more time). Hints reduce the
+credit of a correct answer. Maximum 5 questions per unit before moving on (flagged to the teacher).
+
+## Personalities
+
+`GET /api/v1/instructor/tutor/catalog` lists them with a sample line and TTS hints:
+`supportive_friend`, `playful_savage`, `juicy_gossip`, `professional_teacher`, `exam_focused`.
+Independent of the avatar and of the teaching style (`step_by_step`, `visual`, `analogy`,
+`socratic`, `exam_technique`). `intensity` 1–3 scales how strongly the character shows.
+
+Safety (`safety.py`) is enforced in code, not just in the prompt: model text with put-downs,
+profanity or the pending answer is rejected and replaced with built-in wording; custom
+instructions that ask for insults, swearing, answers or "ignore previous instructions" are
+dropped (`custom_instructions_adjusted: true`). Savage/gossip modes tease the *mistake*, never the
+student.
+
+## API (all under `/api/v1`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/instructor/sessions` | Start. `mode` defaults to `"adaptive"`; optional `preferences`. The response already contains the tutor's opening message. `mode: "chat"` keeps the original P02 free chat. |
+| POST | `/instructor/sessions/{id}/messages` | Student turn (text or voice transcript). Same contract as P02, plus `instructor_message.tutor`. |
+| GET | `/instructor/sessions/{id}` | History; every adaptive instructor message has `tutor`; the session has `mode` and `tutor` state. |
+| GET | `/instructor/sessions/{id}/tutor` | `TutorSessionState`: units with mastery/status, pending question, pace, style. |
+| PATCH | `/instructor/sessions/{id}/tutor` | Change personality, teaching style, intensity, pace, custom instructions mid-lesson. |
+| GET | `/instructor/tutor/catalog` | Personalities + teaching styles for the picker. |
+| GET | `/students/{student_id}/topics/{topic_id}/learning-memory` | `StudentLearningMemory`. |
+| GET | `/teacher/classes/{class_id}/topics/{topic_id}/learning-signals?teacher_id=` | Virtual TA: who needs attention and why. |
+
+All additions are backward compatible: new optional fields only, new tables only (no reseed).
+
+## Frontend contract: playing a turn
+
+`ChatMessage.tutor.events` is an ordered timeline. Play it top to bottom:
+
+| Event | Fields | What the classroom should do |
+|---|---|---|
+| `feedback` | `verdict`, `misconception{label}` | Tick/cross/half state on the answer; optional misconception chip |
+| `speak` | `beat`, `text`, `speech_text`, `tone`, `gesture` | Show `text` (KaTeX), say `speech_text`, play `gesture` on the avatar |
+| `write_board` | `beat`, `action_id`, `gesture: write` | Reveal `whiteboard_actions[action_id]` **while** that beat's speech plays (avatar writing arm) |
+| `highlight` | `beat`, `action_id`, `gesture: point` | Reveal the highlight action (avatar points at its target) |
+| `plot_graph` / `draw_diagram` | `beat`, `action_id` | Reveal the `plot_function` / `draw_geometry` action (already rendered by `visuals/registry.tsx`) |
+| `clear_board` | `action_id` | Clear before a new example |
+| `give_hint` | `level` 1-3, `text`, `speech_text` | Hint styling (the text is also in a `speak` beat) |
+| `ask_question` | `question` (`prompt`, `answer_format`, `choices`, `answer_example`, `variables`) | Render the question; for `choice` show buttons; use `answer_example` as input placeholder |
+| `await_input` | `question_id`, `suggestions`, `placeholder` | Stop talking; show quick-reply chips (`suggestions`); enable mic/text |
+
+Rules: board events belong to the most recent `speak` with the same `beat`. Every adaptive turn
+ends with exactly one `await_input`. Unknown event types and gestures must be ignored.
+`gesture` values: `idle, wave, explain, write, point, think, celebrate, encourage, listen`.
+`TutorTurn.stage`: `explore | worked_example | try_it | feedback | recap` — useful for a progress
+strip ("Explore → Example → Your turn"). `unit_index` / `unit_count` / `mastery` drive a lesson
+progress bar.
+
+Clients that ignore `tutor` still work: `text`, `speech_text` and `whiteboard_actions` contain
+the whole turn (this is how the current lesson room shows it today).
+
+Quick replies to send back verbatim: "Give me a hint", "Explain it differently", "I don't know",
+"Got it, show me an example", "I already know this".
+
+## Learning memory and teacher integration
+
+Per (student, topic): unit mastery, misconceptions (count, examples, resolved after 2 later
+correct answers), last 20 incorrect answers with diagnosis, pace (response time, attempts),
+teaching-style effectiveness (which re-explanation style was followed by a correct answer),
+hints, alternative-explanation requests, sessions. New sessions start from remembered mastery
+(secure units are skipped) and the style that helped most.
+
+Teacher side, through existing endpoints plus one new one:
+
+* `GET /students/{id}/topics/{topic}/evidence` (P15) now includes tutor-detected misconceptions
+  (`tutor_occurrences`) and `mastery` (`method: "bkt_tutor"`).
+* `GET /classes/{id}/topics/{topic}/insights` (P15) counts tutor misconceptions per class
+  (`affected_student_ids`, `tutor_occurrences`, `students_with_tutor_activity`) — the existing
+  Insights screen and "assign revision" flow pick these up unchanged.
+* `GET /teacher/classes/{id}/topics/{topic}/learning-signals` (Virtual TA): per student a status
+  (`needs_attention | progressing | secure | not_started`), a plain-English headline, weak units,
+  active misconceptions and struggle signals (repeated misconception, stuck on a question, unit
+  not mastered, many re-explanation requests). Built only from stored evidence — no model call.
+* A revision lesson opened from an assignment (`assignment_id`, `focus_misconception_id`) starts
+  at the unit that targets that misconception and marks the assignment in progress / completed.
+
+## Providers (free first)
+
+| Capability | Prototype choice | Notes |
+|---|---|---|
+| Teaching decisions, checking, memory | Built in (SymPy, rules, BKT) | No key, deterministic, tested |
+| Tutor wording (LLM) | none → built-in lines; `LLM_PROVIDER=groq` (free tier); `LLM_PROVIDER=ollama` (local, free, `LLM_MODEL=llama3.1:8b` or `qwen2.5:7b`); `openai_compatible` for LM Studio / llama.cpp; `anthropic` optional | Any failure (no key, rate limit, timeout, unsafe or answer-revealing text) falls back to built-in wording for that turn: `tutor.rendered_by` says which |
+| Speech-to-text | Browser Web Speech (existing P03) | Groq Whisper is already wired for teacher recordings; local whisper.cpp is a future option |
+| Text-to-speech | Browser `speechSynthesis` (existing) using `speech_text` + `PersonalityProfile.voice` hints | Browser voices can sound robotic. Free natural options: Piper or Kokoro running locally behind a small TTS endpoint — not added yet to avoid new dependencies |
+
+## Running it with no login and no key
+
+```bash
+npm run setup
+npm run dev:backend   # http://localhost:8000
+npm run dev:frontend  # http://localhost:3000/student → Continue learning → Start lesson
+```
+
+Nothing here needs a ChatGPT/Claude account. For hosting a public demo without login, the
+frontend can go on any static/Next host (e.g. Vercel free tier) and the FastAPI backend on a free
+Python host (e.g. Render, Railway, Fly.io); set `NEXT_PUBLIC_API_BASE_URL` and `CORS_ORIGINS`.
+
+## Known limits
+
+* Only simultaneous equations has a hand-built topic pack; other topics use a generic pack
+  (one unit per concept, open "explain the idea" checks marked by key terms).
+* Side questions are answered well only with an LLM; offline the tutor restates the unit's
+  teaching notes and offers another explanation.
+* The current lesson room shows the turn as chat + step-reveal board; synchronised playback of
+  `events` (writing while speaking, gestures, choice buttons, quick replies) is for the frontend /
+  avatar work to wire up using the table above.

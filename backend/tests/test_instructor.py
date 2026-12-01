@@ -75,7 +75,11 @@ def ai_client(llm_settings: Settings, fake: FakeModel) -> Iterator[TestClient]:
 
 
 def start(client: TestClient, **context: Any) -> dict[str, Any]:
-    body = {"student_id": STUDENT, "context": {"topic_id": TOPIC, "lesson_id": LESSON, **context}}
+    body = {
+        "student_id": STUDENT,
+        "mode": "chat",
+        "context": {"topic_id": TOPIC, "lesson_id": LESSON, **context},
+    }
     response = client.post("/api/v1/instructor/sessions", json=body)
     assert response.status_code == 201, response.text
     return response.json()
@@ -188,7 +192,7 @@ def test_question_and_misconception_must_exist(client: TestClient) -> None:
     for context in ({"question_id": "q_nope"}, {"focus_misconception_id": "misc_nope"}):
         response = client.post(
             "/api/v1/instructor/sessions",
-            json={"student_id": STUDENT, "context": {"topic_id": TOPIC, **context}},
+            json={"student_id": STUDENT, "mode": "chat", "context": {"topic_id": TOPIC, **context}},
         )
         assert_error(response, 404, "not_found")
 

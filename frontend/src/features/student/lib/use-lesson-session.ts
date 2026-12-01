@@ -108,6 +108,8 @@ export function useLessonSession(studentId: string, context: LessonContext) {
       );
       writeStored(key, session.session_id);
       setMessages(session.messages ?? []);
+      // Adaptive sessions open with the tutor's first turn: treat it like a fresh reply.
+      if ((session.messages ?? []).length > 0) setLastUpdate("reply");
       setState({ status: "active", session });
     } catch (err) {
       setState({ status: "failed", error: toApiError(err) });

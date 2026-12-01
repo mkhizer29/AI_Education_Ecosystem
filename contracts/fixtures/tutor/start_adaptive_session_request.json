@@ -1,0 +1,20 @@
+{
+  "contract": "StartLessonSessionRequest",
+  "description": "Start an adaptive lesson (the default mode) with a personality.",
+  "example": {
+    "student_id": "stu_demo_ali",
+    "context": {
+      "topic_id": "topic_simultaneous_linear_equations",
+      "lesson_id": "lesson_sle_elimination_intro",
+      "focus_misconception_id": "misc_sle_partial_scaling"
+    },
+    "mode": "adaptive",
+    "preferences": {
+      "personality": "playful_savage",
+      "teaching_style": null,
+      "custom_instructions": "Use cricket examples.",
+      "intensity": 2,
+      "pace": "auto"
+    }
+  }
+}

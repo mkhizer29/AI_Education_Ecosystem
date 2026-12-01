@@ -1,0 +1,570 @@
+"""The teaching engine: decides what happens next. Deterministic, testable, no I/O.
+
+Per unit the lesson follows explore -> worked example -> try it (the pattern used by revision
+sites such as Save My Exams: understand the idea, watch one solved, then practise):
+
+  explore         explain ONE idea in the current teaching style, then wait ("Got it?")
+  worked_example  solve a fresh example line by line on the board, then ask a new question
+  try_it          wait for the answer -> assess -> adapt:
+      correct            mastery up (knowledge tracing); mastered -> next unit, else one more
+      partially correct  say what is right, ask for the missing part (same question)
+      incorrect          diagnose the misconception -> targeted feedback -> hint 1 -> hint 2
+                         -> worked step + easier fresh question; repeated trouble is flagged
+      hint / don't know  climb the three-level hint ladder
+      explain again      switch to an untried teaching style, then re-ask
+      side question      answer it briefly, then re-ask
+
+The engine never writes prose about the maths itself beyond the topic pack's checked content;
+the language model only phrases the in-character reaction (see compose.py).
+"""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from random import Random
+from typing import Any
+
+from app.db.base import new_id
+from app.domains.tutor import intent as intents
+from app.domains.tutor import mastery
+from app.domains.tutor.topics.base import TEACHING_STYLES, Assessment, QuestionSpec, TopicPack
+
+MAX_QUESTIONS_PER_UNIT = 5
+MAX_ATTEMPTS_BEFORE_WORKED = 3  # wrong answers on one question before the worked step
+PACE_WINDOW = 10
+
+
+@dataclass
+class Struggle:
+    kind: str
+    message: str
+    misconception_id: str | None = None
+
+
+@dataclass
+class TurnPlan:
+    """What the composer must say and show for this turn."""
+
+    move: str
+    stage: str
+    intent: str | None = None
+    assessment: Assessment | None = None
+    response_seconds: float | None = None
+    explain_unit: str | None = None  # explore / reteach: unit explained in `strategy`
+    worked: bool = False  # show the worked example of `demo` (or of the pending question)
+    demo: QuestionSpec | None = None
+    hint_level: int = 0
+    ask: bool = False  # (re-)ask the pending question at the end of the turn
+    new_question: bool = False
+    clear_board: bool = False
+    advanced_from: str | None = None  # unit just mastered
+    completed: bool = False
+    situation: str = "intro"  # personality line key
+    struggles: list[Struggle] = field(default_factory=list)
+    events: list[dict[str, Any]] = field(default_factory=list)  # learning events to record
+
+
+# --- State -------------------------------------------------------------------------------------
+def new_state(
+    pack: TopicPack,
+    *,
+    topic_id: str,
+    student_name: str,
+    preferences: dict[str, Any],
+    custom_clean: str | None,
+    custom_adjusted: bool,
+    prior_mastery: dict[str, dict[str, Any]],
+    focus_misconception_id: str | None,
+    chosen_style: str | None,
+    inferred_style: str | None,
+) -> dict[str, Any]:
+    units = []
+    for u in pack.units():
+        prior = prior_mastery.get(u.unit_id, {})
+        p = float(prior.get("mastery", mastery.P_INIT))
+        units.append({
+            "unit_id": u.unit_id, "title": u.title, "concept_id": u.concept_id,
+            "misconception_ids": u.misconception_ids, "mastery": p,
+            "status": "mastered" if prior.get("secure") or p >= mastery.MASTERED
+            else "not_started",
+            "asked": 0, "correct": 0, "alt_requests": 0, "strategies_tried": [],
+            "misconceptions": {},
+        })  # fmt: skip
+    start = _first_unit(units, focus_misconception_id)
+    style = preferences.get("teaching_style") or chosen_style or inferred_style or "step_by_step"
+    return {
+        "version": 1,
+        "topic_id": topic_id,
+        "student_name": student_name,
+        "prefs": preferences,
+        "custom_clean": custom_clean,
+        "custom_adjusted": custom_adjusted,
+        "focus_misconception_id": focus_misconception_id,
+        "units": units,
+        "unit_index": start,
+        "stage": "explore",
+        "phase": "teaching",
+        "strategy": style,
+        "pending": None,
+        "turn": 0,
+        "streak": 0,
+        "pace": [],  # [{"seconds": float, "attempts": int}]
+        "reteach_style": None,  # style of the last re-explanation (credited if it helps)
+        "completed": False,
+    }
+
+
+def _first_unit(units: list[dict[str, Any]], focus: str | None) -> int:
+    if focus:
+        for i, u in enumerate(units):
+            if focus in u["misconception_ids"]:
+                return i
+    for i, u in enumerate(units):
+        if u["status"] != "mastered":
+            return i
+    return len(units) - 1  # everything mastered: go straight to the full-solve practice
+
+
+def current_unit(state: dict[str, Any]) -> dict[str, Any]:
+    return state["units"][state["unit_index"]]
+
+
+def pace_label(state: dict[str, Any]) -> str:
+    prefs_pace = state["prefs"].get("pace", "auto")
+    if prefs_pace == "slower":
+        return "needs_more_time"
+    if prefs_pace == "faster":
+        return "quick"
+    samples = state["pace"][-PACE_WINDOW:]
+    if len(samples) < 2:
+        return "unknown"
+    secs = sum(s["seconds"] for s in samples) / len(samples)
+    attempts = sum(s["attempts"] for s in samples) / len(samples)
+    if secs <= 30 and attempts <= 1.3:
+        return "quick"
+    if secs >= 90 or attempts >= 2.2:
+        return "needs_more_time"
+    return "steady"
+
+
+def _difficulty(state: dict[str, Any]) -> str:
+    p = current_unit(state)["mastery"]
+    level = 0 if p < 0.45 else 1 if p < 0.7 else 2
+    pace = pace_label(state)
+    if pace == "quick":
+        level += 1
+    elif pace == "needs_more_time":
+        level -= 1
+    return ("easy", "medium", "hard")[max(0, min(2, level))]
+
+
+def _rng(state: dict[str, Any], session_id: str, salt: str = "") -> Random:
+    return Random(f"{session_id}:{state['turn']}:{salt}")
+
+
+def _next_style(state: dict[str, Any]) -> str:
+    unit = current_unit(state)
+    tried = set(unit["strategies_tried"]) | {state["strategy"]}
+    preferred = state["prefs"].get("teaching_style")
+    order = ([preferred] if preferred else []) + list(TEACHING_STYLES)
+    for style in order:
+        if style and style not in tried:
+            return style
+    unit["strategies_tried"] = []
+    return next(s for s in TEACHING_STYLES if s != state["strategy"])
+
+
+def _ask_new(
+    state: dict[str, Any], pack: TopicPack, session_id: str, now: datetime, difficulty: str
+) -> None:
+    unit = current_unit(state)
+    q = pack.make_question(
+        unit["unit_id"], difficulty, _rng(state, session_id, "q"), state["focus_misconception_id"]
+    )
+    unit["asked"] += 1
+    state["pending"] = {
+        **q.to_dict(),
+        "question_id": new_id("tq"),
+        "attempt": 1,
+        "hint_level": 0,
+        "asked_at": now.isoformat(),
+        "misconceptions_seen": [],
+    }
+    state["stage"] = "try_it"
+    state["phase"] = "awaiting_answer"
+
+
+def pending_question(state: dict[str, Any]) -> QuestionSpec | None:
+    p = state.get("pending")
+    if not p:
+        return None
+    spec_fields = QuestionSpec.__dataclass_fields__
+    return QuestionSpec.from_dict({k: v for k, v in p.items() if k in spec_fields})
+
+
+# --- Turns -------------------------------------------------------------------------------------
+def opening(state: dict[str, Any]) -> TurnPlan:
+    unit = current_unit(state)
+    unit["status"] = "in_progress"
+    unit["strategies_tried"].append(state["strategy"])
+    return TurnPlan(
+        move="introduce",
+        stage="explore",
+        explain_unit=unit["unit_id"],
+        clear_board=True,
+        situation="greeting",
+    )
+
+
+def step(
+    state: dict[str, Any], pack: TopicPack, session_id: str, text: str, now: datetime
+) -> TurnPlan:
+    state["turn"] += 1
+    pending = state.get("pending")
+    fmt = pending["answer_format"] if pending else None
+    variables = (pending or {}).get("variables") or ["x", "y"]
+    intent = intents.classify(text, fmt, variables)
+
+    if state.get("completed"):
+        plan = TurnPlan(
+            move="answer_question" if intent == "ask_question" else "complete",
+            stage="recap",
+            situation="question" if intent == "ask_question" else "complete",
+            completed=True,
+        )
+    elif pending:
+        plan = _with_pending(state, pack, session_id, text, intent, now)
+    else:
+        plan = _without_pending(state, pack, session_id, intent, now)
+    plan.intent = intent
+    return plan
+
+
+def _without_pending(
+    state: dict[str, Any], pack: TopicPack, session_id: str, intent: str, now: datetime
+) -> TurnPlan:
+    unit = current_unit(state)
+    if intent == "ask_alternative":
+        unit["alt_requests"] += 1
+        state["strategy"] = _next_style(state)
+        unit["strategies_tried"].append(state["strategy"])
+        state["reteach_style"] = state["strategy"]
+        plan = TurnPlan(
+            move="reteach", stage="explore", explain_unit=unit["unit_id"], situation="reteach"
+        )
+        plan.events.append({"kind": "alternative_request", "unit_id": unit["unit_id"]})
+        _alt_struggle(unit, plan)
+        return plan
+    if intent == "ask_question":
+        return TurnPlan(move="answer_question", stage="explore", situation="question")
+    if intent == "slow_down":
+        state["prefs"]["pace"] = "slower"
+    skip_worked = intent == "speed_up" or (pace_label(state) == "quick" and unit["mastery"] >= 0.6)
+    if intent == "speed_up":
+        state["prefs"]["pace"] = "faster"
+    demo = None
+    if not skip_worked:
+        demo = pack.make_question(
+            unit["unit_id"],
+            "easy" if unit["mastery"] < 0.5 else "medium",
+            _rng(state, session_id, "demo"),
+            None,
+        )
+    _ask_new(state, pack, session_id, now, _difficulty(state))
+    situation = {"slow_down": "slow", "speed_up": "fast", "dont_know": "dont_know"}.get(
+        intent, "example" if demo else "practice"
+    )
+    return TurnPlan(
+        move="teach",
+        stage="worked_example" if demo else "try_it",
+        worked=bool(demo),
+        demo=demo,
+        ask=True,
+        new_question=True,
+        clear_board=True,
+        situation=situation,
+    )
+
+
+def _alt_struggle(unit: dict[str, Any], plan: TurnPlan) -> None:
+    if unit["alt_requests"] == 2:
+        plan.struggles.append(
+            Struggle(
+                "many_alternative_requests",
+                f"Asked for '{unit['title']}' to be explained differently {unit['alt_requests']} "
+                "times.",
+            )
+        )
+
+
+def _with_pending(
+    state: dict[str, Any],
+    pack: TopicPack,
+    session_id: str,
+    text: str,
+    intent: str,
+    now: datetime,
+) -> TurnPlan:
+    pending = state["pending"]
+    unit = current_unit(state)
+
+    if intent == "answer":
+        return _answer(state, pack, session_id, text, now)
+    if intent in ("ask_hint", "dont_know"):
+        if pending["hint_level"] >= 3:
+            return _worked_and_fresh(state, pack, session_id, now, reason=intent)
+        pending["hint_level"] += 1
+        plan = TurnPlan(
+            move="hint",
+            stage="try_it",
+            hint_level=pending["hint_level"],
+            ask=True,
+            situation="dont_know" if intent == "dont_know" else "hint",
+        )
+        plan.events.append(
+            {"kind": "hint", "unit_id": unit["unit_id"], "value": pending["hint_level"]}
+        )
+        return plan
+    if intent == "ask_alternative":
+        unit["alt_requests"] += 1
+        state["strategy"] = _next_style(state)
+        unit["strategies_tried"].append(state["strategy"])
+        state["reteach_style"] = state["strategy"]
+        plan = TurnPlan(
+            move="reteach",
+            stage="explore",
+            explain_unit=unit["unit_id"],
+            ask=True,
+            situation="reteach",
+        )
+        plan.events.append({"kind": "alternative_request", "unit_id": unit["unit_id"]})
+        _alt_struggle(unit, plan)
+        return plan
+    if intent == "ask_question":
+        return TurnPlan(move="answer_question", stage="try_it", ask=True, situation="question")
+    if intent == "slow_down":
+        state["prefs"]["pace"] = "slower"
+        pending["hint_level"] = max(pending["hint_level"], 1)
+        return TurnPlan(
+            move="hint",
+            stage="try_it",
+            hint_level=pending["hint_level"],
+            ask=True,
+            situation="slow",
+        )
+    if intent == "speed_up":
+        state["prefs"]["pace"] = "faster"
+        return TurnPlan(move="clarify", stage="try_it", ask=True, situation="fast")
+    return TurnPlan(move="clarify", stage="try_it", ask=True, situation="clarify")
+
+
+def _answer(
+    state: dict[str, Any], pack: TopicPack, session_id: str, text: str, now: datetime
+) -> TurnPlan:
+    pending = state["pending"]
+    unit = current_unit(state)
+    question = pending_question(state)
+    assert question is not None
+    result = pack.assess(question, text)
+    asked_at = datetime.fromisoformat(pending["asked_at"])
+    seconds = max(0.0, (now - asked_at).total_seconds())
+
+    if result.verdict == "unclear":
+        plan = TurnPlan(
+            move="clarify",
+            stage="try_it",
+            assessment=result,
+            ask=True,
+            situation="clarify",
+            response_seconds=seconds,
+        )
+        return plan
+
+    events: list[dict[str, Any]] = [{
+        "kind": "answer", "unit_id": unit["unit_id"], "verdict": result.verdict,
+        "misconception_id": result.misconception_id, "value": seconds,
+        "detail": {"question": question.prompt, "answer": text[:300],
+                   "diagnosis": result.diagnosis, "attempt": pending["attempt"],
+                   "hint_level": pending["hint_level"]},
+    }]  # fmt: skip
+    unit["mastery"] = mastery.update(
+        unit["mastery"], result.verdict, question.answer_format, pending["hint_level"]
+    )
+    struggles: list[Struggle] = []
+    if result.misconception_id:
+        events.append(
+            {
+                "kind": "misconception",
+                "unit_id": unit["unit_id"],
+                "misconception_id": result.misconception_id,
+                "value": result.confidence,
+                "detail": {"answer": text[:300]},
+            }
+        )
+        seen = unit["misconceptions"]
+        seen[result.misconception_id] = seen.get(result.misconception_id, 0) + 1
+        if seen[result.misconception_id] == 2:
+            struggles.append(
+                Struggle(
+                    "repeated_misconception",
+                    f"Made the same mistake twice in '{unit['title']}'.",
+                    result.misconception_id,
+                )
+            )
+
+    if result.verdict == "correct":
+        state["streak"] += 1
+        unit["correct"] += 1
+        state["pace"].append({"seconds": seconds, "attempts": pending["attempt"]})
+        if state.get("reteach_style"):
+            events.append(
+                {
+                    "kind": "style_helped",
+                    "unit_id": unit["unit_id"],
+                    "detail": {"style": state["reteach_style"]},
+                }
+            )
+            state["reteach_style"] = None
+        state["pending"] = None
+        threshold = mastery.threshold(pace_label(state))
+        if unit["mastery"] >= threshold or unit["asked"] >= MAX_QUESTIONS_PER_UNIT:
+            if unit["mastery"] >= threshold:
+                unit["status"] = "mastered"
+                events.append(
+                    {"kind": "unit_mastered", "unit_id": unit["unit_id"], "value": unit["mastery"]}
+                )
+            else:
+                unit["status"] = "needs_review"
+                struggles.append(
+                    Struggle(
+                        "unit_not_mastered",
+                        f"Moved on from '{unit['title']}' before it was secure.",
+                    )
+                )
+            plan = _advance(state, pack, session_id, now)
+            plan.assessment, plan.response_seconds = result, seconds
+            plan.events = events + plan.events
+            plan.struggles = struggles + plan.struggles
+            return plan
+        _ask_new(state, pack, session_id, now, _difficulty(state))
+        situation = "streak" if state["streak"] >= 2 else "correct"
+        return TurnPlan(
+            move="praise_practice",
+            stage="try_it",
+            assessment=result,
+            ask=True,
+            new_question=True,
+            situation=situation,
+            response_seconds=seconds,
+            events=events,
+            struggles=struggles,
+        )
+
+    state["streak"] = 0
+    pending["attempt"] += 1
+    if result.verdict == "partially_correct":
+        return TurnPlan(
+            move="targeted_feedback",
+            stage="feedback",
+            assessment=result,
+            ask=True,
+            situation="partial",
+            response_seconds=seconds,
+            events=events,
+            struggles=struggles,
+        )
+    wrong_attempts = pending["attempt"] - 1
+    if wrong_attempts >= MAX_ATTEMPTS_BEFORE_WORKED:
+        plan = _worked_and_fresh(state, pack, session_id, now, reason="incorrect")
+        plan.assessment, plan.response_seconds = result, seconds
+        plan.events = events + plan.events
+        plan.struggles = struggles + plan.struggles
+        return plan
+    pending["hint_level"] = max(pending["hint_level"], wrong_attempts)
+    events.append({"kind": "hint", "unit_id": unit["unit_id"], "value": pending["hint_level"]})
+    return TurnPlan(
+        move="targeted_feedback",
+        stage="feedback",
+        assessment=result,
+        ask=True,
+        hint_level=pending["hint_level"],
+        situation="wrong" if wrong_attempts == 1 else "wrong_again",
+        response_seconds=seconds,
+        events=events,
+        struggles=struggles,
+    )
+
+
+def _worked_and_fresh(
+    state: dict[str, Any], pack: TopicPack, session_id: str, now: datetime, reason: str
+) -> TurnPlan:
+    unit = current_unit(state)
+    old = pending_question(state)
+    state["pace"].append({"seconds": 120.0, "attempts": state["pending"]["attempt"]})
+    struggles = [
+        Struggle(
+            "stuck_on_question",
+            f"Needed the worked solution in '{unit['title']}' after several tries.",
+        )
+    ]
+    state["strategy"] = _next_style(state)
+    unit["strategies_tried"].append(state["strategy"])
+    state["reteach_style"] = state["strategy"]
+    _ask_new(state, pack, session_id, now, "easy")
+    return TurnPlan(
+        move="worked_step",
+        stage="worked_example",
+        worked=True,
+        demo=old,
+        ask=True,
+        new_question=True,
+        clear_board=True,
+        situation="worked",
+        struggles=struggles,
+        events=[
+            {
+                "kind": "reteach",
+                "unit_id": unit["unit_id"],
+                "detail": {"style": state["strategy"], "reason": reason},
+            }
+        ],
+    )
+
+
+def _advance(state: dict[str, Any], pack: TopicPack, session_id: str, now: datetime) -> TurnPlan:
+    done = current_unit(state)
+    nxt = next(
+        (
+            i
+            for i in range(state["unit_index"] + 1, len(state["units"]))
+            if state["units"][i]["status"] != "mastered"
+        ),
+        None,
+    )
+    if nxt is None:
+        state["completed"] = True
+        state["phase"] = "completed"
+        state["stage"] = "recap"
+        return TurnPlan(
+            move="complete",
+            stage="recap",
+            advanced_from=done["unit_id"],
+            completed=True,
+            situation="complete",
+            events=[{"kind": "session_completed", "unit_id": done["unit_id"]}],
+        )
+    state["unit_index"] = nxt
+    state["stage"] = "explore"
+    state["phase"] = "teaching"
+    unit = current_unit(state)
+    unit["status"] = "in_progress"
+    if not state["prefs"].get("teaching_style"):
+        state["strategy"] = state.get("inferred_style") or state["strategy"]
+    unit["strategies_tried"].append(state["strategy"])
+    return TurnPlan(
+        move="praise_advance",
+        stage="explore",
+        explain_unit=unit["unit_id"],
+        advanced_from=done["unit_id"],
+        clear_board=True,
+        situation="advance",
+    )

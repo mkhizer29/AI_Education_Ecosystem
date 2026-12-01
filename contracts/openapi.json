@@ -76,6 +76,36 @@
         "title": "Annotation",
         "type": "object"
       },
+      "AskQuestionEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "description": "Prefixed identifier: `ev_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ev_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^ev_[a-z0-9_]+$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "question": {
+            "$ref": "#/components/schemas/TutorQuestion"
+          },
+          "type": {
+            "const": "ask_question",
+            "default": "ask_question",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "question"
+        ],
+        "title": "AskQuestionEvent",
+        "type": "object"
+      },
       "AssignmentTarget": {
         "additionalProperties": false,
         "description": "What the student opens: practice questions (P05) or an AI revision lesson (P02).",
@@ -458,6 +488,80 @@
         "title": "AttemptSummary",
         "type": "object"
       },
+      "AwaitInputEvent": {
+        "additionalProperties": false,
+        "description": "Always the last event of an adaptive turn: stop talking and wait for the student.",
+        "properties": {
+          "accepts": {
+            "items": {
+              "enum": [
+                "text",
+                "voice"
+              ],
+              "type": "string"
+            },
+            "title": "Accepts",
+            "type": "array"
+          },
+          "event_id": {
+            "description": "Prefixed identifier: `ev_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ev_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^ev_[a-z0-9_]+$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "placeholder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placeholder"
+          },
+          "question_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `tq_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "tq_5b7e2a9c1d3f4e60"
+                ],
+                "maxLength": 80,
+                "pattern": "^tq_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Id"
+          },
+          "suggestions": {
+            "description": "Quick replies, e.g. 'Give me a hint'.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          },
+          "type": {
+            "const": "await_input",
+            "default": "await_input",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id"
+        ],
+        "title": "AwaitInputEvent",
+        "type": "object"
+      },
       "Board": {
         "additionalProperties": false,
         "properties": {
@@ -656,12 +760,25 @@
             "title": "Text",
             "type": "string"
           },
+          "tutor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TutorTurn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Adaptive sessions, instructor messages only: the structured turn (move, assessment, ordered events). Null in chat mode."
+          },
           "whiteboard_actions": {
             "items": {
               "discriminator": {
                 "mapping": {
                   "clear": "#/components/schemas/ClearBoardAction",
+                  "draw_geometry": "#/components/schemas/DrawGeometryAction",
                   "highlight": "#/components/schemas/HighlightAction",
+                  "plot_function": "#/components/schemas/PlotFunctionAction",
                   "write_math": "#/components/schemas/WriteMathAction",
                   "write_text": "#/components/schemas/WriteTextAction"
                 },
@@ -679,6 +796,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/ClearBoardAction"
+                },
+                {
+                  "$ref": "#/components/schemas/PlotFunctionAction"
+                },
+                {
+                  "$ref": "#/components/schemas/DrawGeometryAction"
                 }
               ]
             },
@@ -694,6 +817,58 @@
           "created_at"
         ],
         "title": "ChatMessage",
+        "type": "object"
+      },
+      "ClassLearningSignals": {
+        "additionalProperties": false,
+        "properties": {
+          "class_id": {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "examples": [
+              "cls_demo_grade10"
+            ],
+            "maxLength": 80,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "generated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "needs_attention_count": {
+            "minimum": 0.0,
+            "title": "Needs Attention Count",
+            "type": "integer"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/StudentLearningSignal"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "topic_id",
+          "students",
+          "needs_attention_count",
+          "generated_at"
+        ],
+        "title": "ClassLearningSignals",
         "type": "object"
       },
       "ClassMisconceptionSummary": {
@@ -754,8 +929,14 @@
             "type": "string"
           },
           "occurrences": {
+            "description": "Practice steps plus adaptive-tutor answers.",
             "minimum": 1.0,
             "title": "Occurrences",
+            "type": "integer"
+          },
+          "tutor_occurrences": {
+            "minimum": 0.0,
+            "title": "Tutor Occurrences",
             "type": "integer"
           }
         },
@@ -848,6 +1029,11 @@
             "title": "Students With Attempts",
             "type": "integer"
           },
+          "students_with_tutor_activity": {
+            "minimum": 0.0,
+            "title": "Students With Tutor Activity",
+            "type": "integer"
+          },
           "topic_id": {
             "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
             "examples": [
@@ -896,6 +1082,65 @@
         "title": "ClearBoardAction",
         "type": "object"
       },
+      "ClearBoardEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "beat": {
+            "minimum": 0.0,
+            "title": "Beat",
+            "type": "integer"
+          },
+          "event_id": {
+            "description": "Prefixed identifier: `ev_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ev_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^ev_[a-z0-9_]+$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "gesture": {
+            "default": "idle",
+            "enum": [
+              "idle",
+              "wave",
+              "explain",
+              "write",
+              "point",
+              "think",
+              "celebrate",
+              "encourage",
+              "listen"
+            ],
+            "title": "Gesture",
+            "type": "string"
+          },
+          "type": {
+            "const": "clear_board",
+            "default": "clear_board",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "beat",
+          "action_id"
+        ],
+        "title": "ClearBoardEvent",
+        "type": "object"
+      },
       "Concept": {
         "additionalProperties": false,
         "description": "A teachable skill inside a topic. Mistakes and evidence are grouped by concept.",
@@ -936,6 +1181,73 @@
           "description"
         ],
         "title": "Concept",
+        "type": "object"
+      },
+      "ConceptMastery": {
+        "additionalProperties": false,
+        "properties": {
+          "concept_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "concept_elimination_method"
+                ],
+                "maxLength": 80,
+                "pattern": "^concept_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id"
+          },
+          "evidence_count": {
+            "minimum": 0.0,
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "mastery": {
+            "description": "0.0–1.0.",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Mastery",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "weak",
+              "developing",
+              "secure",
+              "not_started"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unit_id": {
+            "description": "Prefixed identifier: `unit_...` (lowercase letters, digits, _).",
+            "examples": [
+              "unit_sle_elimination_add"
+            ],
+            "maxLength": 80,
+            "pattern": "^unit_[a-z0-9_]+$",
+            "title": "Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id",
+          "title",
+          "mastery",
+          "status",
+          "evidence_count"
+        ],
+        "title": "ConceptMastery",
         "type": "object"
       },
       "ContentSource": {
@@ -1170,6 +1482,145 @@
         "title": "DemoIdentities",
         "type": "object"
       },
+      "DrawDiagramEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "beat": {
+            "minimum": 0.0,
+            "title": "Beat",
+            "type": "integer"
+          },
+          "event_id": {
+            "description": "Prefixed identifier: `ev_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ev_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^ev_[a-z0-9_]+$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "gesture": {
+            "default": "write",
+            "enum": [
+              "idle",
+              "wave",
+              "explain",
+              "write",
+              "point",
+              "think",
+              "celebrate",
+              "encourage",
+              "listen"
+            ],
+            "title": "Gesture",
+            "type": "string"
+          },
+          "type": {
+            "const": "draw_diagram",
+            "default": "draw_diagram",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "beat",
+          "action_id"
+        ],
+        "title": "DrawDiagramEvent",
+        "type": "object"
+      },
+      "DrawGeometryAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "circles": {
+            "items": {
+              "$ref": "#/components/schemas/GeoCircle"
+            },
+            "maxItems": 10,
+            "title": "Circles",
+            "type": "array"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            "maxItems": 26,
+            "minItems": 1,
+            "title": "Points",
+            "type": "array"
+          },
+          "polygons": {
+            "items": {
+              "$ref": "#/components/schemas/GeoPolygon"
+            },
+            "maxItems": 10,
+            "title": "Polygons",
+            "type": "array"
+          },
+          "right_angles": {
+            "items": {
+              "$ref": "#/components/schemas/GeoRightAngle"
+            },
+            "maxItems": 10,
+            "title": "Right Angles",
+            "type": "array"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/GeoSegment"
+            },
+            "maxItems": 50,
+            "title": "Segments",
+            "type": "array"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "type": {
+            "const": "draw_geometry",
+            "default": "draw_geometry",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id",
+          "points"
+        ],
+        "title": "DrawGeometryAction",
+        "type": "object"
+      },
       "ErrorBody": {
         "additionalProperties": false,
         "properties": {
@@ -1307,6 +1758,196 @@
         "title": "EvidenceRef",
         "type": "object"
       },
+      "FeedbackEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "description": "Prefixed identifier: `ev_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ev_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^ev_[a-z0-9_]+$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "misconception": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TutorMisconception"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "const": "feedback",
+            "default": "feedback",
+            "title": "Type",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "correct",
+              "partially_correct",
+              "incorrect",
+              "unclear"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "verdict"
+        ],
+        "title": "FeedbackEvent",
+        "type": "object"
+      },
+      "GeoCircle": {
+        "additionalProperties": false,
+        "properties": {
+          "center": {
+            "maxLength": 10,
+            "title": "Center",
+            "type": "string"
+          },
+          "radius": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Radius",
+            "type": "number"
+          }
+        },
+        "required": [
+          "center",
+          "radius"
+        ],
+        "title": "GeoCircle",
+        "type": "object"
+      },
+      "GeoPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 10,
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 12,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "x": {
+            "description": "0-10 drawing box, y up.",
+            "maximum": 11.0,
+            "minimum": -1.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "maximum": 11.0,
+            "minimum": -1.0,
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "x",
+          "y"
+        ],
+        "title": "GeoPoint",
+        "type": "object"
+      },
+      "GeoPolygon": {
+        "additionalProperties": false,
+        "properties": {
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 26,
+            "minItems": 3,
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "points"
+        ],
+        "title": "GeoPolygon",
+        "type": "object"
+      },
+      "GeoRightAngle": {
+        "additionalProperties": false,
+        "properties": {
+          "a": {
+            "maxLength": 10,
+            "title": "A",
+            "type": "string"
+          },
+          "b": {
+            "maxLength": 10,
+            "title": "B",
+            "type": "string"
+          },
+          "vertex": {
+            "maxLength": 10,
+            "title": "Vertex",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vertex",
+          "a",
+          "b"
+        ],
+        "title": "GeoRightAngle",
+        "type": "object"
+      },
+      "GeoSegment": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "maxLength": 10,
+            "title": "From",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 12,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "to": {
+            "maxLength": 10,
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "title": "GeoSegment",
+        "type": "object"
+      },
       "HealthResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1419,6 +2060,65 @@
         "title": "HighlightAction",
         "type": "object"
       },
+      "HighlightEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "beat": {
+            "minimum": 0.0,
+            "title": "Beat",
+            "type": "integer"
+          },
+          "event_id": {
+            "description": "Prefixed identifier: `ev_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ev_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^ev_[a-z0-9_]+$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "gesture": {
+            "default": "point",
+            "enum": [
+              "idle",
+              "wave",
+              "explain",
+              "write",
+              "point",
+              "think",
+              "celebrate",
+              "encourage",
+              "listen"
+            ],
+            "title": "Gesture",
+            "type": "string"
+          },
+          "type": {
+            "const": "highlight",
+            "default": "highlight",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "beat",
+          "action_id"
+        ],
+        "title": "HighlightEvent",
+        "type": "object"
+      },
       "Hint": {
         "additionalProperties": false,
         "description": "Returned by the hint endpoint and stored on the attempt (hint state lives server-side).",
@@ -1519,6 +2219,50 @@
         "title": "Hint",
         "type": "object"
       },
+      "HintEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "description": "Prefixed identifier: `ev_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ev_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^ev_[a-z0-9_]+$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "level": {
+            "description": "1 nudge, 2 guided, 3 explicit next step.",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Level",
+            "type": "integer"
+          },
+          "speech_text": {
+            "title": "Speech Text",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "const": "give_hint",
+            "default": "give_hint",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "level",
+          "text",
+          "speech_text"
+        ],
+        "title": "HintEvent",
+        "type": "object"
+      },
       "HintRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1542,6 +2286,82 @@
           }
         },
         "title": "HintRequest",
+        "type": "object"
+      },
+      "IncorrectAnswerRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "answered_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Answered At",
+            "type": "string"
+          },
+          "diagnosis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnosis"
+          },
+          "misconception_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "misc_sle_subtraction_sign_error"
+                ],
+                "maxLength": 80,
+                "pattern": "^misc_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Misconception Id"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "student_answer": {
+            "title": "Student Answer",
+            "type": "string"
+          },
+          "unit_id": {
+            "description": "Prefixed identifier: `unit_...` (lowercase letters, digits, _).",
+            "examples": [
+              "unit_sle_elimination_add"
+            ],
+            "maxLength": 80,
+            "pattern": "^unit_[a-z0-9_]+$",
+            "title": "Unit Id",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "correct",
+              "partially_correct",
+              "incorrect",
+              "unclear"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id",
+          "question",
+          "student_answer",
+          "verdict",
+          "answered_at"
+        ],
+        "title": "IncorrectAnswerRecord",
         "type": "object"
       },
       "LearningObjective": {
@@ -1590,6 +2410,54 @@
           "description"
         ],
         "title": "LearningObjective",
+        "type": "object"
+      },
+      "LearningPace": {
+        "additionalProperties": false,
+        "properties": {
+          "avg_attempts_per_question": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Attempts Per Question"
+          },
+          "avg_response_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Response Seconds"
+          },
+          "label": {
+            "enum": [
+              "needs_more_time",
+              "steady",
+              "quick",
+              "unknown"
+            ],
+            "title": "Label",
+            "type": "string"
+          },
+          "questions_answered": {
+            "minimum": 0.0,
+            "title": "Questions Answered",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "questions_answered"
+        ],
+        "title": "LearningPace",
         "type": "object"
       },
       "Lesson": {
@@ -1805,6 +2673,15 @@
             "title": "Messages",
             "type": "array"
           },
+          "mode": {
+            "description": "adaptive or chat (see the request).",
+            "enum": [
+              "adaptive",
+              "chat"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
           "session_id": {
             "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
             "examples": [
@@ -1832,6 +2709,17 @@
             "pattern": "^stu_[a-z0-9_]+$",
             "title": "Student Id",
             "type": "string"
+          },
+          "tutor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TutorSessionState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Adaptive sessions only: plan progress and pending question."
           }
         },
         "required": [
@@ -1894,7 +2782,7 @@
       },
       "MasteryEstimate": {
         "additionalProperties": false,
-        "description": "Optional in the prototype (null). Knowledge tracing arrives in A04.",
+        "description": "Null until the student has answered adaptive-tutor questions on the topic; then a Bayesian\nknowledge-tracing estimate (`method: \"bkt_tutor\"`) averaged over the topic's tutor units.",
         "properties": {
           "evidence_count": {
             "minimum": 0.0,
@@ -2001,6 +2889,7 @@
             "title": "Concept Id"
           },
           "examples": {
+            "description": "Practice steps only (may be empty).",
             "items": {
               "$ref": "#/components/schemas/StepEvidence"
             },
@@ -2028,8 +2917,15 @@
             "type": "string"
           },
           "occurrences": {
+            "description": "Practice steps plus adaptive-tutor answers.",
             "minimum": 1.0,
             "title": "Occurrences",
+            "type": "integer"
+          },
+          "tutor_occurrences": {
+            "description": "How many of `occurrences` came from adaptive-tutor answers.",
+            "minimum": 0.0,
+            "title": "Tutor Occurrences",
             "type": "integer"
           }
         },
@@ -2074,6 +2970,377 @@
           "confidence"
         ],
         "title": "MisconceptionMatch",
+        "type": "object"
+      },
+      "MisconceptionRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "concept_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "concept_elimination_method"
+                ],
+                "maxLength": 80,
+                "pattern": "^concept_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id"
+          },
+          "examples": {
+            "description": "The student's own answers.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "misconception_id": {
+            "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+            "examples": [
+              "misc_sle_subtraction_sign_error"
+            ],
+            "maxLength": 80,
+            "pattern": "^misc_[a-z0-9_]+$",
+            "title": "Misconception Id",
+            "type": "string"
+          },
+          "occurrences": {
+            "minimum": 1.0,
+            "title": "Occurrences",
+            "type": "integer"
+          },
+          "resolved": {
+            "description": "Two or more later correct answers on the same concept.",
+            "title": "Resolved",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "misconception_id",
+          "label",
+          "occurrences",
+          "last_seen_at",
+          "resolved"
+        ],
+        "title": "MisconceptionRecord",
+        "type": "object"
+      },
+      "PersonalityProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "personality_id": {
+            "enum": [
+              "supportive_friend",
+              "playful_savage",
+              "juicy_gossip",
+              "professional_teacher",
+              "exam_focused"
+            ],
+            "title": "Personality Id",
+            "type": "string"
+          },
+          "sample_line": {
+            "title": "Sample Line",
+            "type": "string"
+          },
+          "tagline": {
+            "title": "Tagline",
+            "type": "string"
+          },
+          "voice": {
+            "$ref": "#/components/schemas/VoiceHints"
+          }
+        },
+        "required": [
+          "personality_id",
+          "name",
+          "tagline",
+          "description",
+          "sample_line",
+          "voice"
+        ],
+        "title": "PersonalityProfile",
+        "type": "object"
+      },
+      "PlotAnimation": {
+        "additionalProperties": false,
+        "properties": {
+          "parameter": {
+            "description": "Not x, y or e.",
+            "pattern": "^[a-df-wz]$",
+            "title": "Parameter",
+            "type": "string"
+          }
+        },
+        "required": [
+          "parameter"
+        ],
+        "title": "PlotAnimation",
+        "type": "object"
+      },
+      "PlotFunctionAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "animate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlotAnimation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "functions": {
+            "items": {
+              "$ref": "#/components/schemas/PlotFunctionSpec"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Functions",
+            "type": "array"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/PlotParameter"
+            },
+            "maxItems": 4,
+            "title": "Parameters",
+            "type": "array"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PlotPoint"
+            },
+            "maxItems": 20,
+            "title": "Points",
+            "type": "array"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "type": {
+            "const": "plot_function",
+            "default": "plot_function",
+            "title": "Type",
+            "type": "string"
+          },
+          "x_range": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "X Range",
+            "type": "array"
+          },
+          "y_range": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Y Range",
+            "type": "array"
+          }
+        },
+        "required": [
+          "action_id",
+          "functions"
+        ],
+        "title": "PlotFunctionAction",
+        "type": "object"
+      },
+      "PlotFunctionSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "expression": {
+            "description": "Right-hand side in x, e.g. '2*x + 1'.",
+            "maxLength": 200,
+            "title": "Expression",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "expression"
+        ],
+        "title": "PlotFunctionSpec",
+        "type": "object"
+      },
+      "PlotGraphEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "beat": {
+            "minimum": 0.0,
+            "title": "Beat",
+            "type": "integer"
+          },
+          "event_id": {
+            "description": "Prefixed identifier: `ev_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ev_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^ev_[a-z0-9_]+$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "gesture": {
+            "default": "point",
+            "enum": [
+              "idle",
+              "wave",
+              "explain",
+              "write",
+              "point",
+              "think",
+              "celebrate",
+              "encourage",
+              "listen"
+            ],
+            "title": "Gesture",
+            "type": "string"
+          },
+          "type": {
+            "const": "plot_graph",
+            "default": "plot_graph",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "beat",
+          "action_id"
+        ],
+        "title": "PlotGraphEvent",
+        "type": "object"
+      },
+      "PlotParameter": {
+        "additionalProperties": false,
+        "properties": {
+          "max": {
+            "title": "Max",
+            "type": "number"
+          },
+          "min": {
+            "title": "Min",
+            "type": "number"
+          },
+          "name": {
+            "description": "Not x, y or e.",
+            "pattern": "^[a-df-wz]$",
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "min",
+          "max"
+        ],
+        "title": "PlotParameter",
+        "type": "object"
+      },
+      "PlotPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "PlotPoint",
         "type": "object"
       },
       "ProviderStatus": {
@@ -2658,6 +3925,81 @@
         "title": "SaveAnnotationsRequest",
         "type": "object"
       },
+      "SpeakEvent": {
+        "additionalProperties": false,
+        "description": "One spoken beat. Board events that follow it (until the next `speak`) belong to the same\nbeat: write them while this line is being said.",
+        "properties": {
+          "beat": {
+            "description": "Beat number within the turn (0-based).",
+            "minimum": 0.0,
+            "title": "Beat",
+            "type": "integer"
+          },
+          "event_id": {
+            "description": "Prefixed identifier: `ev_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ev_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^ev_[a-z0-9_]+$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "gesture": {
+            "default": "explain",
+            "enum": [
+              "idle",
+              "wave",
+              "explain",
+              "write",
+              "point",
+              "think",
+              "celebrate",
+              "encourage",
+              "listen"
+            ],
+            "title": "Gesture",
+            "type": "string"
+          },
+          "speech_text": {
+            "description": "Plain words for text-to-speech.",
+            "title": "Speech Text",
+            "type": "string"
+          },
+          "text": {
+            "description": "Chat wording, with inline $LaTeX$.",
+            "title": "Text",
+            "type": "string"
+          },
+          "tone": {
+            "default": "neutral",
+            "enum": [
+              "neutral",
+              "encouraging",
+              "celebrating",
+              "playful",
+              "serious",
+              "curious"
+            ],
+            "title": "Tone",
+            "type": "string"
+          },
+          "type": {
+            "const": "speak",
+            "default": "speak",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "beat",
+          "text",
+          "speech_text"
+        ],
+        "title": "SpeakEvent",
+        "type": "object"
+      },
       "StartAttemptRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2721,6 +4063,26 @@
         "properties": {
           "context": {
             "$ref": "#/components/schemas/LessonContext"
+          },
+          "mode": {
+            "description": "adaptive: the teaching engine leads one concept at a time and opens the lesson itself; chat: the original free-form P02 conversation.",
+            "enum": [
+              "adaptive",
+              "chat"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "preferences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TutorPreferences"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Adaptive mode only. Defaults: supportive_friend, auto pace."
           },
           "student_id": {
             "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
@@ -2884,6 +4246,90 @@
         "title": "StepEvidence",
         "type": "object"
       },
+      "StruggleSignal": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "repeated_misconception",
+              "stuck_on_question",
+              "unit_not_mastered",
+              "many_alternative_requests",
+              "low_confidence"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "misconception_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "misc_sle_subtraction_sign_error"
+                ],
+                "maxLength": 80,
+                "pattern": "^misc_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Misconception Id"
+          },
+          "occurred_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "ses_3f9a1c2b7d4e4b0a"
+                ],
+                "maxLength": 80,
+                "pattern": "^ses_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `unit_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "unit_sle_elimination_add"
+                ],
+                "maxLength": 80,
+                "pattern": "^unit_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          }
+        },
+        "required": [
+          "kind",
+          "message",
+          "occurred_at"
+        ],
+        "title": "StruggleSignal",
+        "type": "object"
+      },
       "StudentAttemptHistory": {
         "additionalProperties": false,
         "properties": {
@@ -2927,6 +4373,211 @@
           "attempts"
         ],
         "title": "StudentAttemptHistory",
+        "type": "object"
+      },
+      "StudentLearningMemory": {
+        "additionalProperties": false,
+        "properties": {
+          "alternative_explanations_requested": {
+            "minimum": 0.0,
+            "title": "Alternative Explanations Requested",
+            "type": "integer"
+          },
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/ConceptMastery"
+            },
+            "title": "Concepts",
+            "type": "array"
+          },
+          "correct_answers": {
+            "minimum": 0.0,
+            "title": "Correct Answers",
+            "type": "integer"
+          },
+          "hints_used": {
+            "minimum": 0.0,
+            "title": "Hints Used",
+            "type": "integer"
+          },
+          "misconceptions": {
+            "items": {
+              "$ref": "#/components/schemas/MisconceptionRecord"
+            },
+            "title": "Misconceptions",
+            "type": "array"
+          },
+          "pace": {
+            "$ref": "#/components/schemas/LearningPace"
+          },
+          "questions_answered": {
+            "minimum": 0.0,
+            "title": "Questions Answered",
+            "type": "integer"
+          },
+          "recent_incorrect_answers": {
+            "items": {
+              "$ref": "#/components/schemas/IncorrectAnswerRecord"
+            },
+            "title": "Recent Incorrect Answers",
+            "type": "array"
+          },
+          "sessions_count": {
+            "minimum": 0.0,
+            "title": "Sessions Count",
+            "type": "integer"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "teaching_style": {
+            "$ref": "#/components/schemas/TeachingStyleMemory"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "weak_unit_ids": {
+            "items": {
+              "description": "Prefixed identifier: `unit_...` (lowercase letters, digits, _).",
+              "examples": [
+                "unit_sle_elimination_add"
+              ],
+              "maxLength": 80,
+              "pattern": "^unit_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Weak Unit Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "student_id",
+          "topic_id",
+          "concepts",
+          "weak_unit_ids",
+          "misconceptions",
+          "recent_incorrect_answers",
+          "pace",
+          "teaching_style",
+          "questions_answered",
+          "correct_answers",
+          "hints_used",
+          "alternative_explanations_requested",
+          "sessions_count"
+        ],
+        "title": "StudentLearningMemory",
+        "type": "object"
+      },
+      "StudentLearningSignal": {
+        "additionalProperties": false,
+        "properties": {
+          "active_misconceptions": {
+            "items": {
+              "$ref": "#/components/schemas/MisconceptionRecord"
+            },
+            "title": "Active Misconceptions",
+            "type": "array"
+          },
+          "headline": {
+            "description": "One plain-English sentence for the teacher.",
+            "title": "Headline",
+            "type": "string"
+          },
+          "last_active_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active At"
+          },
+          "overall_mastery": {
+            "anyOf": [
+              {
+                "description": "0.0–1.0.",
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Mastery"
+          },
+          "pace": {
+            "$ref": "#/components/schemas/LearningPace"
+          },
+          "status": {
+            "enum": [
+              "needs_attention",
+              "progressing",
+              "secure",
+              "not_started"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "struggles": {
+            "items": {
+              "$ref": "#/components/schemas/StruggleSignal"
+            },
+            "title": "Struggles",
+            "type": "array"
+          },
+          "student": {
+            "$ref": "#/components/schemas/UserSummary"
+          },
+          "weak_units": {
+            "items": {
+              "$ref": "#/components/schemas/ConceptMastery"
+            },
+            "title": "Weak Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "student",
+          "status",
+          "headline",
+          "weak_units",
+          "active_misconceptions",
+          "struggles",
+          "pace"
+        ],
+        "title": "StudentLearningSignal",
         "type": "object"
       },
       "StudentMessageRequest": {
@@ -3060,6 +4711,40 @@
           "generated_at"
         ],
         "title": "StudentTopicEvidence",
+        "type": "object"
+      },
+      "StyleEffectiveness": {
+        "additionalProperties": false,
+        "properties": {
+          "teaching_style": {
+            "enum": [
+              "step_by_step",
+              "visual",
+              "analogy",
+              "socratic",
+              "exam_technique"
+            ],
+            "title": "Teaching Style",
+            "type": "string"
+          },
+          "times_helped": {
+            "description": "Followed by a correct answer.",
+            "minimum": 0.0,
+            "title": "Times Helped",
+            "type": "integer"
+          },
+          "times_used": {
+            "minimum": 0.0,
+            "title": "Times Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "teaching_style",
+          "times_used",
+          "times_helped"
+        ],
+        "title": "StyleEffectiveness",
         "type": "object"
       },
       "Subject": {
@@ -3420,6 +5105,107 @@
           "evidence"
         ],
         "title": "TeachingObservation",
+        "type": "object"
+      },
+      "TeachingStyleMemory": {
+        "additionalProperties": false,
+        "properties": {
+          "chosen": {
+            "anyOf": [
+              {
+                "enum": [
+                  "step_by_step",
+                  "visual",
+                  "analogy",
+                  "socratic",
+                  "exam_technique"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set by the student.",
+            "title": "Chosen"
+          },
+          "effectiveness": {
+            "items": {
+              "$ref": "#/components/schemas/StyleEffectiveness"
+            },
+            "title": "Effectiveness",
+            "type": "array"
+          },
+          "inferred": {
+            "anyOf": [
+              {
+                "enum": [
+                  "step_by_step",
+                  "visual",
+                  "analogy",
+                  "socratic",
+                  "exam_technique"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The style that has helped this student most.",
+            "title": "Inferred"
+          },
+          "personality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "supportive_friend",
+                  "playful_savage",
+                  "juicy_gossip",
+                  "professional_teacher",
+                  "exam_focused"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personality"
+          }
+        },
+        "title": "TeachingStyleMemory",
+        "type": "object"
+      },
+      "TeachingStyleProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "teaching_style": {
+            "enum": [
+              "step_by_step",
+              "visual",
+              "analogy",
+              "socratic",
+              "exam_technique"
+            ],
+            "title": "Teaching Style",
+            "type": "string"
+          }
+        },
+        "required": [
+          "teaching_style",
+          "name",
+          "description"
+        ],
+        "title": "TeachingStyleProfile",
         "type": "object"
       },
       "TopicDetail": {
@@ -3813,6 +5599,781 @@
         "title": "TranscriptViewSegment",
         "type": "object"
       },
+      "TutorAssessment": {
+        "additionalProperties": false,
+        "description": "How the engine read the student's message that triggered this turn.",
+        "properties": {
+          "correct_parts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Correct Parts",
+            "type": "array"
+          },
+          "diagnosis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Short machine-readable reason, e.g. 'sign_error', 'swapped'.",
+            "title": "Diagnosis"
+          },
+          "intent": {
+            "enum": [
+              "answer",
+              "dont_know",
+              "ask_hint",
+              "ask_alternative",
+              "ask_question",
+              "ready",
+              "slow_down",
+              "speed_up",
+              "greeting",
+              "other"
+            ],
+            "title": "Intent",
+            "type": "string"
+          },
+          "method": {
+            "default": "none",
+            "enum": [
+              "symbolic",
+              "rule",
+              "llm",
+              "none"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "misconception": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TutorMisconception"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_parts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Parts",
+            "type": "array"
+          },
+          "question_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `tq_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "tq_5b7e2a9c1d3f4e60"
+                ],
+                "maxLength": 80,
+                "pattern": "^tq_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Id"
+          },
+          "response_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Seconds"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "correct",
+                  "partially_correct",
+                  "incorrect",
+                  "unclear"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "intent"
+        ],
+        "title": "TutorAssessment",
+        "type": "object"
+      },
+      "TutorCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "default_preferences": {
+            "$ref": "#/components/schemas/TutorPreferences"
+          },
+          "personalities": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalityProfile"
+            },
+            "title": "Personalities",
+            "type": "array"
+          },
+          "teaching_styles": {
+            "items": {
+              "$ref": "#/components/schemas/TeachingStyleProfile"
+            },
+            "title": "Teaching Styles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "personalities",
+          "teaching_styles",
+          "default_preferences"
+        ],
+        "title": "TutorCatalog",
+        "type": "object"
+      },
+      "TutorMisconception": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "description": "0.0–1.0.",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "misconception_id": {
+            "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+            "examples": [
+              "misc_sle_subtraction_sign_error"
+            ],
+            "maxLength": 80,
+            "pattern": "^misc_[a-z0-9_]+$",
+            "title": "Misconception Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "misconception_id",
+          "label",
+          "confidence"
+        ],
+        "title": "TutorMisconception",
+        "type": "object"
+      },
+      "TutorPreferences": {
+        "additionalProperties": false,
+        "description": "How the tutor teaches. Independent of the avatar the student picks.",
+        "properties": {
+          "custom_instructions": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Student's own wishes (e.g. 'use cricket examples'). Safety rules still apply.",
+            "title": "Custom Instructions"
+          },
+          "intensity": {
+            "description": "How strongly the personality shows.",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Intensity",
+            "type": "integer"
+          },
+          "pace": {
+            "enum": [
+              "auto",
+              "slower",
+              "faster"
+            ],
+            "title": "Pace",
+            "type": "string"
+          },
+          "personality": {
+            "enum": [
+              "supportive_friend",
+              "playful_savage",
+              "juicy_gossip",
+              "professional_teacher",
+              "exam_focused"
+            ],
+            "title": "Personality",
+            "type": "string"
+          },
+          "teaching_style": {
+            "anyOf": [
+              {
+                "enum": [
+                  "step_by_step",
+                  "visual",
+                  "analogy",
+                  "socratic",
+                  "exam_technique"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Preferred explanation style; null lets the tutor adapt.",
+            "title": "Teaching Style"
+          }
+        },
+        "title": "TutorPreferences",
+        "type": "object"
+      },
+      "TutorQuestion": {
+        "additionalProperties": false,
+        "description": "A question the tutor asked and is waiting on. The answer key never leaves the server.",
+        "properties": {
+          "answer_example": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shape of a valid answer, e.g. 'x = ..., y = ...' (no values).",
+            "title": "Answer Example"
+          },
+          "answer_format": {
+            "enum": [
+              "equation",
+              "values",
+              "number",
+              "choice",
+              "free_text"
+            ],
+            "title": "Answer Format",
+            "type": "string"
+          },
+          "asked_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Asked At",
+            "type": "string"
+          },
+          "attempt": {
+            "description": "1 on first asking; increases after each retry.",
+            "minimum": 1.0,
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "choices": {
+            "description": "Only for answer_format=choice.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "concept_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "concept_elimination_method"
+                ],
+                "maxLength": 80,
+                "pattern": "^concept_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id"
+          },
+          "difficulty": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Chat wording, with inline $LaTeX$.",
+            "title": "Prompt",
+            "type": "string"
+          },
+          "prompt_speech": {
+            "description": "Plain spoken wording.",
+            "title": "Prompt Speech",
+            "type": "string"
+          },
+          "question_id": {
+            "description": "Prefixed identifier: `tq_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tq_5b7e2a9c1d3f4e60"
+            ],
+            "maxLength": 80,
+            "pattern": "^tq_[a-z0-9_]+$",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "unit_id": {
+            "description": "Prefixed identifier: `unit_...` (lowercase letters, digits, _).",
+            "examples": [
+              "unit_sle_elimination_add"
+            ],
+            "maxLength": 80,
+            "pattern": "^unit_[a-z0-9_]+$",
+            "title": "Unit Id",
+            "type": "string"
+          },
+          "variables": {
+            "description": "Unknowns the answer uses.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Variables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "question_id",
+          "unit_id",
+          "prompt",
+          "prompt_speech",
+          "answer_format",
+          "difficulty",
+          "attempt",
+          "asked_at"
+        ],
+        "title": "TutorQuestion",
+        "type": "object"
+      },
+      "TutorSessionState": {
+        "additionalProperties": false,
+        "properties": {
+          "current_unit_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `unit_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "unit_sle_elimination_add"
+                ],
+                "maxLength": 80,
+                "pattern": "^unit_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Unit Id"
+          },
+          "custom_instructions_adjusted": {
+            "default": false,
+            "description": "True when unsafe parts of custom instructions were ignored.",
+            "title": "Custom Instructions Adjusted",
+            "type": "boolean"
+          },
+          "pace": {
+            "enum": [
+              "needs_more_time",
+              "steady",
+              "quick",
+              "unknown"
+            ],
+            "title": "Pace",
+            "type": "string"
+          },
+          "pending_question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TutorQuestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phase": {
+            "enum": [
+              "teaching",
+              "awaiting_answer",
+              "completed"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/TutorPreferences"
+          },
+          "session_id": {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ses_3f9a1c2b7d4e4b0a"
+            ],
+            "maxLength": 80,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "strategy": {
+            "enum": [
+              "step_by_step",
+              "visual",
+              "analogy",
+              "socratic",
+              "exam_technique"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/TutorUnitProgress"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_id",
+          "phase",
+          "preferences",
+          "units",
+          "pace",
+          "strategy"
+        ],
+        "title": "TutorSessionState",
+        "type": "object"
+      },
+      "TutorTurn": {
+        "additionalProperties": false,
+        "description": "Attached to every instructor message of an adaptive session (`ChatMessage.tutor`).",
+        "properties": {
+          "assessment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TutorAssessment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "awaiting_question_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `tq_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "tq_5b7e2a9c1d3f4e60"
+                ],
+                "maxLength": 80,
+                "pattern": "^tq_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awaiting Question Id"
+          },
+          "concept_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "concept_elimination_method"
+                ],
+                "maxLength": 80,
+                "pattern": "^concept_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id"
+          },
+          "events": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "ask_question": "#/components/schemas/AskQuestionEvent",
+                  "await_input": "#/components/schemas/AwaitInputEvent",
+                  "clear_board": "#/components/schemas/ClearBoardEvent",
+                  "draw_diagram": "#/components/schemas/DrawDiagramEvent",
+                  "feedback": "#/components/schemas/FeedbackEvent",
+                  "give_hint": "#/components/schemas/HintEvent",
+                  "highlight": "#/components/schemas/HighlightEvent",
+                  "plot_graph": "#/components/schemas/PlotGraphEvent",
+                  "speak": "#/components/schemas/SpeakEvent",
+                  "write_board": "#/components/schemas/WriteBoardEvent"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/SpeakEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/WriteBoardEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/HighlightEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/PlotGraphEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/DrawDiagramEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/ClearBoardEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/FeedbackEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/HintEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/AskQuestionEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/AwaitInputEvent"
+                }
+              ]
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "mastery": {
+            "description": "Estimated mastery of the current unit (0-1).",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Mastery",
+            "type": "number"
+          },
+          "move": {
+            "enum": [
+              "introduce",
+              "teach",
+              "praise_advance",
+              "praise_practice",
+              "targeted_feedback",
+              "hint",
+              "reteach",
+              "worked_step",
+              "answer_question",
+              "clarify",
+              "complete"
+            ],
+            "title": "Move",
+            "type": "string"
+          },
+          "personality": {
+            "enum": [
+              "supportive_friend",
+              "playful_savage",
+              "juicy_gossip",
+              "professional_teacher",
+              "exam_focused"
+            ],
+            "title": "Personality",
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "teaching",
+              "awaiting_answer",
+              "completed"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "rendered_by": {
+            "description": "llm = phrased by the configured model; offline = built-in wording (no key, rate limit or a reply that failed validation).",
+            "enum": [
+              "llm",
+              "offline"
+            ],
+            "title": "Rendered By",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "explore",
+              "worked_example",
+              "try_it",
+              "feedback",
+              "recap"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "strategy": {
+            "enum": [
+              "step_by_step",
+              "visual",
+              "analogy",
+              "socratic",
+              "exam_technique"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          },
+          "unit_count": {
+            "minimum": 0.0,
+            "title": "Unit Count",
+            "type": "integer"
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `unit_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "unit_sle_elimination_add"
+                ],
+                "maxLength": 80,
+                "pattern": "^unit_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          },
+          "unit_index": {
+            "minimum": 0.0,
+            "title": "Unit Index",
+            "type": "integer"
+          },
+          "unit_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Title"
+          }
+        },
+        "required": [
+          "move",
+          "phase",
+          "stage",
+          "unit_index",
+          "unit_count",
+          "mastery",
+          "strategy",
+          "personality",
+          "rendered_by",
+          "events"
+        ],
+        "title": "TutorTurn",
+        "type": "object"
+      },
+      "TutorUnitProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "concept_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "concept_elimination_method"
+                ],
+                "maxLength": 80,
+                "pattern": "^concept_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id"
+          },
+          "correct_answers": {
+            "minimum": 0.0,
+            "title": "Correct Answers",
+            "type": "integer"
+          },
+          "mastery": {
+            "description": "0.0–1.0.",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Mastery",
+            "type": "number"
+          },
+          "questions_asked": {
+            "minimum": 0.0,
+            "title": "Questions Asked",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "not_started",
+              "in_progress",
+              "mastered",
+              "needs_review"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unit_id": {
+            "description": "Prefixed identifier: `unit_...` (lowercase letters, digits, _).",
+            "examples": [
+              "unit_sle_elimination_add"
+            ],
+            "maxLength": 80,
+            "pattern": "^unit_[a-z0-9_]+$",
+            "title": "Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id",
+          "title",
+          "status",
+          "mastery",
+          "questions_asked",
+          "correct_answers"
+        ],
+        "title": "TutorUnitProgress",
+        "type": "object"
+      },
       "UpdateAssignmentStatusRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3830,6 +6391,104 @@
           "status"
         ],
         "title": "UpdateAssignmentStatusRequest",
+        "type": "object"
+      },
+      "UpdateTutorPreferencesRequest": {
+        "additionalProperties": false,
+        "description": "Partial update: only the fields sent are changed. Send `null` to clear an optional field.",
+        "properties": {
+          "custom_instructions": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Instructions"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intensity"
+          },
+          "pace": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "slower",
+                  "faster"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace"
+          },
+          "personality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "supportive_friend",
+                  "playful_savage",
+                  "juicy_gossip",
+                  "professional_teacher",
+                  "exam_focused"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personality"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "teaching_style": {
+            "anyOf": [
+              {
+                "enum": [
+                  "step_by_step",
+                  "visual",
+                  "analogy",
+                  "socratic",
+                  "exam_technique"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teaching Style"
+          }
+        },
+        "required": [
+          "student_id"
+        ],
+        "title": "UpdateTutorPreferencesRequest",
         "type": "object"
       },
       "UserSummary": {
@@ -3859,6 +6518,30 @@
           "display_name"
         ],
         "title": "UserSummary",
+        "type": "object"
+      },
+      "VoiceHints": {
+        "additionalProperties": false,
+        "description": "Suggested text-to-speech settings (browser `speechSynthesis` rate/pitch scale).",
+        "properties": {
+          "pitch": {
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Pitch",
+            "type": "number"
+          },
+          "rate": {
+            "maximum": 2.0,
+            "minimum": 0.5,
+            "title": "Rate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rate",
+          "pitch"
+        ],
+        "title": "VoiceHints",
         "type": "object"
       },
       "WorkedExample": {
@@ -3897,6 +6580,66 @@
           "steps"
         ],
         "title": "WorkedExample",
+        "type": "object"
+      },
+      "WriteBoardEvent": {
+        "additionalProperties": false,
+        "description": "Reveal a `write_math` / `write_text` whiteboard action of this message.",
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "beat": {
+            "minimum": 0.0,
+            "title": "Beat",
+            "type": "integer"
+          },
+          "event_id": {
+            "description": "Prefixed identifier: `ev_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ev_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^ev_[a-z0-9_]+$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "gesture": {
+            "default": "write",
+            "enum": [
+              "idle",
+              "wave",
+              "explain",
+              "write",
+              "point",
+              "think",
+              "celebrate",
+              "encourage",
+              "listen"
+            ],
+            "title": "Gesture",
+            "type": "string"
+          },
+          "type": {
+            "const": "write_board",
+            "default": "write_board",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "beat",
+          "action_id"
+        ],
+        "title": "WriteBoardEvent",
         "type": "object"
       },
       "WriteMathAction": {
@@ -5191,6 +7934,203 @@
         ]
       }
     },
+    "/api/v1/instructor/sessions/{session_id}/tutor": {
+      "get": {
+        "operationId": "get_tutor_state_api_v1_instructor_sessions__session_id__tutor_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+              "examples": [
+                "ses_3f9a1c2b7d4e4b0a"
+              ],
+              "maxLength": 80,
+              "pattern": "^ses_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorSessionState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[Tutor] Plan progress, pending question and preferences of an adaptive session",
+        "tags": [
+          "tutor"
+        ]
+      },
+      "patch": {
+        "operationId": "update_tutor_preferences_api_v1_instructor_sessions__session_id__tutor_patch",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+              "examples": [
+                "ses_3f9a1c2b7d4e4b0a"
+              ],
+              "maxLength": 80,
+              "pattern": "^ses_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTutorPreferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorSessionState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[Tutor] Change personality, teaching style, intensity, pace or custom instructions",
+        "tags": [
+          "tutor"
+        ]
+      }
+    },
+    "/api/v1/instructor/tutor/catalog": {
+      "get": {
+        "operationId": "get_catalog_api_v1_instructor_tutor_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[Tutor] Personalities and teaching styles the student can pick",
+        "tags": [
+          "tutor"
+        ]
+      }
+    },
     "/api/v1/practice/attempts": {
       "post": {
         "operationId": "start_attempt_api_v1_practice_attempts_post",
@@ -5960,6 +8900,198 @@
         "summary": "[P15] Mistake/misconception evidence for one student and topic",
         "tags": [
           "learning"
+        ]
+      }
+    },
+    "/api/v1/students/{student_id}/topics/{topic_id}/learning-memory": {
+      "get": {
+        "operationId": "get_learning_memory_api_v1_students__student_id__topics__topic_id__learning_memory_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+              "examples": [
+                "topic_simultaneous_linear_equations"
+              ],
+              "maxLength": 80,
+              "pattern": "^topic_[a-z0-9_]+$",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentLearningMemory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[Tutor] What the tutor remembers: mastery, misconceptions, pace, preferred style",
+        "tags": [
+          "tutor"
+        ]
+      }
+    },
+    "/api/v1/teacher/classes/{class_id}/topics/{topic_id}/learning-signals": {
+      "get": {
+        "operationId": "get_learning_signals_api_v1_teacher_classes__class_id__topics__topic_id__learning_signals_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+              "examples": [
+                "cls_demo_grade10"
+              ],
+              "maxLength": 80,
+              "pattern": "^cls_[a-z0-9_]+$",
+              "title": "Class Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+              "examples": [
+                "topic_simultaneous_linear_equations"
+              ],
+              "maxLength": 80,
+              "pattern": "^topic_[a-z0-9_]+$",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "teacher_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "tch_demo_khan"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^tch_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Teacher Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassLearningSignals"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[Virtual TA] Students who need attention, from adaptive-tutor evidence",
+        "tags": [
+          "tutor"
         ]
       }
     },
