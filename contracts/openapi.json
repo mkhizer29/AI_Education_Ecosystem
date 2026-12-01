@@ -918,6 +918,20 @@
             "title": "Name",
             "type": "string"
           },
+          "prerequisite_concept_ids": {
+            "description": "Concepts a student needs first (may be in another topic). Acyclic.",
+            "items": {
+              "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+              "examples": [
+                "concept_elimination_method"
+              ],
+              "maxLength": 80,
+              "pattern": "^concept_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Prerequisite Concept Ids",
+            "type": "array"
+          },
           "topic_id": {
             "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
             "examples": [

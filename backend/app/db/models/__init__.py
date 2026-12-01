@@ -3,6 +3,7 @@
 from app.db.models.assignments import RevisionAssignmentRow
 from app.db.models.curriculum import (
     BoardRow,
+    ConceptPrerequisiteRow,
     ConceptRow,
     LearningObjectiveRow,
     LessonRow,
@@ -28,6 +29,7 @@ __all__ = [
     "AttemptStepRow",
     "BoardRow",
     "ClassRow",
+    "ConceptPrerequisiteRow",
     "ConceptRow",
     "EnrollmentRow",
     "HintRow",

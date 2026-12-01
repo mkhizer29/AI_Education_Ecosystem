@@ -910,6 +910,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Prerequisite Concept Ids
+             * @description Concepts a student needs first (may be in another topic). Acyclic.
+             */
+            prerequisite_concept_ids?: string[];
+            /**
              * Topic Id
              * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
              * @example topic_simultaneous_linear_equations

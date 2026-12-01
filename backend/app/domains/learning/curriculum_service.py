@@ -28,6 +28,7 @@ from app.contracts.curriculum import (
 from app.core.errors import not_found
 from app.db.models import (
     BoardRow,
+    ConceptPrerequisiteRow,
     ConceptRow,
     LearningObjectiveRow,
     LessonRow,
@@ -104,6 +105,37 @@ def get_catalog(db: Session) -> CurriculumCatalog:
     )
 
 
+def prerequisites_of(db: Session, concept_ids: list[str]) -> dict[str, list[str]]:
+    """Direct prerequisites of each concept (empty list when none), sorted for stable output."""
+    found: dict[str, list[str]] = {c: [] for c in concept_ids}
+    if concept_ids:
+        edges = db.scalars(
+            select(ConceptPrerequisiteRow)
+            .where(ConceptPrerequisiteRow.concept_id.in_(concept_ids))
+            .order_by(ConceptPrerequisiteRow.prerequisite_id)
+        ).all()
+        for e in edges:
+            found[e.concept_id].append(e.prerequisite_id)
+    return found
+
+
+def concepts(db: Session, concept_ids: list[str]) -> list[Concept]:
+    """Concepts in the given order (unknown IDs skipped), each with its prerequisites."""
+    rows = {r.id: r for r in db.scalars(select(ConceptRow).where(ConceptRow.id.in_(concept_ids)))}
+    prerequisites = prerequisites_of(db, list(rows))
+    return [
+        Concept(
+            concept_id=c.id,
+            topic_id=c.topic_id,
+            name=c.name,
+            description=c.description,
+            prerequisite_concept_ids=prerequisites[c.id],
+        )
+        for cid in concept_ids
+        if (c := rows.get(cid)) is not None
+    ]
+
+
 def get_topic(db: Session, topic_id: str) -> TopicDetail:
     topic = db.get(TopicRow, topic_id)
     if topic is None:
@@ -126,10 +158,7 @@ def get_topic(db: Session, topic_id: str) -> TopicDetail:
             )
             for o in rows(LearningObjectiveRow)
         ],
-        concepts=[
-            Concept(concept_id=c.id, topic_id=c.topic_id, name=c.name, description=c.description)
-            for c in rows(ConceptRow)
-        ],
+        concepts=concepts(db, [c.id for c in rows(ConceptRow)]),
         misconceptions=[
             Misconception(
                 misconception_id=m.id,
