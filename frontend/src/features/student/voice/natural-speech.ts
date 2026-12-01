@@ -3,7 +3,7 @@
  * sentence-sized clips so the first words start early, with later clips fetched ahead.
  *
  * Plays through `<audio>`; nothing overlaps (a new line stops the old one). Every failure ends in
- * `onFail`, so the caller can say the line with the browser's voice instead.
+ * `onFail`, so the caller can carry on without sound for the rest of that line.
  */
 import { followMouth } from "./mouth";
 import { splitForSpeech } from "./speech-synthesis";
@@ -16,10 +16,10 @@ export type FetchClip = (request: ClipRequest, signal: AbortSignal) => Promise<B
 
 export const CLIP_CHARS = 150;
 /**
- * How long to wait for a clip before using the browser's voice for the rest of the line. Short:
- * the board keeps writing meanwhile, and a student should never sit through a silent freeze.
+ * How long to wait for a clip before giving up on the rest of the line (it is then shown as text,
+ * with reading time: the voice never changes mid-lesson). The board keeps writing meanwhile.
  */
-export const CLIP_WAIT_MS = 4000;
+export const CLIP_WAIT_MS = 8000;
 /** Clips kept for replays. Each is a few hundred KB of WAV: bounded so memory can't grow. */
 const KEEP_CLIPS = 24;
 

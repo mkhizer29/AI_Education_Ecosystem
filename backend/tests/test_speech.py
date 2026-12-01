@@ -102,8 +102,20 @@ def test_preview_and_lesson_use_the_same_request_and_the_same_audio(
 def test_voice_is_independent_of_personality(client: TestClient, fake: FakeProvider) -> None:
     say(client, personality="juicy_gossip", voice_id="bm_george")
     say(client, personality="juicy_gossip")
-    assert [c["voice"] for c in fake.calls] == ["bm_george", "af_sarah"]
+    assert [c["voice"] for c in fake.calls] == ["bm_george", "af_nicole"]
     assert fake.calls[0]["speed"] == fake.calls[1]["speed"], "pace still comes from the personality"
+
+
+def test_every_personality_has_a_clearly_different_speaker() -> None:
+    from app.domains.speech import delivery
+    from app.domains.speech.providers import KOKORO_CAST
+
+    voices = [p.voice_id for p in delivery.PROFILES.values()]
+    assert len(set(voices)) == len(voices) == 5
+    # gender + accent (af/am/bf/bm) or a different speaking style tells every pair apart
+    kinds = {v: (v[:2], KOKORO_CAST[v][1]) for v in voices}
+    assert len(set(kinds.values())) == 5
+    assert "af_sarah" not in voices, "measured within 20 Hz of af_heart and bf_emma"
 
 
 def test_tone_and_pace_change_the_delivery(client: TestClient, fake: FakeProvider) -> None:

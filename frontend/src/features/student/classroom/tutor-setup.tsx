@@ -6,8 +6,8 @@ import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type R
 import type { CharacterState } from "../character/character-state";
 import { CHARACTERS, selectCharacter, setAvatarHidden, useAvatarHidden, useCharacter, type Character } from "../character/characters";
 import { SvgTutor } from "../character/svg-tutor";
-import { getSpeechSynthesis } from "../voice/speech-synthesis";
-import type { Narrator } from "../voice/use-narrator";
+import { assignVoices, getSpeechSynthesis } from "../voice/speech-synthesis";
+import type { Narrator, VoiceDiagnostic } from "../voice/use-narrator";
 import { MAX_RATE, MIN_RATE, updateVoiceSettings, useVoiceSettings } from "../voice/voice-settings";
 import { CharacterView } from "./tutor-avatar";
 import { PERSONALITIES, useTutorCatalog, type Personality, type TutorPreferencesApi } from "./use-tutor-preferences";
@@ -270,7 +270,7 @@ function CharacterTab({
 const SAMPLE_LINES: Record<Personality, string> = {
   supportive_friend: "Hey, that's so close! You've got the hard part. Let's fix one tiny sign together.",
   playful_savage: "That minus sign just packed its bags and disappeared. Bold. Let's bring it back.",
-  juicy_gossip: "Girl, wait till you hear this. Plus y and minus y showed up together and completely cancelled each other. The drama!",
+  juicy_gossip: "Girl, you need to hear this. So there's this queen called the nucleus. She holds all the DNA and runs the whole cell. But here's the tea: she does not make the energy.",
   professional_teacher: "Observe that the two terms are opposites. It follows that they cancel when the equations are added.",
   exam_focused: "Write the addition line. Name the step. That wording is what examiners look for.",
 };
@@ -421,6 +421,22 @@ function Chip({ selected, onClick, children }: { selected: boolean; onClick: () 
 }
 
 // --- Voice -------------------------------------------------------------------------------------
+/** What is really producing the sound, e.g. "Voice: Nicole · Provider: Kokoro · Status: Active". */
+function VoiceLine({ diagnostic }: { diagnostic: VoiceDiagnostic }) {
+  return (
+    <p role="status" data-testid="voice-diagnostic" className="rounded-md bg-border/40 px-2.5 py-1.5 text-[13px]">
+      <span className="font-medium">Voice:</span> {diagnostic.voice} · <span className="font-medium">Provider:</span>{" "}
+      {diagnostic.provider} · <span className="font-medium">Status:</span> {diagnostic.status}
+      {diagnostic.reason && (
+        <>
+          {" "}
+          · <span className="font-medium">Reason:</span> {diagnostic.reason}
+        </>
+      )}
+    </p>
+  );
+}
+
 const TONE_SAMPLES: Record<string, [string, string, string][]> = {
   default: [
     ["neutral", "Explaining", "Let's draw an animal cell. This is the nucleus."],
@@ -453,8 +469,8 @@ function VoiceTab({
 }) {
   const settings = useVoiceSettings();
   const { catalog } = narrator;
-  const naturalReady = Boolean(catalog?.available);
-  const natural = naturalReady && settings.engine === "auto";
+  // What is really speaking (the lesson's voice is fixed once it starts), not just what is wanted.
+  const natural = narrator.mode === "natural";
   const samples = TONE_SAMPLES[personality] ?? TONE_SAMPLES.default;
   const [playing, setPlaying] = useState<number | null>(null);
   const [browserVoices, setBrowserVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -473,6 +489,7 @@ function VoiceTab({
 
   const own = catalog?.defaults?.find((d) => d.personality === personality);
   const ownName = catalog?.voices?.find((v) => v.voice_id === own?.voice_id)?.name;
+  const ownBrowser = browserVoices.length > 0 ? assignVoices(browserVoices)[personality]?.name : undefined;
 
   const hear = (index: number) => {
     if (playing === index) {
@@ -514,14 +531,15 @@ function VoiceTab({
               Natural
             </Chip>
             <Chip selected={settings.engine === "browser"} onClick={() => change({ engine: "browser" })}>
-              This browser&apos;s
+              Smooth
             </Chip>
           </div>
-          {!naturalReady && settings.engine === "auto" && (
-            <p className="text-[13px] text-muted">
-              {catalog?.reason ?? "The natural voice can't be reached."} Your browser&apos;s voice is used instead.
-            </p>
-          )}
+          <p className="text-[13px] text-muted">
+            Natural: a lifelike voice made on this computer (Kokoro); it needs a moment per line. Smooth: your
+            browser&apos;s own voice, instant and light. The voice stays the same for the whole lesson unless you change
+            it here.
+          </p>
+          <VoiceLine diagnostic={narrator.diagnose(personality)} />
         </div>
 
         {natural ? (
@@ -550,7 +568,7 @@ function VoiceTab({
               value={settings.browserVoice ?? ""}
               onChange={(e) => change({ browserVoice: e.target.value || null })}
             >
-              <option value="">Automatic</option>
+              <option value="">This personality&apos;s own voice{ownBrowser ? ` (${ownBrowser})` : ""}</option>
               {browserVoices.map((v) => (
                 <option key={v.voiceURI} value={v.voiceURI}>
                   {v.name} · {v.lang}

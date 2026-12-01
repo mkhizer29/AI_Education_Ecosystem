@@ -67,8 +67,8 @@ computer. Causes and fixes:
    most two lines may wait; a line whose browser has disconnected is dropped; the current line's
    request is aborted when it is stopped.
 3. **The board waited for audio** (up to 14 s) and a slow clip blocked for 12 s. Now the board
-   writes when the voice starts or after 1.2 s, and a clip has 4 s before the browser voice says
-   that line.
+   writes when the voice starts or after 1.2 s. A clip has 8 s; after that the rest of the line is
+   shown as text with reading time (the voice is never swapped mid-lesson, see below).
 4. **Model memory**: loaded as soon as the classroom opened, and never released. Now loaded only
    when the natural voice is used (`catalog?warm=true`) and unloaded after
    `TTS_IDLE_UNLOAD_SECONDS` (default 300) idle.
@@ -85,14 +85,43 @@ Picked by measuring the same line: median pitch and pitch range (5th-95th percen
 
 | Personality | Voice | Median pitch | Range | Pace |
 |---|---|---|---|---|
-| Supportive friend | af_heart | 202 Hz | 8.7 st | 0.97 |
-| Playful savage | am_fenrir | 148 Hz | 13.5 st (widest) | 1.08 |
-| Juicy gossip | af_sarah | 190 Hz | 11.6 st | 1.07, slower for suspense |
-| Professional teacher | bf_emma | 185 Hz | 6.1 st (calmest) | 0.94 |
-| Exam focused | bm_george | 140 Hz | 10.7 st | 1.04 |
+| Supportive friend | af_heart (warm American woman) | 202 Hz | 8.7 st | 0.97 |
+| Playful savage | am_fenrir (big, dramatic American man) | 148 Hz | 13.5 st (widest) | 1.08 |
+| Juicy tea | af_nicole (soft, close-up American woman) | to re-measure | to re-measure | 1.05, slower for suspense |
+| Professional teacher | bf_emma (calm British woman) | 185 Hz | 6.1 st (calmest) | 0.94 |
+| Exam focused | bm_george (measured British man) | 140 Hz | 10.7 st | 1.04 |
+
+Juicy tea used af_sarah (190 Hz), which sat between af_heart (202 Hz) and bf_emma (185 Hz):
+three women within 20 Hz who sounded alike. It now uses af_nicole, whose soft, close-to-the-mic
+delivery ("come here, listen to this") differs in timbre and style, not only pitch. No two
+personalities now share gender, accent and speaking style. Nicole's pitch and range were not
+measured here (the cloud test machine has no Kokoro model): measure them on the laptop with the
+same line as the others and fill in the table, and listen to all five side by side.
 
 Voice, personality, character, style and pace are independent choices. Previews use the same
 request as the lesson.
+
+### Natural and Smooth modes
+
+**Your tutor → Voice** offers two modes:
+
+* **Natural**: the backend's voice (Kokoro on this computer). Lifelike, needs a moment per line.
+* **Smooth**: the browser's own voice. Instant and light. Each personality gets a different
+  installed speaker where the browser has enough English voices (by gender and accent:
+  friend = American woman, professional = British woman, gossip = another woman, savage =
+  American man, exam = British man, e.g. Zira / Hazel / Susan / David / George on Windows),
+  with the personality's own rate and pitch. A voice the student picks in the list wins.
+
+The mode is fixed when the first line of the lesson is said and only the student changes it: a
+natural voice that becomes available later doesn't take over, and a natural line that fails is
+shown as text with reading time instead of being read by a different voice. After two failures
+in a row the control bar says so and suggests Smooth mode.
+
+The settings show what is really speaking, for the selected personality, e.g.
+`Voice: Nicole · Provider: Kokoro · Status: Active` (Active only after a clip has played;
+otherwise Ready or Preparing), or
+`Voice: Microsoft Zira · Provider: Browser fallback · Status: Active · Reason: local synthesis
+unavailable`. The browser voice named is the one the player will use, chosen by the same function.
 
 ## Adding a language
 

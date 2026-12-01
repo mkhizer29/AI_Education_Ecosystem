@@ -48,7 +48,7 @@ export function useSpeechSynthesis(options: { lang?: string; rate?: number } = {
       id: string,
       text: string,
       onDone?: (succeeded?: boolean) => void,
-      tone?: { rate?: number; pitch?: number },
+      tone?: { rate?: number; pitch?: number; personality?: string },
       events?: { language?: "ur-PK"; onStart?: () => void; onProgress?: (share: number) => void },
     ): boolean => {
       const p = player();

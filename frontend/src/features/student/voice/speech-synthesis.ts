@@ -79,6 +79,76 @@ export function pickVoice(
   return best;
 }
 
+// --- One browser voice per personality ---------------------------------------------------------
+// Browsers only tell us a voice's name and language. Common English voices on Windows, Edge,
+// Chrome, macOS and Android, by gender, so each personality can get its own speaker.
+const FEMALE =
+  /\b(zira|aria|jenny|ava|samantha|susan|hazel|sonia|libby|maisie|karen|moira|tessa|serena|victoria|allison|fiona|kate|emma|natasha|clara|catherine|linda|joanna|salli|kimberly|ivy|amy|michelle|ana|emily|nicole|olivia|female|woman)\b/i;
+const MALE =
+  /\b(david|mark|guy|ryan|george|daniel|alex|fred|thomas|arthur|james|oliver|tom|aaron|rishi|christopher|eric|roger|steffan|william|brian|matthew|justin|joey|liam|andrew|male|man)\b/i;
+
+type Want = { gender: "f" | "m"; accents: string[] };
+/** Gender and accent per personality, matching the natural voices where a browser has them. */
+const WANT: Record<string, Want> = {
+  supportive_friend: { gender: "f", accents: ["en-us"] },
+  professional_teacher: { gender: "f", accents: ["en-gb", "en-ie", "en-au"] },
+  juicy_gossip: { gender: "f", accents: ["en-au", "en-ie", "en-za", "en-in", "en-gb", "en-us"] },
+  playful_savage: { gender: "m", accents: ["en-us", "en-au"] },
+  exam_focused: { gender: "m", accents: ["en-gb", "en-au", "en-in"] },
+};
+const ORDER = ["supportive_friend", "professional_teacher", "playful_savage", "exam_focused", "juicy_gossip"];
+
+export function genderOf(voice: SpeechSynthesisVoice): "f" | "m" | null {
+  if (FEMALE.test(voice.name)) return "f";
+  if (MALE.test(voice.name)) return "m";
+  return null;
+}
+
+/**
+ * Which installed English voice each personality uses: a different speaker per personality where
+ * the browser has enough voices (gender first, then accent, local voices before network ones),
+ * the same choice every time for the same list of voices. With fewer voices, personalities share,
+ * and differ only by rate and pitch.
+ */
+export function assignVoices(voices: readonly SpeechSynthesisVoice[]): Record<string, SpeechSynthesisVoice | null> {
+  const english = voices
+    .filter((v) => v.lang.replace("_", "-").toLowerCase().startsWith("en"))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const used = new Set<string>();
+  const out: Record<string, SpeechSynthesisVoice | null> = {};
+  for (const id of ORDER) {
+    const want = WANT[id];
+    let best: SpeechSynthesisVoice | null = null;
+    let bestScore = -Infinity;
+    for (const v of english) {
+      const lang = v.lang.replace("_", "-").toLowerCase();
+      const accent = want.accents.indexOf(lang);
+      const gender = genderOf(v);
+      let score = 0;
+      if (!used.has(v.voiceURI)) score += 8;
+      if (gender === want.gender) score += 6;
+      else if (gender !== null) score -= 3;
+      if (accent >= 0) score += 3 - accent * 0.3;
+      if (v.localService) score += 0.5;
+      if (/natural|neural|online/i.test(v.name)) score += 0.4;
+      if (score > bestScore) {
+        best = v;
+        bestScore = score;
+      }
+    }
+    out[id] = best;
+    if (best) used.add(best.voiceURI);
+  }
+  return out;
+}
+
+/** The browser voice that will read this personality's lines (the student's own pick wins). */
+export function browserSpeakerFor(personality: string, voices?: readonly SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  const list = voices ?? getSpeechSynthesis()?.synth.getVoices() ?? [];
+  const chosen = preferredVoiceURI();
+  return list.find((v) => chosen && v.voiceURI === chosen) ?? assignVoices(list)[personality] ?? pickVoice(list);
+}
+
 /** Split text into sentence-sized pieces (≤ ~220 chars) for reliable playback. */
 export function splitForSpeech(text: string, max = MAX_CHUNK): string[] {
   const sentences = text.replace(/\s+/g, " ").trim().match(/[^.!?;:]+[.!?;:]*\s*/g) ?? [];
@@ -140,7 +210,7 @@ export class SpeechPlayer {
     id: string,
     text: string,
     onDone?: (succeeded: boolean) => void,
-    tone?: { rate?: number; pitch?: number },
+    tone?: { rate?: number; pitch?: number; personality?: string },
     events: { language?: "ur-PK"; onStart?: () => void; onProgress?: (share: number) => void } = {},
   ): boolean {
     const chunks = splitForSpeech(text);
@@ -151,7 +221,8 @@ export class SpeechPlayer {
     const lang = events.language ?? this.options.lang ?? DEFAULT_SPEECH_LANG;
     if (this.voices.length === 0) this.voices = this.synth.getVoices();
     const chosen = events.language ? null : preferredVoiceURI();
-    const voice = this.voices.find((v) => chosen && v.voiceURI === chosen) ?? pickVoice(this.voices, lang);
+    const own = !events.language && tone?.personality ? assignVoices(this.voices)[tone.personality] : null;
+    const voice = this.voices.find((v) => chosen && v.voiceURI === chosen) ?? own ?? pickVoice(this.voices, lang);
     if (events.language && !voice) return false; // Text pacing when the requested language is unavailable.
     this.setSpeaking(id);
     const total = chunks.reduce((n, c) => n + c.length, 0);

@@ -64,7 +64,9 @@ export function ControlBar({ classroom, children }: { classroom: Classroom; chil
             <span className="bg-accent" style={{ width: `${((playback.beat + 1) / playback.beats) * 100}%` }} />
           </span>
         )}
-        {narrator.fellBack && <span className="truncate max-md:hidden">Natural voice unavailable, using your browser&apos;s voice.</span>}
+        {narrator.failing && (
+          <span className="truncate">The natural voice isn&apos;t responding: lines are shown as text. Choose Smooth voice in Your tutor → Voice.</span>
+        )}
       </p>
       {children && <div className="min-w-0 flex-1 basis-64">{children}</div>}
       <div className="ml-auto flex shrink-0 items-center gap-1" role="group" aria-label="Playback">
