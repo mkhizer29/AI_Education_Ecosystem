@@ -176,7 +176,24 @@ answer (requests such as "I don't know" still work), and answers `409 conflict` 
 is never marked twice. Re-read the session and carry on.
 
 The classroom (`frontend/src/features/student/classroom/`) shows board, tutor, subtitles, question
-and transcript in one viewport from one `useClassroom`. Full screen re-arranges the same elements.
+and transcript in one viewport from one `useClassroom`. Full screen and the question split
+re-arrange the same elements; nothing is re-mounted (same session, question id, board and
+playback).
+
+* **Subtitles** (`subtitle-bar.tsx` `Captions`): over the bottom centre of the live board, clear of
+  the tutor, on a plain semi-transparent white strip (no blur) with dark text. Fixed height, one or
+  two lines: the turn player splits long sentences into cues of at most ~96 characters
+  (`captionsOf`) and shows the cue being said. Only while the tutor talks; the full transcript is
+  in its own panel.
+* **Controls** (`ControlBar`) under the board: status, say again, wait / continue, next, skip,
+  voice on/off, microphone. In full screen the ask box joins them (text, microphone, Send); the
+  transcript opens over the board on request.
+* **Microphone**: what is heard appears in the ask box as it is heard; a spoken question is never
+  sent automatically in the classroom, the student reviews it and presses Send.
+* **Split screen**: while a question waits (after the tutor finishes presenting), the board and
+  tutor take the left and the question takes the right (`AnswerDock layout="panel"`) with large
+  options and inputs. On phones the question goes under the board. Answered, the board takes the
+  full width again. Works the same in full screen.
 
 ## Speech
 

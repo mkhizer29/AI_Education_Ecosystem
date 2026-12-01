@@ -44,7 +44,8 @@ export type Playback = {
   /** Waiting for the voice to start this beat. */
   preparing: boolean;
   paused: boolean;
-  /** Sentences of the current beat, and the one being said. Kept after the turn ends. */
+  /** Subtitle cues of the current beat (sentences, long ones split; see `captionsOf`) and the one
+   * being said. Kept after the turn ends. */
   sentences: string[];
   sentence: number;
 };
@@ -101,6 +102,43 @@ export function sentencesOf(text: string): string[] {
   }
   if (current.trim()) out.push(current.trim());
   return out;
+}
+
+/** At most about two lines of subtitle text. */
+export const CAPTION_CHARS = 96;
+
+/**
+ * Subtitle cues: the sentences of a beat, with any sentence longer than two lines split at a
+ * comma, semicolon or dash (else between words) into pieces of at most `max` characters. Never
+ * splits inside `$...$`. Each cue is shown on its own, in step with the voice.
+ */
+export function captionsOf(text: string, max = CAPTION_CHARS): string[] {
+  const out: string[] = [];
+  for (const sentence of sentencesOf(text)) {
+    let rest = sentence;
+    while (rest.length > max) {
+      const cut = cutAt(rest, max);
+      if (cut <= 0) break;
+      out.push(rest.slice(0, cut).trim());
+      rest = rest.slice(cut).trim();
+    }
+    if (rest) out.push(rest);
+  }
+  return out;
+}
+
+function cutAt(text: string, max: number): number {
+  let math = false;
+  let clause = -1;
+  let space = -1;
+  for (let i = 0; i < Math.min(text.length, max); i++) {
+    const ch = text[i];
+    if (ch === "$") math = !math;
+    if (math || text[i + 1] !== " ") continue;
+    if (/[,;:\u2014]/.test(ch) && i > max * 0.4) clause = i + 1;
+    space = i + 1;
+  }
+  return clause > 0 ? clause : space;
 }
 
 /** Which sentence is being said when `share` (0-1) of the beat has been said. */
@@ -204,7 +242,7 @@ export function useTurnPlayer({
         share.current = 0;
         const beat = beats[i];
         const spoken = line(beat);
-        const sentences = sentencesOf(beat.speak?.text ?? "");
+        const sentences = captionsOf(beat.speak?.text ?? "");
         const est = estimateMs(spoken?.text ?? "");
         const cue = cueOf(beat.speak);
         const withVoice = voiceOnRef.current && spoken !== null;

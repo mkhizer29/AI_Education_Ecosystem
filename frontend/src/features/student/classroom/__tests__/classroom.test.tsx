@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChatMessage, Lesson, LessonSession, TutorQuestion } from "@/lib/api/types";
 
+import { FakeRecognition, installSpeechFakes } from "../../voice/__tests__/fakes";
 import { boardPages, buildTimeline } from "../../whiteboard/board-model";
 import { ClassroomView } from "../classroom";
 
@@ -319,7 +320,18 @@ describe("subtitles and transcript", () => {
     expect(transcript.textContent).not.toContain("Over to you 1.");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next part" })));
     expect(screen.getByTestId("subtitles").textContent).toContain("Over to you 1.");
+    expect(screen.getByTestId("subtitles").textContent).not.toContain("Line one of 1.");
     expect(transcript.textContent).toContain("Over to you 1.");
+  });
+
+  it("puts subtitles over the bottom of the board on a plain strip of fixed height", async () => {
+    await start();
+    const strip = screen.getByTestId("subtitles");
+    expect(strip.closest("[data-board-root]")).toBeTruthy();
+    expect(strip.className).toMatch(/h-\[3\.6rem\]/);
+    expect(strip.className).toMatch(/bg-white\/85/);
+    expect(strip.className).not.toMatch(/backdrop-blur/);
+    expect(strip.querySelector(".line-clamp-2")).toBeTruthy();
   });
 
   it("stops following while the student reads back, and jumps to live on request", async () => {
@@ -347,7 +359,77 @@ describe("subtitles and transcript", () => {
   });
 });
 
+describe("split screen for questions", () => {
+  it("puts the question beside the board while it waits, then gives the board the full width", async () => {
+    reply = () => ok({ student_message: student("B"), instructor_message: tutorMessage(null) });
+    await start();
+    const stage = screen.getByTestId("lesson-stage");
+    const board = document.querySelector("[data-board-root]");
+    expect(stage.getAttribute("data-split")).toBe("board"); // presenting: the board has the room
+    await skip();
+    expect(stage.getAttribute("data-split")).toBe("question");
+    const panel = screen.getByRole("region", { name: "Your answer" });
+    expect(panel.getAttribute("data-layout")).toBe("panel");
+    expect(panel.closest("[data-board-root]")).toBeNull();
+    fireEvent.click(within(panel).getByRole("radio", { name: /Mitochondria/ }));
+    await act(async () => fireEvent.click(within(panel).getByRole("button", { name: "Check my answer" })));
+    expect(sent()).toEqual([expect.objectContaining({ text: "Mitochondria", question_id: "tq_0000000000000001" })]);
+    expect(stage.getAttribute("data-split")).toBe("board");
+    expect(document.querySelector("[data-board-root]")).toBe(board);
+  });
+});
+
 describe("full screen", () => {
+  it("keeps the board, subtitles, controls, ask box and answers in reach without leaving it", async () => {
+    await start();
+    const root = screen.getByTestId("classroom");
+    const board = document.querySelector("[data-board-root]");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Full screen" })));
+    expect(root.getAttribute("data-immersive")).toBe("expanded");
+    const controls = screen.getByRole("region", { name: "Lesson controls" });
+    for (const name of ["Wait", /Mute the tutor|Turn the tutor's voice on/, "Ask by voice", "Send"]) {
+      expect(within(controls).getByRole("button", { name })).toBeTruthy();
+    }
+    expect(within(controls).getByRole("textbox", { name: "Message the AI instructor" })).toBeTruthy();
+    expect(screen.getAllByRole("textbox", { name: "Message the AI instructor" })).toHaveLength(1);
+    expect(screen.getByTestId("subtitles")).toBeTruthy();
+    await act(async () => fireEvent.click(within(controls).getByRole("button", { name: "Wait" })));
+    expect(within(controls).getByRole("button", { name: "Continue" })).toBeTruthy();
+    await skip();
+    const panel = screen.getByRole("region", { name: "Your answer" });
+    fireEvent.click(within(panel).getByRole("radio", { name: /Nucleus/ }));
+    await act(async () => fireEvent.click(within(panel).getByRole("button", { name: "Check my answer" })));
+    expect(sent()).toEqual([expect.objectContaining({ text: "Nucleus", question_id: "tq_0000000000000001" })]);
+    expect(root.getAttribute("data-immersive")).toBe("expanded");
+    expect(document.querySelector("[data-board-root]")).toBe(board);
+    expect(screen.getByRole("button", { name: "Exit full screen" })).toBeTruthy();
+  });
+
+  it("shows a spoken question in the box as it is heard, and sends only when the student does", async () => {
+    const speech = installSpeechFakes();
+    try {
+      await start();
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Full screen" })));
+      const controls = screen.getByRole("region", { name: "Lesson controls" });
+      const box = within(controls).getByRole("textbox", { name: "Message the AI instructor" }) as HTMLTextAreaElement;
+      await act(async () => fireEvent.click(within(controls).getByRole("button", { name: "Ask by voice" })));
+      act(() => FakeRecognition.last.result([["why does the", false]]));
+      expect(box.value).toBe("why does the");
+      act(() => {
+        FakeRecognition.last.result([["why does the nucleus not release energy", true]]);
+        FakeRecognition.last.end();
+      });
+      expect(box.value).toBe("why does the nucleus not release energy");
+      await act(async () => void (await new Promise((r) => setTimeout(r, 50))));
+      expect(sent()).toHaveLength(0);
+      expect(screen.queryByText(/Sending your spoken/)).toBeNull();
+      await act(async () => fireEvent.click(within(controls).getByRole("button", { name: "Send" })));
+      expect(sent()).toEqual([expect.objectContaining({ text: "why does the nucleus not release energy", input_mode: "voice" })]);
+    } finally {
+      speech.uninstall();
+    }
+  });
+
   it("expands in place without the Fullscreen API, keeps the lesson, and leaves on Escape", async () => {
     await start();
     const root = screen.getByTestId("classroom");

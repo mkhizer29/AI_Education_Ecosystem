@@ -41,7 +41,15 @@ export function pendingQuestion(session: LessonSessionApi): TutorQuestion | null
  * microphone and typing, answering the question on the board. One instance per classroom; the
  * board, subtitles, transcript and controls are all views of it.
  */
-export function useClassroom(session: LessonSessionApi) {
+export function useClassroom(
+  session: LessonSessionApi,
+  {
+    reviewSpoken = false,
+  }: {
+    /** Spoken questions land in the ask box for the student to review and send themselves. */
+    reviewSpoken?: boolean;
+  } = {},
+) {
   const { state, messages, sending, send, reset } = session;
   const active = state.status === "active";
   const [draft, setDraft] = useState("");
@@ -62,6 +70,10 @@ export function useClassroom(session: LessonSessionApi) {
       }
       const existing = draft.trim();
       setDraftMode("voice");
+      if (reviewSpoken) {
+        setDraft(existing ? `${existing} ${text}` : text);
+        return;
+      }
       if (existing) {
         // Keep what the student had typed; let them review the combined text themselves.
         setDraft(`${existing} ${text}`);

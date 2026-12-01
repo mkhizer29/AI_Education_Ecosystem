@@ -29,6 +29,8 @@ export type WidgetProps = {
   question: TutorQuestion;
   disabled: boolean;
   onSubmit: (text: string) => void;
+  /** Shown in the question panel beside the board: big, easy-to-hit options. */
+  large?: boolean;
 };
 
 const primary =
@@ -58,19 +60,19 @@ export function AnswerWidget(props: WidgetProps) {
 }
 
 /** The question itself, with its options removed (they are buttons). */
-export function QuestionPrompt({ question }: { question: TutorQuestion }) {
+export function QuestionPrompt({ question, large = false }: { question: TutorQuestion; large?: boolean }) {
   return (
-    <p className="board-ink font-hand text-[21px] leading-snug" data-testid="board-question">
+    <p className={`board-ink font-hand leading-snug ${large ? "text-[25px]" : "text-[21px]"}`} data-testid="board-question">
       <MathText text={questionText(question)} />
     </p>
   );
 }
 
 // --- Choices -----------------------------------------------------------------------------------
-function TwoWay({ question, disabled, onSubmit }: WidgetProps) {
+function TwoWay({ question, disabled, onSubmit, large = false }: WidgetProps) {
   const [sent, setSent] = useState<string | null>(null);
   return (
-    <div className="flex flex-wrap gap-3" role="group" aria-label="Choose an answer">
+    <div className={`flex flex-wrap gap-3 ${large ? "[&>button]:flex-1 [&>button]:py-5 [&>button]:text-2xl" : ""}`} role="group" aria-label="Choose an answer">
       {(question.choices ?? []).map((c) => (
         <button
           key={c}
@@ -92,7 +94,7 @@ function TwoWay({ question, disabled, onSubmit }: WidgetProps) {
   );
 }
 
-function Choices({ question, disabled, onSubmit }: WidgetProps) {
+function Choices({ question, disabled, onSubmit, large = false }: WidgetProps) {
   const choices = question.choices ?? [];
   const [picked, setPicked] = useState<number | null>(null);
   const submit = () => picked !== null && onSubmit(choices[picked]);
@@ -117,7 +119,7 @@ function Choices({ question, disabled, onSubmit }: WidgetProps) {
 
   return (
     <div className="space-y-3">
-      <div role="radiogroup" aria-label="Choose an answer" className="grid gap-2 sm:grid-cols-2">
+      <div role="radiogroup" aria-label="Choose an answer" className={`grid ${large ? "gap-2.5" : "gap-2 sm:grid-cols-2"}`}>
         {choices.map((c, i) => (
           <button
             key={c}
@@ -130,13 +132,15 @@ function Choices({ question, disabled, onSubmit }: WidgetProps) {
               setPicked(i);
               onSubmit(c);
             }}
-            className={`flex items-start gap-3 rounded-xl border-2 px-3.5 py-2.5 text-left text-[15px] leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`flex items-start gap-3 rounded-xl border-2 text-left leading-snug transition-colors ${
+              large ? "min-h-14 px-4 py-3.5 text-lg" : "px-3.5 py-2.5 text-[15px]"
+            } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${
               picked === i ? "border-accent bg-accent/10" : "border-border bg-surface hover:border-accent/60"
             }`}
           >
             <span
               aria-hidden
-              className={`mt-px grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
+              className={`mt-px grid shrink-0 place-items-center rounded-full font-bold ${large ? "size-7 text-sm" : "size-6 text-xs"} ${
                 picked === i ? "bg-accent text-white dark:text-[#151412]" : "bg-border/70"
               }`}
             >
@@ -149,7 +153,7 @@ function Choices({ question, disabled, onSubmit }: WidgetProps) {
           </button>
         ))}
       </div>
-      <button type="button" className={primary} disabled={disabled || picked === null} onClick={submit}>
+      <button type="button" className={`${primary} ${large ? "w-full py-3 text-base" : ""}`} disabled={disabled || picked === null} onClick={submit}>
         Check my answer
       </button>
     </div>
@@ -326,27 +330,27 @@ function EquationAnswer({ question, disabled, onSubmit }: WidgetProps) {
   );
 }
 
-function ShortText({ question, disabled, onSubmit }: WidgetProps) {
+function ShortText({ question, disabled, onSubmit, large = false }: WidgetProps) {
   const [value, setValue] = useState("");
   const id = useId();
   const submit = () => value.trim() !== "" && onSubmit(value);
   return (
-    <div className="flex flex-wrap items-end gap-2">
+    <div className={large ? "flex flex-col gap-2.5" : "flex flex-wrap items-end gap-2"}>
       <label htmlFor={id} className="sr-only">
         Your answer
       </label>
       <textarea
         id={id}
-        rows={2}
+        rows={large ? 4 : 2}
         value={value}
         disabled={disabled}
         maxLength={2000}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => enter(e, submit)}
         placeholder={question.answer_example ? `Write ${question.answer_example}…` : "Write your answer…"}
-        className={`${field} min-w-0 flex-1 resize-none font-hand text-xl leading-snug`}
+        className={`${field} min-w-0 flex-1 resize-none font-hand text-xl leading-snug ${large ? "w-full" : ""}`}
       />
-      <button type="button" className={primary} disabled={disabled || value.trim() === ""} onClick={submit}>
+      <button type="button" className={`${primary} ${large ? "py-3 text-base" : ""}`} disabled={disabled || value.trim() === ""} onClick={submit}>
         Check my answer
       </button>
     </div>

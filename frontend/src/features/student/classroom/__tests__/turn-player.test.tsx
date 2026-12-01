@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatMessage } from "@/lib/api/types";
 
 import type { NarrationCallbacks } from "../../voice/use-narrator";
-import { WRITE_GRACE_MS, beatsOf, sentenceAt, sentencesOf, useTurnPlayer } from "../turn-player";
+import { CAPTION_CHARS, WRITE_GRACE_MS, beatsOf, captionsOf, sentenceAt, sentencesOf, useTurnPlayer } from "../turn-player";
 
 const speak = (beat: number, text: string, over: object = {}) => ({
   type: "speak",
@@ -98,6 +98,18 @@ describe("subtitles", () => {
   it("splits sentences but never inside maths", () => {
     expect(sentencesOf("So $x. Y$ is 3. Then add! Why? Because.")).toEqual(["So $x. Y$ is 3.", "Then add!", "Why?", "Because."]);
     expect(sentencesOf("The speed is 3.5 m/s. Good.")).toEqual(["The speed is 3.5 m/s.", "Good."]);
+  });
+
+  it("cuts subtitles into cues of at most two lines, at a clause if it can, never inside maths", () => {
+    const long =
+      "And these are mitochondria, the small oval parts with folds inside, where aerobic respiration happens, releasing energy from glucose for the cell to use.";
+    const cues = captionsOf(`Short one. ${long}`);
+    expect(cues[0]).toBe("Short one.");
+    expect(cues.slice(1).join(" ")).toBe(long);
+    expect(cues.every((c) => c.length <= CAPTION_CHARS)).toBe(true);
+    expect(cues[1].endsWith(",")).toBe(true);
+    const maths = captionsOf(`Try ${"$x + y = 10$ and ".repeat(5)}check both of them in the two equations please.`);
+    expect(maths.every((c) => (c.match(/\$/g) ?? []).length % 2 === 0)).toBe(true);
   });
   it("finds the sentence for how much has been said", () => {
     const s = ["aaaa", "bbbb", "cc"];
