@@ -204,3 +204,25 @@ def test_asking_for_a_picture_gets_the_picture(client: TestClient) -> None:
         message = r.json()["instructor_message"]
         assert message["tutor"]["strategy"] == "visual"
         assert any(a["type"] == "plot_function" for a in message["whiteboard_actions"])
+
+
+def test_pace_changes_explanation_depth_and_preserves_the_pending_question(
+    client: TestClient,
+) -> None:
+    session = start(client, BIO)
+    sid = session["session_id"]
+    question_id = session["tutor"]["pending_question"]["question_id"]
+    url = f"{API}/instructor/sessions/{sid}"
+    for pace, includes_example in [("slower", True), ("faster", False)]:
+        changed = client.patch(f"{url}/tutor", json={"student_id": SARA, "pace": pace})
+        assert changed.status_code == 200
+        post(client, sid, "wait").raise_for_status()
+        restored = client.get(url).json()["tutor"]
+        assert restored["pending_question"]["question_id"] == question_id
+        assert restored["preferences"]["pace"] == pace
+        response = post(client, sid, "explain it differently")
+        response.raise_for_status()
+        turn = response.json()["instructor_message"]["tutor"]
+        assert turn["awaiting_question_id"] == question_id
+        assert turn["assessment"] is None
+        assert ("DEMONSTRATE" in turn["lesson_states"]) == includes_example

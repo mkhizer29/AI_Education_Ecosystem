@@ -44,6 +44,8 @@ export function SubtitleBar({ classroom }: { classroom: Classroom }) {
       <div className="min-w-0 flex-1">
         <p
           ref={box}
+          lang={live ? playback?.language : undefined}
+          dir={live && playback?.language ? "rtl" : undefined}
           data-testid="subtitles"
           aria-live="polite"
           className="relative max-h-[5.4rem] min-h-[3.4rem] overflow-y-auto text-[17px] leading-[1.6] max-sm:max-h-[3.4rem] max-sm:min-h-[1.6rem] max-sm:text-[15px] [@media(max-height:760px)]:max-h-[3.5rem]"

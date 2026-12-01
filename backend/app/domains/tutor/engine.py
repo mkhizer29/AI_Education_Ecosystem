@@ -320,7 +320,7 @@ def _teach_unit(
     unit["status"] = "in_progress"
     unit["strategies_tried"].append(state["strategy"])
     plan.explain_unit = unit["unit_id"]
-    if not unit.get("independent"):
+    if not unit.get("independent") and state["prefs"].get("pace") != "faster":
         plan.demo_block, plan.demo = _demo_for(state, pack, session_id, unit)
         plan.worked = plan.demo is not None
     _ask_new(state, pack, session_id, now, _difficulty(state))
@@ -479,6 +479,9 @@ def _with_pending(
             situation="reteach",
         )
         plan.events.append({"kind": "alternative_request", "unit_id": unit["unit_id"]})
+        if state["prefs"].get("pace") == "slower" and not unit.get("independent"):
+            plan.demo_block, plan.demo = _demo_for(state, pack, session_id, unit)
+            plan.worked = plan.demo is not None
         _alt_struggle(unit, plan)
         return plan
     if intent == "ask_question":

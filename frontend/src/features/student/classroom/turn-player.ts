@@ -4,6 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 
 import type { ChatMessage, TutorEvent } from "@/lib/api/types";
 
+import { urduExplanations } from "./urdu-explanations";
 import { withoutOptions } from "./answer-format";
 import type { Line } from "../voice/natural-speech";
 import type { NarrationCallbacks } from "../voice/use-narrator";
@@ -24,10 +25,12 @@ export type AvatarGesture = "idle" | "write" | "point" | "nod";
 
 type BoardEvent = Extract<TutorEvent, { action_id: string }>;
 type SpeakEvent = Extract<TutorEvent, { type: "speak" }>;
-export type Beat = { speak: SpeakEvent | null; board: BoardEvent[] };
+export type Beat = { language?: "ur-PK"; speak: SpeakEvent | null; board: BoardEvent[] };
 
 export type Playback = {
   messageId: string;
+  bilingual: boolean;
+  language?: "ur-PK";
   beat: number;
   beats: number;
   /** Action IDs revealed so far; null once the whole turn is shown. */
@@ -52,7 +55,7 @@ const READ_MS_PER_WORD = 300;
 const MIN_BEAT_MS = 1300;
 const BEAT_GAP_MS = 200;
 
-export function beatsOf(message: ChatMessage): Beat[] {
+export function beatsOf(message: ChatMessage, bilingual = false): Beat[] {
   const beats: Beat[] = [];
   const ask = message.tutor?.events.find((e) => e.type === "ask_question");
   const choices = ask?.type === "ask_question" ? (ask.question.choices ?? []) : [];
@@ -62,7 +65,20 @@ export function beatsOf(message: ChatMessage): Beat[] {
     if (e.type === "speak") beats[e.beat].speak = { ...e, text: withoutOptions(e.text, choices) };
     else if ("action_id" in e) beats[e.beat].board.push(e as BoardEvent);
   }
-  return beats.filter((b) => b.speak || b.board.length > 0);
+  const ordered = beats.filter((b) => b.speak || b.board.length > 0);
+  const turn = message.tutor;
+  const urdu = bilingual && turn?.unit_id && turn.lesson_states?.includes("EXPLAIN")
+    ? urduExplanations[turn.unit_id] : undefined;
+  if (urdu) {
+    // The question is the last spoken beat. Insert a concept explanation without changing board or answer events.
+    const index = ask ? Math.max(0, ordered.length - 1) : ordered.length;
+    const model = ordered.find((beat) => beat.speak)?.speak;
+    if (model) ordered.splice(index, 0, {
+      language: "ur-PK", board: [],
+      speak: { ...model, text: urdu, speech_text: urdu, tone: "neutral", gesture: "explain", pause_after_ms: 0 },
+    });
+  }
+  return ordered;
 }
 
 /** Sentences for subtitles. Never splits inside `$...$`. */
@@ -130,11 +146,13 @@ export function useTurnPlayer({
   stopSpeech,
   prefetch,
   voiceOn,
+  bilingual = false,
 }: {
   speak: Speak;
   stopSpeech: () => void;
   prefetch?: (lines: Line[]) => void;
   voiceOn: boolean;
+  bilingual?: boolean;
 }) {
   const [playback, setPlayback] = useState<Playback | null>(null);
   const run = useRef(0);
@@ -171,7 +189,7 @@ export function useTurnPlayer({
       const personality = message.tutor?.personality ?? "supportive_friend";
       clearTimers();
       const line = (b: Beat): Line | null =>
-        b.speak ? { text: b.speak.speech_text, personality, tone: b.speak.tone ?? "neutral" } : null;
+        b.speak ? { text: b.speak.speech_text, language: b.language, personality, tone: b.speak.tone ?? "neutral" } : null;
 
       const step = (i: number) => {
         if (token !== run.current) return;
@@ -190,6 +208,8 @@ export function useTurnPlayer({
         const withVoice = voiceOnRef.current && spoken !== null;
         setPlayback({
           messageId: id,
+          bilingual: beats.some((item) => item.language === "ur-PK"),
+          language: beat.language,
           beat: i,
           beats: beats.length,
           revealed: [...shown],
@@ -264,7 +284,7 @@ export function useTurnPlayer({
 
   const play = useCallback(
     (message: ChatMessage, fromBeat = 0) => {
-      const beats = beatsOf(message);
+      const beats = beatsOf(message, bilingual);
       stopSpeech();
       if (beats.length === 0) {
         run.current += 1;
@@ -276,7 +296,7 @@ export function useTurnPlayer({
       const start = Math.max(0, Math.min(fromBeat, beats.length - 1));
       runFrom(message, beats, start, shownBefore(beats, start));
     },
-    [runFrom, stopSpeech],
+    [bilingual, runFrom, stopSpeech],
   );
 
   /** Pause mid-turn ("Wait"): stop talking and writing, keep the place. */

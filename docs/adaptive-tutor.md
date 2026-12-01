@@ -224,4 +224,25 @@ observations made during tutor answers and is already included in `occurrences`.
   authored blueprints, including the cell lesson. Other lessons can use generated blueprints or
   curriculum-based explanations and checks.
 * Without a language model, side questions draw on the unit's teaching notes.
-* Speech is English only so far. Urdu and mixed English–Urdu narration are not implemented.
+* English–Urdu mode adds authored Urdu concept explanations in the five supported lessons. Questions and grading stay in English. Urdu audio availability depends on the browser.
+
+## Reproducing classroom acceptance checks
+
+Use the student classroom with a seeded development database. The settings are under **Your tutor**.
+
+| Check | Steps | Expected result |
+|---|---|---|
+| Diagram replay | Start the nucleus and mitochondria lesson. Let the opening finish. Replay it, then pause while a label is drawn. | Membrane, cytoplasm, nucleus and mitochondria appear in the same order. Pausing holds the drawing and question. |
+| Graph and equation replay | Start simultaneous equations with Visual selected. Replay the opening graph. Continue to elimination by addition, replay the worked equations, then reload at the question. | The plotted lines and equations reappear with their spoken beats. Reload restores the board and pending question. |
+| Pace and style | At a Biology checkpoint choose Slower, pause, continue and ask “explain it differently”. Switch to Faster and repeat. Choose Visual or Exam technique for the next unit. | Slower includes a worked example with the re-explanation. Faster returns to the question after the concept explanation. The pending question survives both changes. |
+| Optional character | While speaking, use Hide tutor character in the header. At a question, choose an answer and show the character again before submitting. | Speech and the board continue while hidden. The choice remains selected and the tutor grades it once on submission. |
+| Bilingual maths | Under Voice choose English + اردو. Start or replay a simultaneous-equations explanation. Switch back to English and replay it. | The Urdu concept explanation appears before the original question. English replay omits the Urdu line. Board operations, question ID and grading stay the same. |
+| Language fallback | Try bilingual playback with no Urdu voice available, then try a unit without an Urdu explanation. | A supported unit displays its Urdu line for reading. A unit without an authored translation continues in English. |
+
+The 2D characters use local SVG assets. The 3D renderer uses a same-origin iframe and WebGL.
+Animation comes from lesson events and approximate speech timing or audio level. It does not use
+a camera, face tracking, or a recording of the learner. Visibility is a browser preference.
+Hiding the character also removes its board renderer. Browser speech can use a device or network
+voice. Voice input and backend narration are separate, optional features. For distribution,
+track rights to any replacement character or voice assets and the optional speech dependencies
+listed in `docs/speech.md`.

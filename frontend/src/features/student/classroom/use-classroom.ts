@@ -8,6 +8,7 @@ import { characterState, type CharacterState } from "../character/character-stat
 import type { InputMode, useLessonSession } from "../lib/use-lesson-session";
 import { useReadAloudPreference } from "../voice/read-aloud-preference";
 import { spokenTextFor } from "../voice/spoken-text";
+import { useVoiceSettings } from "../voice/voice-settings";
 import { useNarrator } from "../voice/use-narrator";
 import { useSpeechRecognition } from "../voice/use-speech-recognition";
 import { useTurnPlayer } from "./turn-player";
@@ -50,6 +51,7 @@ export function useClassroom(session: LessonSessionApi) {
   const [spokenAnswer, setSpokenAnswer] = useState("");
 
   const narrator = useNarrator();
+  const { bilingual } = useVoiceSettings();
   const [autoSpeak, setAutoSpeak] = useReadAloudPreference();
   const recognition = useSpeechRecognition({
     onTranscript: (text) => {
@@ -74,6 +76,7 @@ export function useClassroom(session: LessonSessionApi) {
   const question = pendingQuestion(session);
 
   const player = useTurnPlayer({
+    bilingual,
     speak: narrator.speak,
     stopSpeech: narrator.stop,
     prefetch: narrator.prefetch,
@@ -218,6 +221,7 @@ export function useClassroom(session: LessonSessionApi) {
     active,
     turn,
     latest,
+    bilingual,
     question,
     player,
     playback,

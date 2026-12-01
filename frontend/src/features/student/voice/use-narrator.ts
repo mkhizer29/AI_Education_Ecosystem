@@ -139,6 +139,7 @@ export function useNarrator() {
         (succeeded) => cb.onDone?.(succeeded ?? true),
         browserVoiceFor(line.personality, line.tone, readVoiceSettings().rate),
         {
+          language: line.language,
           onStart: () => base === 0 && cb.onStart?.(),
           onProgress: (share) => cb.onProgress?.(base + share * (1 - base)),
         },
@@ -158,7 +159,7 @@ export function useNarrator() {
   const speak = useCallback(
     (id: string, line: Line, cb: NarrationCallbacks = {}): boolean => {
       stop();
-      if (!natural) return speakWithBrowser(id, line, line.text, cb, 0);
+      if (!natural || line.language) return speakWithBrowser(id, line, line.text, cb, 0);
       const token = run.current;
       const mine = () => token === run.current;
       setNaturalId(id);
@@ -202,7 +203,7 @@ export function useNarrator() {
   /** Get the next lines ready while the current one is being said. */
   const prefetch = useCallback(
     (lines: Line[]) => {
-      if (natural) engine().prefetch(lines.map((l) => toRequest({ ...l, text: l.text.replace(/\s+/g, " ").trim() })));
+      if (natural) engine().prefetch(lines.filter((l) => !l.language).map((l) => toRequest({ ...l, text: l.text.replace(/\s+/g, " ").trim() })));
     },
     [engine, natural],
   );

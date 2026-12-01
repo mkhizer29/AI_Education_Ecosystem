@@ -59,3 +59,13 @@ request as the lesson.
 
 Add it to `SpeechLanguage` in `contracts/speech.py`, give voices that speak it, and choose the
 voice by language in `delivery.py`. Kokoro has Hindi voices but no Urdu ones.
+
+### English and Urdu in the classroom
+
+Select **Your tutor → Voice → Explanation language → English + اردو**. A bilingual concept
+explanation plays before the checkpoint for the six simultaneous-equations units and the authored
+concepts in cell structure, photosynthesis, balancing equations and speed/distance/time. Worked
+maths, the question and marking remain in English. Urdu is shown in right-to-left subtitles and
+the transcript. A matching Urdu browser voice reads that line when available. Otherwise the tutor
+leaves reading time and continues in English. The English Kokoro endpoint receives only English
+beats. A language change applies to the next turn or replay, preserving the current question.

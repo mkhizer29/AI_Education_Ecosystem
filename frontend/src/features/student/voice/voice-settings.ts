@@ -11,6 +11,7 @@ import { preferredVoiceURI, setPreferredVoiceURI } from "./speech-synthesis";
 export type VoiceSettings = {
   /** auto: natural voice when the server has one, else the browser's. browser: always the browser's. */
   engine: "auto" | "browser";
+  bilingual: boolean;
   /** Natural voice ID, or null for the personality's own voice. */
   voiceId: string | null;
   /** Browser voice (voiceURI), or null for automatic. */
@@ -23,7 +24,7 @@ const KEY = "classroom-voice-settings";
 const EVENT = "classroom:voice-settings";
 export const MIN_RATE = 0.7;
 export const MAX_RATE = 1.3;
-const DEFAULTS: VoiceSettings = { engine: "auto", voiceId: null, browserVoice: null, rate: 1 };
+const DEFAULTS: VoiceSettings = { engine: "auto", bilingual: false, voiceId: null, browserVoice: null, rate: 1 };
 let memory: Partial<VoiceSettings> = {};
 let cache: { raw: string | null; value: VoiceSettings } | null = null;
 
@@ -37,6 +38,7 @@ function parse(raw: string | null): VoiceSettings {
   }
   const merged = { ...DEFAULTS, ...memory, ...stored };
   return {
+    bilingual: merged.bilingual === true,
     engine: merged.engine === "browser" ? "browser" : "auto",
     voiceId: typeof merged.voiceId === "string" ? merged.voiceId : null,
     browserVoice: preferredVoiceURI() ?? memory.browserVoice ?? null,
@@ -62,8 +64,8 @@ export function updateVoiceSettings(change: Partial<VoiceSettings>): void {
   memory = next;
   setPreferredVoiceURI(next.browserVoice);
   try {
-    const { engine, voiceId, rate } = next;
-    window.localStorage.setItem(KEY, JSON.stringify({ engine, voiceId, rate }));
+    const { engine, voiceId, rate, bilingual } = next;
+    window.localStorage.setItem(KEY, JSON.stringify({ engine, voiceId, rate, bilingual }));
   } catch {
     // see readVoiceSettings
   }

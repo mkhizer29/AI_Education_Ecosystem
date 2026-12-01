@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import type { CharacterState } from "../character/character-state";
-import { CHARACTERS, selectCharacter, useCharacter, type Character } from "../character/characters";
+import { CHARACTERS, selectCharacter, setAvatarHidden, useAvatarHidden, useCharacter, type Character } from "../character/characters";
 import { SvgTutor } from "../character/svg-tutor";
 import { getSpeechSynthesis } from "../voice/speech-synthesis";
 import type { Narrator } from "../voice/use-narrator";
@@ -157,6 +157,7 @@ function CharacterTab({
   onBeforePreview: () => void;
 }) {
   const chosen = useCharacter();
+  const hidden = useAvatarHidden();
   const [shown, setShown] = useState<Character>(chosen);
   const [move, setMove] = useState<CharacterState>("happy");
   const [talking, setTalking] = useState(false);
@@ -187,6 +188,10 @@ function CharacterTab({
   return (
     <div className="grid gap-6 md:grid-cols-[17rem_1fr]">
       <div className="space-y-3">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={!hidden} onChange={(e) => setAvatarHidden(!e.target.checked)} />
+          Show character on the board
+        </label>
         <div className="grid h-64 place-items-center rounded-xl bg-[var(--background)]" data-testid="character-preview" data-state={move}>
           <CharacterView character={shown} state={move} talking={talking} size={170} />
         </div>
@@ -470,6 +475,18 @@ function VoiceTab({
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div className="space-y-4">
+        <label className="block space-y-1 text-sm">
+          <span>Explanation language</span>
+          <select className="block w-full rounded border border-border bg-surface p-2"
+            value={settings.bilingual ? "en-ur" : "en"} onChange={(e) => change({ bilingual: e.target.value === "en-ur" })}>
+            <option value="en">English</option>
+            <option value="en-ur">English + اردو</option>
+          </select>
+        </label>
+        <p className="text-xs text-muted">
+          Bilingual lessons add an Urdu explanation before the question. Urdu audio uses an installed Urdu voice.
+          Without one, read the Urdu subtitles. Other topics continue in English. Changes apply on replay or the next turn.
+        </p>
         <div className="space-y-1.5" role="radiogroup" aria-label="Voice type">
           <p className="text-sm font-medium">Voice</p>
           <div className="flex gap-2">
@@ -577,9 +594,9 @@ function VoiceTab({
 
 // --- Teaching ----------------------------------------------------------------------------------
 const PACES = [
-  ["auto", "Adapts to me"],
-  ["slower", "Slower"],
-  ["faster", "Faster"],
+  ["auto", "Normal (adaptive)"],
+  ["slower", "Slower · detailed"],
+  ["faster", "Faster · concise"],
 ] as const;
 
 function TeachingTab({ preferences }: { preferences: TutorPreferencesApi }) {
@@ -597,7 +614,7 @@ function TeachingTab({ preferences }: { preferences: TutorPreferencesApi }) {
           ))}
         </div>
         <p className="mt-1.5 text-[13px] text-muted">
-          Slower asks for more practice before moving on; faster skips examples you don&apos;t need.
+          Slower adds a worked example when you ask for another explanation. Faster introduces each idea and goes straight to its question.
         </p>
       </fieldset>
       <fieldset>

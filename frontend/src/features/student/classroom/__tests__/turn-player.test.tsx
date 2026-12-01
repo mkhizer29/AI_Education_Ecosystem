@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatMessage } from "@/lib/api/types";
 
 import type { NarrationCallbacks } from "../../voice/use-narrator";
-import { sentenceAt, sentencesOf, useTurnPlayer } from "../turn-player";
+import { beatsOf, sentenceAt, sentencesOf, useTurnPlayer } from "../turn-player";
 
 const speak = (beat: number, text: string, over: object = {}) => ({
   type: "speak",
@@ -66,6 +66,33 @@ beforeEach(() => {
   stops = 0;
 });
 afterEach(() => vi.useRealTimers());
+
+describe("bilingual lesson replay", () => {
+  const unit = (id: string) => ({
+    ...MESSAGE,
+    tutor: { ...MESSAGE.tutor!, unit_id: id, lesson_states: ["EXPLAIN", "ASK"],
+      events: [...MESSAGE.tutor!.events, { type: "ask_question", question: { choices: [] } }] },
+  } as unknown as ChatMessage);
+
+  it.each(["unit_sle_scaling", "unit_cell_energy_demand"])("adds one Urdu explanation before the same question for %s", (id) => {
+    const message = unit(id);
+    const english = beatsOf(message);
+    const mixed = beatsOf(message, true);
+    expect(mixed.filter((b) => b.language)).toHaveLength(1);
+    expect(mixed.at(-2)?.speak?.text).toMatch(/[ء-ی]/);
+    expect(mixed.at(-1)).toEqual(english.at(-1));
+    expect(mixed.flatMap((b) => b.board)).toEqual(english.flatMap((b) => b.board));
+    expect(beatsOf(message, true)).toEqual(mixed);
+  });
+
+  it("keeps unsupported units and assessment-only turns in English", () => {
+    const unknown = unit("unit_unknown");
+    expect(beatsOf(unknown, true)).toEqual(beatsOf(unknown));
+    const quiz = unit("unit_sle_scaling");
+    quiz.tutor!.lesson_states = ["ASK", "WAIT_FOR_ANSWER"];
+    expect(beatsOf(quiz, true)).toEqual(beatsOf(quiz));
+  });
+});
 
 describe("subtitles", () => {
   it("splits sentences but never inside maths", () => {

@@ -107,7 +107,8 @@ function Message({
       </li>
     );
   }
-  const beats = beatsOf(message).flatMap((b, i) => (b.speak ? [{ index: i, text: b.speak.text }] : []));
+  const beats = beatsOf(message, playing ? playback?.bilingual : classroom.bilingual)
+    .flatMap((b, i) => (b.speak ? [{ index: i, text: b.speak.text, language: b.language }] : []));
   // While a turn plays, only what has been said so far.
   const said = playing ? beats.filter((b) => b.index <= (playback?.beat ?? 0)) : beats;
   const steps = message.whiteboard_actions?.length ?? 0;
@@ -121,7 +122,7 @@ function Message({
             {said.map((b) => {
               const live = playing && b.index === playback?.beat;
               return (
-                <p key={b.index} aria-current={live ? "true" : undefined} className={live ? "rounded bg-accent/10 px-1.5 py-0.5" : ""}>
+                <p key={b.index} lang={b.language} dir={b.language ? "rtl" : undefined} aria-current={live ? "true" : undefined} className={live ? "rounded bg-accent/10 px-1.5 py-0.5" : ""}>
                   <button
                     type="button"
                     onClick={() => classroom.toggleMessage(message, b.index)}

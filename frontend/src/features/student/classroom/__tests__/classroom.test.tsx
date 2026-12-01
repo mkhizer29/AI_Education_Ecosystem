@@ -116,6 +116,22 @@ const dock = () => screen.queryByRole("region", { name: "Your answer" });
 const skip = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "Skip to the end" })));
 
 describe("questions are answered on the board", () => {
+  it("hides and restores the presenter without losing the board or the selected answer", async () => {
+    await start();
+    await skip();
+    const selected = within(dock()!).getByRole("radio", { name: /Mitochondria/ });
+    fireEvent.click(selected);
+    const board = document.querySelector("[data-board-root]")!;
+    const before = board.querySelectorAll("[data-key]").length;
+    fireEvent.click(screen.getByRole("button", { name: "Hide tutor character" }));
+    expect(board.querySelector("[data-character-state]")).toBeNull();
+    expect(board.querySelectorAll("[data-key]")).toHaveLength(before);
+    expect(selected.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Show tutor character" }));
+    expect(board.querySelector("[data-character-state]")).toBeTruthy();
+    expect(sent()).toEqual([]);
+  });
+
   it("waits until the tutor has finished, then shows the options; nothing is sent until chosen", async () => {
     await start();
     expect(dock()).toBeNull();
@@ -381,9 +397,9 @@ describe("your tutor", () => {
     await start();
     fireEvent.click(screen.getByRole("button", { name: "Your tutor" }));
     fireEvent.click(screen.getByRole("tab", { name: "Teaching" }));
-    await act(async () => fireEvent.click(screen.getByRole("radio", { name: "Slower" })));
+    await act(async () => fireEvent.click(screen.getByRole("radio", { name: /Slower/ })));
     expect(screen.getByRole("alert").textContent).toMatch(/couldn't be saved/);
-    expect(screen.getByRole("radio", { name: "Adapts to me" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Normal (adaptive)" }).getAttribute("aria-checked")).toBe("true");
   });
 });
 

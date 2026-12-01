@@ -6,6 +6,7 @@ import { useMemo, useRef, useState } from "react";
 import type { Lesson } from "@/lib/api/types";
 import { DEMO } from "@/lib/demo";
 
+import { setAvatarHidden, useAvatarHidden } from "../character/characters";
 import { useLessonSession } from "../lib/use-lesson-session";
 import { ErrorNotice } from "../ui/states";
 import { hasReadAloudChoice } from "../voice/read-aloud-preference";
@@ -47,6 +48,7 @@ export function ClassroomView({
     question_id: questionId,
   });
   const classroom = useClassroom(session);
+  const hideAvatar = useAvatarHidden();
   const preferences = useTutorPreferences(session.state);
   const root = useRef<HTMLDivElement>(null);
   const immersive = useImmersive(root);
@@ -145,6 +147,14 @@ export function ClassroomView({
               Start over
             </button>
           )}
+          {active && adaptive && (
+            <IconButton label={hideAvatar ? "Show tutor character" : "Hide tutor character"} pressed={!hideAvatar}
+              onClick={() => setAvatarHidden(!hideAvatar)}>
+              <circle cx="12" cy="8" r="3" />
+              <path d="M5 20c0-4 3-7 7-7s7 3 7 7" />
+              {hideAvatar && <path d="m3 3 18 18" />}
+            </IconButton>
+          )}
           <span className="max-xl:hidden">
             <IconButton label={side ? "Hide transcript" : "Show transcript"} pressed={side} onClick={() => setSide(!side)}>
               <path d="M4 5h16v14H4zM15 5v14" />
@@ -178,7 +188,7 @@ export function ClassroomView({
             onTakeOver={() => setReleased(beatKey)}
             live={player.playing}
             presenter={
-              classroom.avatarVisible && (
+              classroom.avatarVisible && !hideAvatar && (
                 <TutorAvatar layout="board" state={classroom.character} talking={classroom.talking} status={classroom.status} />
               )
             }

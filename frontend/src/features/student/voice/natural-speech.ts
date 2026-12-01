@@ -8,7 +8,7 @@
 import { followMouth } from "./mouth";
 import { splitForSpeech } from "./speech-synthesis";
 
-export type Line = { text: string; personality: string; tone: string };
+export type Line = { text: string; personality: string; tone: string; language?: "ur-PK" };
 export type ClipRequest = Line & { voiceId: string | null; rate: number };
 /** Resolves to a WAV, or rejects. The signal aborts a fetch nobody waits for any more. */
 export type FetchClip = (request: ClipRequest, signal: AbortSignal) => Promise<Blob>;

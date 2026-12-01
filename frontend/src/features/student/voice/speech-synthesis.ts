@@ -141,17 +141,18 @@ export class SpeechPlayer {
     text: string,
     onDone?: (succeeded: boolean) => void,
     tone?: { rate?: number; pitch?: number },
-    events: { onStart?: () => void; onProgress?: (share: number) => void } = {},
+    events: { language?: "ur-PK"; onStart?: () => void; onProgress?: (share: number) => void } = {},
   ): boolean {
     const chunks = splitForSpeech(text);
     this.stopInternal();
     if (chunks.length === 0) return false;
 
     const token = ++this.token;
-    const lang = this.options.lang ?? DEFAULT_SPEECH_LANG;
+    const lang = events.language ?? this.options.lang ?? DEFAULT_SPEECH_LANG;
     if (this.voices.length === 0) this.voices = this.synth.getVoices();
-    const chosen = preferredVoiceURI();
+    const chosen = events.language ? null : preferredVoiceURI();
     const voice = this.voices.find((v) => chosen && v.voiceURI === chosen) ?? pickVoice(this.voices, lang);
+    if (events.language && !voice) return false; // Text pacing when the requested language is unavailable.
     this.setSpeaking(id);
     const total = chunks.reduce((n, c) => n + c.length, 0);
     let said = 0;
