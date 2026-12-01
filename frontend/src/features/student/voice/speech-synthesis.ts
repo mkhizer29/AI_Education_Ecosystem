@@ -29,6 +29,26 @@ export function getSpeechSynthesis(
   return { synth: w.speechSynthesis, Utterance: w.SpeechSynthesisUtterance as UtteranceConstructor };
 }
 
+const VOICE_KEY = "classroom-tutor-voice";
+
+/** The voice the student picked in the voice preview (a voiceURI), if any. */
+export function preferredVoiceURI(): string | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage.getItem(VOICE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setPreferredVoiceURI(uri: string | null): void {
+  try {
+    if (uri) localStorage.setItem(VOICE_KEY, uri);
+    else localStorage.removeItem(VOICE_KEY);
+  } catch {
+    // Storage disabled: the automatic voice is used.
+  }
+}
+
 /** Prefer the requested locale, then any English voice; local voices before network ones. */
 export function pickVoice(
   voices: readonly SpeechSynthesisVoice[],
@@ -129,7 +149,8 @@ export class SpeechPlayer {
     const token = ++this.token;
     const lang = this.options.lang ?? DEFAULT_SPEECH_LANG;
     if (this.voices.length === 0) this.voices = this.synth.getVoices();
-    const voice = pickVoice(this.voices, lang);
+    const chosen = preferredVoiceURI();
+    const voice = this.voices.find((v) => chosen && v.voiceURI === chosen) ?? pickVoice(this.voices, lang);
     this.setSpeaking(id);
 
     chunks.forEach((chunk, index) => {

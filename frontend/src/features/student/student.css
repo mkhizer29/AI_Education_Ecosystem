@@ -499,3 +499,155 @@ body:has(.student-theme) {
     transform: rotate(110deg);
   }
 }
+
+/* --- Labelled figures (cells, organs, apparatus), drawn like a marker -------------------- */
+.fig {
+  --fig-soft: rgb(255 214 222 / 0.45);
+  --fig-pink: rgb(255 170 190 / 0.5);
+  --fig-purple: rgb(165 140 240 / 0.5);
+  --fig-orange: rgb(255 176 92 / 0.7);
+  --fig-green: rgb(120 200 140 / 0.55);
+  --fig-blue: rgb(130 180 235 / 0.5);
+  --fig-active: #b42318;
+}
+@media (prefers-color-scheme: dark) {
+  .fig {
+    --fig-soft: rgb(255 150 175 / 0.14);
+    --fig-pink: rgb(255 150 175 / 0.28);
+    --fig-purple: rgb(160 135 255 / 0.38);
+    --fig-orange: rgb(255 165 80 / 0.45);
+    --fig-green: rgb(110 210 140 / 0.35);
+    --fig-blue: rgb(120 175 240 / 0.35);
+    --fig-active: #ff8f80;
+  }
+}
+.fig .fig-line {
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fig .fig-leader {
+  opacity: 0.75;
+}
+.fig .fig-pin,
+.fig .fig-dots circle,
+.fig .fig-nucleolus,
+.fig .fig-grana {
+  fill: currentColor;
+}
+.fig .fig-nucleolus {
+  opacity: 0.55;
+}
+.fig .fig-grana {
+  opacity: 0.4;
+}
+.fig .fig-text {
+  fill: currentColor;
+  font-size: 21px;
+  transition: fill 300ms ease;
+}
+.fig .fig-text-active {
+  fill: var(--fig-active);
+}
+/* A newly added part: outline drawn in, then filled, then its label written. */
+.fig .fig-new {
+  --at: calc(var(--step, 0) * 700ms);
+}
+.fig .fig-new .fig-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: fig-draw 900ms ease-in-out var(--at) both;
+}
+.fig .fig-new path.fig-line:not(.fig-detail),
+.fig .fig-new ellipse.fig-line,
+.fig .fig-new rect.fig-line {
+  fill-opacity: 0;
+  animation:
+    fig-draw 900ms ease-in-out var(--at) both,
+    fig-fill 500ms ease var(--at) both;
+  animation-delay: var(--at), calc(var(--at) + 700ms);
+}
+.fig .fig-new .fig-detail {
+  opacity: 0;
+  animation: fig-appear 400ms ease calc(var(--at) + 800ms) forwards;
+}
+.fig .fig-new path.fig-detail {
+  opacity: 1;
+  animation: fig-draw 700ms ease-in-out calc(var(--at) + 800ms) both;
+}
+.fig .fig-new .fig-dots circle {
+  opacity: 0;
+  animation: fig-appear 200ms ease calc(var(--at) + var(--d) * 45ms) forwards;
+}
+.fig .fig-new .fig-leader {
+  animation-delay: calc(var(--at) + 900ms);
+  animation-duration: 350ms;
+}
+.fig .fig-new .fig-pin,
+.fig .fig-new .fig-text {
+  opacity: 0;
+  animation: fig-appear 350ms ease calc(var(--at) + 1150ms) forwards;
+}
+/* Hidden until it starts: a round line cap would otherwise show as a dot on an undrawn stroke. */
+@keyframes fig-draw {
+  from {
+    stroke-dashoffset: 1;
+    stroke-opacity: 0;
+  }
+  2% {
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    stroke-opacity: 1;
+  }
+}
+@keyframes fig-fill {
+  to {
+    fill-opacity: 1;
+  }
+}
+@keyframes fig-appear {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fig .fig-new *,
+  .fig .fig-new .fig-line {
+    animation: none !important;
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+    fill-opacity: 1 !important;
+  }
+  .fig .fig-new .fig-leader {
+    opacity: 0.75 !important;
+  }
+  .fig .fig-new .fig-nucleolus {
+    opacity: 0.55 !important;
+  }
+}
+
+/* --- The tutor's marker hand follows what it is writing or pointing at (--aim, degrees) ---- */
+.tutor-svg[data-aiming="true"][data-state="pointing"] .t-arm-front {
+  transform: rotate(var(--aim));
+}
+.tutor-svg[data-aiming="true"][data-state="writing"] .t-arm-front {
+  animation-name: t-scribble-aim;
+}
+.tutor-svg[data-aiming="true"][data-state="speaking"] .t-arm-front {
+  transform: rotate(calc(var(--aim) * 0.55));
+}
+@keyframes t-scribble-aim {
+  from {
+    transform: rotate(calc(var(--aim) - 6deg));
+  }
+  to {
+    transform: rotate(calc(var(--aim) + 6deg));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutor-svg[data-aiming="true"][data-state="writing"] .t-arm-front {
+    transform: rotate(var(--aim));
+  }
+}

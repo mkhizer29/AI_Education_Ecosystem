@@ -133,14 +133,19 @@ export function TeachingBoard({
         />
       </header>
 
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1" data-board-root>
       {presenter && current === "live" && (
-        <div className="absolute right-2 bottom-0 z-10 hidden sm:block">{presenter}</div>
+        // Phones get a smaller tutor in the same corner; its hand still follows the board.
+        <div className="absolute right-1 bottom-0 z-10 origin-bottom-right scale-[0.62] sm:right-2 sm:scale-100">
+          {presenter}
+        </div>
       )}
-      <div className="board-surface h-full overflow-y-auto">
+      <div
+        className={`board-surface h-full overflow-y-auto ${presenter ? "[--write-margin:150px] sm:[--write-margin:56px]" : ""}`}
+      >
         {current === "live" ? (
           <AnnotationLayer annotations={liveNotes} tool={tool} color={color} label="Live board notes">
-            <div className={`min-h-[24rem] px-5 py-6 sm:px-8 ${presenter ? "sm:pr-48" : ""}`}>
+            <div className={`min-h-[24rem] px-5 py-6 sm:px-8 ${presenter ? "pb-36 sm:pr-48 sm:pb-6" : ""}`}>
               {timeline.length > 0 ? (
                 <AIBoard
                   timeline={timeline}

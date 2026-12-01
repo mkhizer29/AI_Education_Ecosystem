@@ -150,13 +150,49 @@ class DrawGeometryAction(ContractModel):
     right_angles: list[GeoRightAngle] = Field(default_factory=list, max_length=10)
 
 
+class FigurePart(ContractModel):
+    """One labelled part of a drawn figure (a cell, an organ, apparatus)."""
+
+    id: str = Field(pattern=r"^[a-z][a-z0-9_]{0,15}$")
+    shape: Literal["ellipse", "blob", "dots", "rounded_rect"] = Field(
+        default_factory=lambda: "ellipse",
+        description="blob: hand-drawn closed outline (membranes); dots: speckles (cytoplasm).",
+    )
+    x: float = Field(ge=-1, le=11, description="Centre. Drawing box is x 0-10, y 0-7, y up.")
+    y: float = Field(ge=-1, le=8)
+    rx: float = Field(gt=0, le=6)
+    ry: float = Field(gt=0, le=4)
+    rotate: float = Field(default_factory=lambda: 0.0, ge=-180, le=180)
+    fill: Literal["none", "soft", "pink", "purple", "orange", "green", "blue"] = Field(
+        default_factory=lambda: "none"
+    )
+    detail: Literal["none", "cristae", "nucleolus", "chloroplast"] = Field(
+        default_factory=lambda: "none"
+    )
+    label: str | None = Field(default=None, max_length=24)
+    label_x: float | None = Field(default=None, ge=-1, le=11)
+    label_y: float | None = Field(default=None, ge=-1, le=8)
+
+
+class DrawFigureAction(ContractModel):
+    """A labelled diagram drawn part by part. `layer_of` adds parts to an earlier figure in the
+    same message, so a diagram can be built up over several spoken beats."""
+
+    type: Literal["draw_figure"] = "draw_figure"
+    action_id: WhiteboardActionId
+    title: str | None = Field(default=None, max_length=120)
+    parts: list[FigurePart] = Field(min_length=1, max_length=12)
+    layer_of: WhiteboardActionId | None = None
+
+
 WhiteboardAction = Annotated[
     WriteMathAction
     | WriteTextAction
     | HighlightAction
     | ClearBoardAction
     | PlotFunctionAction
-    | DrawGeometryAction,
+    | DrawGeometryAction
+    | DrawFigureAction,
     Field(discriminator="type"),
 ]
 

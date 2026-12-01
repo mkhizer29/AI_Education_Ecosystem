@@ -11,7 +11,7 @@
  */
 import type { ChatMessage, WhiteboardAction } from "@/lib/api/types";
 
-import { isVisualType, parseVisual, type VisualSpec } from "./visuals/registry";
+import { activePart, isVisualType, parseVisual, type DrawFigureSpec, type VisualSpec } from "./visuals/registry";
 
 export type HighlightColor = "yellow" | "green" | "red" | "blue";
 const COLORS: readonly HighlightColor[] = ["yellow", "green", "red", "blue"];
@@ -89,6 +89,36 @@ export function buildTimeline(messages: readonly ChatMessage[]): BoardOp[] {
   return ops;
 }
 
+/** The figure on the board that a `draw_figure` layer adds to (same message), if any. */
+function layerTarget(items: readonly BoardItem[], op: Extract<BoardOp, { kind: "visual" }>): BoardItem | undefined {
+  if (op.spec.type !== "draw_figure" || !op.spec.layer_of) return undefined;
+  const key = itemKey(op.messageId, op.spec.layer_of);
+  return items.find((item) => item.key === key && item.spec?.type === "draw_figure");
+}
+
+function addLayer(base: DrawFigureSpec, layer: DrawFigureSpec): DrawFigureSpec {
+  const ids = new Set(layer.parts.map((p) => p.id));
+  const parts = [...base.parts.filter((p) => !ids.has(p.id)), ...layer.parts].slice(0, 40);
+  return { ...base, parts, active: activePart(layer.parts) ?? base.active };
+}
+
+/**
+ * Key of the item the tutor is working on after `upTo` operations: the newest line written, the
+ * item just highlighted, or the figure that just got a new layer. Null after a clear.
+ */
+export function activeKeyAt(timeline: readonly BoardOp[], upTo: number = timeline.length): string | null {
+  const end = Math.max(0, Math.min(upTo, timeline.length));
+  if (end === 0) return null;
+  const op = timeline[end - 1];
+  if (op.kind === "clear") return null;
+  if (op.kind === "highlight") return op.targetKey;
+  if (op.kind === "visual" && op.spec.type === "draw_figure" && op.spec.layer_of) {
+    const items = boardAt(timeline, end);
+    return layerTarget(items, op)?.key ?? op.key;
+  }
+  return op.key;
+}
+
 /** The board after replaying the first `upTo` operations. */
 export function boardAt(timeline: readonly BoardOp[], upTo: number = timeline.length): BoardItem[] {
   let items: BoardItem[] = [];
@@ -107,9 +137,15 @@ export function boardAt(timeline: readonly BoardOp[], upTo: number = timeline.le
           item.key === op.targetKey ? { ...item, highlight: { color: op.color, note: op.note } } : item,
         );
         break;
-      case "visual":
-        items.push({ key: op.key, messageId: op.messageId, kind: "visual", spec: op.spec, highlight: null });
+      case "visual": {
+        const base = layerTarget(items, op);
+        if (base) {
+          items = items.map((item) => (item === base ? { ...item, spec: addLayer(item.spec as DrawFigureSpec, op.spec as DrawFigureSpec) } : item));
+        } else {
+          items.push({ key: op.key, messageId: op.messageId, kind: "visual", spec: op.spec, highlight: null });
+        }
         break;
+      }
       case "clear":
         items = []; // AI content only — student annotations live elsewhere
         break;

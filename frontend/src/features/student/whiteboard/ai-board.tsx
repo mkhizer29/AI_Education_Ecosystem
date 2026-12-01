@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { MathExpr } from "../ui/math";
-import { boardAt, type BoardItem, type BoardOp, type HighlightColor } from "./board-model";
+import { activeKeyAt, boardAt, type BoardItem, type BoardOp, type HighlightColor } from "./board-model";
 import { VisualRenderer } from "./visuals/registry";
 
 /** Highlighter colours, swiped behind the line like a real marker. */
@@ -32,21 +32,29 @@ export function AIBoard({
   const total = timeline.length;
   const upTo = Math.max(0, Math.min(requested, total));
   const items = boardAt(timeline, upTo);
+  const activeKey = activeKeyAt(timeline, upTo);
   const set = (n: number) => onUpToChange(Math.max(0, Math.min(total, n)));
   const listRef = useRef<HTMLOListElement>(null);
   const written = useRef(upTo);
   // Lines already on the board when it first rendered are shown at once, never re-written.
   const [initialKeys] = useState(() => new Set(items.map((i) => i.key)));
 
-  // Keep the line being written in view (the tutor writes while it talks).
+  // Keep what the tutor is writing in view (it writes while it talks): the newest item, and
+  // above all the active part of it (e.g. the label just drawn on a tall figure).
   useEffect(() => {
     const last = listRef.current?.lastElementChild;
     const scroller = last?.closest(".overflow-y-auto");
     if (upTo > written.current && last && scroller) {
-      // Scroll only the board panel (never the page) so the newest line sits in view.
-      const below = last.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+      // Leave room under the newest line for the tutor standing in the corner (--write-margin).
+      const margin = parseFloat(getComputedStyle(scroller).getPropertyValue("--write-margin")) || 48;
+      const view = scroller.getBoundingClientRect();
+      const below = last.getBoundingClientRect().bottom - view.bottom;
+      let delta = below > -margin / 3 ? below + margin : 0;
+      const active = listRef.current?.querySelector("[data-board-active]")?.getBoundingClientRect();
+      if (active && active.top - delta < view.top + 12) delta = active.top - view.top - 12;
+      if (active && active.bottom - delta > view.bottom - 12) delta = active.bottom - view.bottom + margin;
       const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      if (below > -16) scroller.scrollBy?.({ top: below + 48, behavior: reduce ? "auto" : "smooth" });
+      if (Math.abs(delta) > 4) scroller.scrollBy?.({ top: delta, behavior: reduce ? "auto" : "smooth" });
     }
     written.current = upTo;
   }, [upTo]);
@@ -66,6 +74,7 @@ export function AIBoard({
               key={item.key}
               item={item}
               animate={!initialKeys.has(item.key)}
+              active={item.key === activeKey}
               newGroup={i > 0 && items[i - 1].messageId !== item.messageId}
             />
           ))}
@@ -123,7 +132,18 @@ function Written({ animate, ms, children }: { animate: boolean; ms: number; chil
   );
 }
 
-function BoardRow({ item, animate, newGroup }: { item: BoardItem; animate: boolean; newGroup: boolean }) {
+function BoardRow({
+  item,
+  animate,
+  active,
+  newGroup,
+}: {
+  item: BoardItem;
+  animate: boolean;
+  /** The tutor is writing or pointing at this item (the character's hand follows it). */
+  active: boolean;
+  newGroup: boolean;
+}) {
   const hl = item.highlight;
   const ms = writeMs(item);
   return (
@@ -133,8 +153,11 @@ function BoardRow({ item, animate, newGroup }: { item: BoardItem; animate: boole
       className={newGroup ? "mt-6 border-t border-dashed border-border/70 pt-6" : ""}
     >
       {item.kind === "visual" && item.spec ? (
-        <div className={animate ? "board-step" : ""}>
-          <VisualRenderer spec={item.spec} />
+        <div
+          className={animate && item.spec.type !== "draw_figure" ? "board-step" : ""}
+          data-board-active={active && item.spec.type !== "draw_figure" ? "true" : undefined}
+        >
+          <VisualRenderer spec={item.spec} active={active} animate={animate} />
         </div>
       ) : (
         <div className="min-w-0">
@@ -143,6 +166,7 @@ function BoardRow({ item, animate, newGroup }: { item: BoardItem; animate: boole
           )}
           <Written animate={animate} ms={ms}>
             <span
+              data-board-active={active ? "true" : undefined}
               className={`board-ink inline-block rounded-sm px-1.5 ${hl ? "marker-swipe" : ""}`}
               style={hl ? ({ "--marker": HIGHLIGHT[hl.color] } as CSSProperties) : undefined}
             >

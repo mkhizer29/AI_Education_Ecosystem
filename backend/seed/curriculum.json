@@ -60,6 +60,12 @@
       "subject_id": "subj_cambridge_igcse_physics",
       "name": "Speed, distance and time",
       "description": "Calculating speed, rearranging speed = distance / time, and reading distance-time graphs."
+    },
+    {
+      "topic_id": "topic_cell_structure",
+      "subject_id": "subj_cambridge_igcse_biology",
+      "name": "Cell structure",
+      "description": "The parts of animal and plant cells and what each one does, focusing on the nucleus (control) and the mitochondria (aerobic respiration releasing energy)."
     }
   ],
   "objectives": [
@@ -134,6 +140,24 @@
       "topic_id": "topic_speed_distance_time",
       "code": null,
       "description": "Determine speed from the gradient of a distance-time graph."
+    },
+    {
+      "objective_id": "obj_cell_identify",
+      "topic_id": "topic_cell_structure",
+      "code": null,
+      "description": "Identify the cell membrane, cytoplasm, nucleus and mitochondria in a diagram of an animal cell."
+    },
+    {
+      "objective_id": "obj_cell_functions",
+      "topic_id": "topic_cell_structure",
+      "code": null,
+      "description": "State the functions of the nucleus (contains genetic material that controls the cell) and mitochondria (site of aerobic respiration)."
+    },
+    {
+      "objective_id": "obj_cell_relate",
+      "topic_id": "topic_cell_structure",
+      "code": null,
+      "description": "Relate the number of mitochondria in a cell to how much energy the cell needs."
     }
   ],
   "concepts": [
@@ -208,6 +232,24 @@
       "topic_id": "topic_speed_distance_time",
       "name": "Distance-time graphs",
       "description": "The gradient (steepness) of a distance-time graph is the speed."
+    },
+    {
+      "concept_id": "concept_cell_nucleus",
+      "topic_id": "topic_cell_structure",
+      "name": "The nucleus",
+      "description": "The nucleus contains the genetic material (DNA) that controls the activities of the cell."
+    },
+    {
+      "concept_id": "concept_cell_mitochondria",
+      "topic_id": "topic_cell_structure",
+      "name": "Mitochondria",
+      "description": "Mitochondria are where aerobic respiration happens, releasing energy from glucose for the cell."
+    },
+    {
+      "concept_id": "concept_cell_energy_demand",
+      "topic_id": "topic_cell_structure",
+      "name": "Mitochondria and energy demand",
+      "description": "Cells that need a lot of energy, such as muscle and sperm cells, have many mitochondria."
     }
   ],
   "misconceptions": [
@@ -294,6 +336,20 @@
       "concept_id": "concept_sdt_graph",
       "label": "Reads speed from height",
       "description": "Reads the speed from the height of a distance-time graph instead of its gradient."
+    },
+    {
+      "misconception_id": "misc_cell_nucleus_energy",
+      "topic_id": "topic_cell_structure",
+      "concept_id": "concept_cell_mitochondria",
+      "label": "Nucleus supplies energy",
+      "description": "Thinks the nucleus releases the cell's energy because it controls the cell, confusing control with energy release by respiration in the mitochondria."
+    },
+    {
+      "misconception_id": "misc_cell_active_few_mitochondria",
+      "topic_id": "topic_cell_structure",
+      "concept_id": "concept_cell_energy_demand",
+      "label": "Active cells need few mitochondria",
+      "description": "Does not link a cell's energy needs to the number of mitochondria it has."
     }
   ],
   "lessons": [
@@ -367,6 +423,23 @@
         "concept_sdt_graph"
       ],
       "summary": "Speed is distance divided by time. Rearrange the equation to find distance or time, and read speed from the gradient of a distance-time graph.",
+      "worked_examples": []
+    },
+    {
+      "lesson_id": "lesson_cell_nucleus_mitochondria",
+      "topic_id": "topic_cell_structure",
+      "title": "The nucleus and mitochondria",
+      "objective_ids": [
+        "obj_cell_identify",
+        "obj_cell_functions",
+        "obj_cell_relate"
+      ],
+      "concept_ids": [
+        "concept_cell_nucleus",
+        "concept_cell_mitochondria",
+        "concept_cell_energy_demand"
+      ],
+      "summary": "The nucleus holds DNA and controls the cell. Mitochondria are where aerobic respiration releases energy, so cells that need lots of energy have many of them.",
       "worked_examples": []
     }
   ],

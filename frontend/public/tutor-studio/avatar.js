@@ -88,7 +88,7 @@ function startAvatar() {
   const draw=gl?makeGpuRenderer(mesh):makeCanvasRenderer(mesh);
   if(!draw){canvas.hidden=true;document.getElementById("reset").hidden=true;return}
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-  let gesture="idle", yaw=boardMode?-.2:.25, startX=null, speaking=false, active=true, frame=0, previous=-100;
+  let gesture="idle", aim=null, yaw=boardMode?-.2:.25, startX=null, speaking=false, active=true, frame=0, previous=-100;
   canvas.onpointerdown=e=>{startX=e.clientX;canvas.setPointerCapture(e.pointerId)};
   canvas.onpointermove=e=>{if(startX!==null){yaw+=(e.clientX-startX)*.012; startX=e.clientX; schedule()}};
   canvas.onpointercancel=canvas.onpointerup=()=>{startX=null};
@@ -100,7 +100,11 @@ function startAvatar() {
   document.getElementById("reset").onclick=()=>{yaw=.25;schedule()};
   window.addEventListener("message",e=>{
     if(e.source!==parent || e.origin!==location.origin)return;
-    if(e.data?.type==="board-gesture"){gesture=e.data.gesture; schedule()}
+    if(e.data?.type==="board-gesture"){
+      gesture=e.data.gesture;
+      aim=typeof e.data.aim==="number"&&isFinite(e.data.aim)?e.data.aim:null;
+      schedule();
+    }
     if(e.data?.type==="tutor-speaking"){
       speaking=e.data.active===true; schedule();
     }
@@ -115,7 +119,9 @@ function startAvatar() {
     const w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     const motion=reduce.matches?0:t*.001;
-    const arm=gesture==="write"?-.85+.10*Math.sin(motion*13):gesture==="point"?-1.18:-.05;
+    // aim: the page's arm angle towards the active board item (0 down, 90 out, 180 up).
+    const reach=aim===null?null:-Math.min(2.4,Math.max(.35,aim/98*1.18));
+    const arm=gesture==="write"?(reach??-.85)+.10*Math.sin(motion*13):gesture==="point"?(reach??-1.18):-.05;
     const nod=gesture==="nod"?.12*Math.sin(motion*7):0;
     draw(w,h,yaw,motion,speaking && !reduce.matches,arm,.149+nod);
     portrait.hidden=true;

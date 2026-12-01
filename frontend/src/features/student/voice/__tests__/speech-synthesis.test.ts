@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   getSpeechSynthesis,
   pickVoice,
+  setPreferredVoiceURI,
   SpeechPlayer,
   splitForSpeech,
   type UtteranceConstructor,
@@ -62,6 +63,17 @@ describe("SpeechPlayer", () => {
     expect(synth.spoken[0].rate).toBe(1);
     synth.finishAll();
     expect(cb.onChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("uses the voice chosen in the voice preview, and the automatic one otherwise", () => {
+    const { player, synth } = makePlayer();
+    synth.loadVoices([voice("UK", "en-GB", { localService: true }), voice("Aria", "en-US")]);
+    setPreferredVoiceURI("Aria");
+    player.speak("msg_1", "Hello.");
+    expect(synth.spoken[0].voice?.name).toBe("Aria");
+    setPreferredVoiceURI(null);
+    player.speak("msg_2", "Hello.");
+    expect(synth.spoken[1].voice?.name).toBe("UK");
   });
 
   it("works before voices have loaded (browser default voice, English lang)", () => {

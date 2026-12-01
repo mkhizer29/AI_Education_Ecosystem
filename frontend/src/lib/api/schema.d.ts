@@ -928,7 +928,7 @@ export interface components {
             /** @description Adaptive sessions, instructor messages only: the structured turn (move, assessment, ordered events). Null in chat mode. */
             tutor?: components["schemas"]["TutorTurn"] | null;
             /** Whiteboard Actions */
-            whiteboard_actions?: (components["schemas"]["WriteMathAction"] | components["schemas"]["WriteTextAction"] | components["schemas"]["HighlightAction"] | components["schemas"]["ClearBoardAction"] | components["schemas"]["PlotFunctionAction"] | components["schemas"]["DrawGeometryAction"])[];
+            whiteboard_actions?: (components["schemas"]["WriteMathAction"] | components["schemas"]["WriteTextAction"] | components["schemas"]["HighlightAction"] | components["schemas"]["ClearBoardAction"] | components["schemas"]["PlotFunctionAction"] | components["schemas"]["DrawGeometryAction"] | components["schemas"]["DrawFigureAction"])[];
         };
         /** ClassLearningSignals */
         ClassLearningSignals: {
@@ -1209,6 +1209,30 @@ export interface components {
              */
             type: "draw_diagram";
         };
+        /**
+         * DrawFigureAction
+         * @description A labelled diagram drawn part by part. `layer_of` adds parts to an earlier figure in the
+         *     same message, so a diagram can be built up over several spoken beats.
+         */
+        DrawFigureAction: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Layer Of */
+            layer_of?: string | null;
+            /** Parts */
+            parts: components["schemas"]["FigurePart"][];
+            /** Title */
+            title?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "draw_figure";
+        };
         /** DrawGeometryAction */
         DrawGeometryAction: {
             /**
@@ -1308,6 +1332,49 @@ export interface components {
              * @enum {string}
              */
             verdict: "correct" | "partially_correct" | "incorrect" | "unclear";
+        };
+        /**
+         * FigurePart
+         * @description One labelled part of a drawn figure (a cell, an organ, apparatus).
+         */
+        FigurePart: {
+            /**
+             * Detail
+             * @enum {string}
+             */
+            detail?: "none" | "cristae" | "nucleolus" | "chloroplast";
+            /**
+             * Fill
+             * @enum {string}
+             */
+            fill?: "none" | "soft" | "pink" | "purple" | "orange" | "green" | "blue";
+            /** Id */
+            id: string;
+            /** Label */
+            label?: string | null;
+            /** Label X */
+            label_x?: number | null;
+            /** Label Y */
+            label_y?: number | null;
+            /** Rotate */
+            rotate?: number;
+            /** Rx */
+            rx: number;
+            /** Ry */
+            ry: number;
+            /**
+             * Shape
+             * @description blob: hand-drawn closed outline (membranes); dots: speckles (cytoplasm).
+             * @enum {string}
+             */
+            shape?: "ellipse" | "blob" | "dots" | "rounded_rect";
+            /**
+             * X
+             * @description Centre. Drawing box is x 0-10, y 0-7, y up.
+             */
+            x: number;
+            /** Y */
+            y: number;
         };
         /** GeoCircle */
         GeoCircle: {

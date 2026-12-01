@@ -16,7 +16,8 @@ import { useLessonSession, type InputMode } from "../lib/use-lesson-session";
 import { MathText } from "../ui/math";
 import { ErrorNotice } from "../ui/states";
 import { characterState, type CharacterState } from "../character/character-state";
-import { CharacterPicker, TutorAvatar, TutorCharacter } from "./tutor-avatar";
+import { CharacterPicker, TutorAvatar } from "./tutor-avatar";
+import { VoicePreview } from "../voice/voice-preview";
 import { useTurnPlayer } from "./turn-player";
 import { latestTurn, TutorReplies, VerdictLine } from "./tutor-turn";
 import { useReadAloudPreference } from "../voice/read-aloud-preference";
@@ -392,12 +393,15 @@ export function ConversationView({
     const boardSteps = latest?.whiteboard_actions?.length ?? 0;
     return (
       <section aria-labelledby="instructor-title" className="rounded-xl border border-border bg-surface">
-        <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-2.5">
-          <h2 id="instructor-title" className="text-base font-semibold">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border px-5 py-2.5">
+          <h2 id="instructor-title" className="shrink-0 text-base font-semibold">
             Your tutor
           </h2>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {onAvatar && active && latest?.tutor && <CharacterPicker />}
+            {active && latest?.tutor && (
+              <VoicePreview personality={style ?? latest.tutor.personality} onBeforePlay={player.pause} />
+            )}
             {active && latest?.tutor && state.status === "active" && (
               <label className="flex items-center gap-1.5 text-xs text-muted">
                 Style
@@ -447,11 +451,6 @@ export function ConversationView({
           <div className="px-5 py-8">{startArea}</div>
         ) : (
           <div className="flex gap-4 px-5 pt-3 pb-1">
-            {latest?.tutor && onAvatar && (
-              <div className="shrink-0 sm:hidden" aria-hidden>
-                <TutorCharacter state={avatarCharacter} talking={avatarTalking} size={64} />
-              </div>
-            )}
             {latest?.tutor && !onAvatar && (
               <TutorAvatar
                 layout="figure"

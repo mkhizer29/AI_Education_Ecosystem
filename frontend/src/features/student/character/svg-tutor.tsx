@@ -35,12 +35,19 @@ export function SvgTutor({
   palette = "nova",
   size = 160,
   title,
+  aim = null,
 }: {
   state: CharacterState;
   talking: boolean;
   palette?: keyof typeof PALETTES | string;
   size?: number;
   title?: string;
+  /**
+   * Angle of the marker arm towards what the tutor is writing or pointing at, in degrees
+   * (0 = hanging down, 90 = straight out towards the board, 180 = straight up). Null keeps the
+   * default poses.
+   */
+  aim?: number | null;
 }) {
   const p = PALETTES[palette] ?? PALETTES.nova;
   const vars = {
@@ -49,6 +56,7 @@ export function SvgTutor({
     "--t-top": p.top,
     "--t-collar": p.collar,
     "--t-accent": p.accent,
+    ...(aim === null ? {} : { "--aim": `${aim.toFixed(1)}deg` }),
   } as CSSProperties;
   const mouthOpen = talking && ["speaking", "writing", "pointing", "encouraging", "happy"].includes(state);
 
@@ -60,6 +68,7 @@ export function SvgTutor({
       className="tutor-svg"
       data-state={state}
       data-talking={mouthOpen ? "true" : "false"}
+      data-aiming={aim === null ? undefined : "true"}
       style={vars}
       role="img"
       aria-label={title ?? "Your tutor"}

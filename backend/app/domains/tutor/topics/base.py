@@ -72,6 +72,8 @@ class Assessment:
     correct_parts: list[str] = field(default_factory=list)
     missing_parts: list[str] = field(default_factory=list)
     method: str = "symbolic"
+    # Re-teaching for a known mistake: said and drawn before a fresh question is asked.
+    remediation: Explanation | None = None
 
 
 class TopicPack(Protocol):

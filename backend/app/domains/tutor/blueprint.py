@@ -58,6 +58,11 @@ class Mistake(_Model):
     match: str = Field(min_length=1, max_length=120)
     feedback: str = Field(min_length=1, max_length=300)
     misconception_id: str | None = None
+    # The mistake doesn't apply when the answer also contains one of these (e.g. "mitochondri"
+    # for a "nucleus" mistake, so "the mitochondria, not the nucleus" isn't marked wrong).
+    unless: list[str] = Field(default_factory=list, max_length=6)
+    # Re-teach the idea (said and drawn), then ask a fresh question instead of hinting.
+    remediate: Block | None = None
 
 
 class Check(_Model):
@@ -203,6 +208,8 @@ def _keyword_share(text: str, groups: list[list[str]]) -> float:
 def _mistake(text: str, check: Check) -> Mistake | None:
     t = _norm(text)
     for m in check.mistakes:
+        if any(_norm(u) and _norm(u) in t for u in m.unless):
+            continue
         key = _norm(m.match)
         if check.kind == "number":
             a, b = _number(text), _number(m.match)
@@ -211,6 +218,10 @@ def _mistake(text: str, check: Check) -> Mistake | None:
         elif key and (key == t or f" {key} " in f" {t} "):
             return m
     return None
+
+
+def _remediation(hit: Mistake | None) -> Explanation | None:
+    return hit.remediate.explanation() if hit and hit.remediate else None
 
 
 def assess_check(check: Check, text: str) -> Assessment:
@@ -232,6 +243,7 @@ def assess_check(check: Check, text: str) -> Assessment:
             hit.misconception_id if hit else None,
             0.8 if hit else None,
             method="rule",
+            remediation=_remediation(hit),
         )
     if check.kind == "number":
         value, target = _number(text), _number(check.answer)
@@ -253,6 +265,7 @@ def assess_check(check: Check, text: str) -> Assessment:
                 hit.misconception_id,
                 0.85,
                 method="rule",
+                remediation=_remediation(hit),
             )
         if target and abs(float(value) - float(target)) / abs(float(target)) < 0.05:
             return Assessment(
@@ -275,14 +288,15 @@ def assess_check(check: Check, text: str) -> Assessment:
     t = _norm(text)
     if t == _norm(check.answer) or any(t == _norm(a) for a in check.accept):
         return Assessment("correct", "Correct.", method="rule")
-    hit = _mistake(text, check)
-    if hit:
-        return Assessment(
-            "incorrect", hit.feedback, "known_mistake", hit.misconception_id, 0.8, method="rule"
-        )
     share = _keyword_share(text, check.keywords)
     if any(_norm(a) and _norm(a) in t for a in [check.answer, *check.accept]) or share >= 0.999:
         return Assessment("correct", "Correct.", method="rule")
+    hit = _mistake(text, check)
+    if hit:
+        return Assessment(
+            "incorrect", hit.feedback, "known_mistake", hit.misconception_id, 0.8,
+            method="rule", remediation=_remediation(hit),
+        )  # fmt: skip
     if share >= 0.5:
         missing = [g[0] for g in check.keywords if not _keyword_share(text, [g])]
         return Assessment(
@@ -349,6 +363,17 @@ class BlueprintPack:
             checks = focused or checks
         check = checks[rng.randrange(len(checks))]
         return _spec(unit_id, check, difficulty)
+
+    def question_at(
+        self, unit_id: str, index: int, difficulty: str, avoid: str | None
+    ) -> QuestionSpec:
+        """The unit's checks in authored order: the first question asked is always the first
+        check, and a fresh question is the next one (never the prompt in `avoid`)."""
+        concept = self._concepts.get(unit_id)
+        checks = concept.checks if concept else self.blueprint.practice
+        ordered = [checks[(index + i) % len(checks)] for i in range(len(checks))]
+        specs = [_spec(unit_id, c, difficulty) for c in ordered]
+        return next((s for s in specs if s.prompt != avoid), specs[0])
 
     def assess(self, question: QuestionSpec, student_text: str) -> Assessment:
         return assess_check(Check.model_validate(question.key["check"]), student_text)

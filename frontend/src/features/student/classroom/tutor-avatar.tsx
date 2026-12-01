@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 
 import { STATE_LABEL, type CharacterState } from "../character/character-state";
 import { SvgTutor } from "../character/svg-tutor";
@@ -63,19 +63,20 @@ function rigGesture(state: CharacterState): AvatarGesture {
   return "idle";
 }
 
-function Rig3D({ rig, state, talking, name, className }: {
+function Rig3D({ rig, state, talking, name, className, aim }: {
   rig: number;
   state: CharacterState;
   talking: boolean;
   name: string;
   className: string;
+  aim: number | null;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const post = () => {
     const win = frame.current?.contentWindow;
     if (!win) return;
     win.postMessage({ type: "tutor-speaking", active: talking }, location.origin);
-    win.postMessage({ type: "board-gesture", gesture: rigGesture(state) }, location.origin);
+    win.postMessage({ type: "board-gesture", gesture: rigGesture(state), aim }, location.origin);
   };
   useEffect(post);
   return (
@@ -95,10 +96,13 @@ export function TutorCharacter({
   state,
   talking,
   size = 150,
+  aim = null,
 }: {
   state: CharacterState;
   talking: boolean;
   size?: number;
+  /** Marker-arm angle towards the active board item (see SvgTutor); null = default poses. */
+  aim?: number | null;
 }) {
   const character = useCharacter();
   if (character.kind === "3d") {
@@ -109,6 +113,7 @@ export function TutorCharacter({
         talking={talking}
         name={character.name}
         className="h-44 w-40"
+        aim={aim}
       />
     );
   }
@@ -118,8 +123,83 @@ export function TutorCharacter({
       talking={talking}
       palette={character.palette}
       size={size}
+      aim={aim}
       title={`${character.name}, your tutor: ${STATE_LABEL[state].toLowerCase()}`}
     />
+  );
+}
+
+/** Where the marker shoulder sits inside the character, as a fraction of its box. */
+const SHOULDER = { x: 41.5 / 160, y: 138 / 200 };
+
+/** Arm angle (degrees, 0 = down, 90 = towards the board, 180 = up) from shoulder to target. */
+export function aimAngle(shoulder: { x: number; y: number }, target: { x: number; y: number }): number {
+  let deg = (Math.atan2(-(target.x - shoulder.x), target.y - shoulder.y) * 180) / Math.PI;
+  if (deg < -90) deg += 360; // above and slightly to the right: keep going "up", not "down"
+  return Math.min(205, Math.max(35, deg));
+}
+
+/**
+ * Follows the board's active item (`[data-board-active]`: the line being written, the label just
+ * drawn) and returns the angle from the character's shoulder to it. Re-measured when the board
+ * changes, scrolls or resizes, so it works at any screen size.
+ */
+function useBoardAim(anchor: RefObject<HTMLElement | null>): number | null {
+  const [aim, setAim] = useState<number | null>(null);
+  useEffect(() => {
+    const el = anchor.current;
+    const board = el?.closest("[data-board-root]");
+    if (!el || !board) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const target = board.querySelector("[data-board-active]");
+      const body = el.querySelector("svg, iframe") ?? el;
+      if (!target) return setAim(null);
+      const t = target.getBoundingClientRect();
+      const me = body.getBoundingClientRect();
+      if (t.width === 0 && t.height === 0) return setAim(null);
+      const shoulder = { x: me.left + me.width * SHOULDER.x, y: me.top + me.height * SHOULDER.y };
+      const next = aimAngle(shoulder, { x: t.left + t.width / 2, y: t.top + t.height / 2 });
+      setAim((prev) => (prev !== null && Math.abs(prev - next) < 1.5 ? prev : next));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    schedule();
+    const changes = new MutationObserver(schedule);
+    changes.observe(board, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-board-active"] });
+    const resize = new ResizeObserver(schedule);
+    resize.observe(board);
+    board.addEventListener("scroll", schedule, { capture: true, passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      changes.disconnect();
+      resize.disconnect();
+      board.removeEventListener("scroll", schedule, { capture: true });
+      window.removeEventListener("resize", schedule);
+    };
+  }, [anchor]);
+  return aim;
+}
+
+/** The character standing at the whiteboard; its marker hand follows the active item. */
+function BoardPresenter({ state, talking, status }: { state: CharacterState; talking: boolean; status: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const aim = useBoardAim(ref);
+  return (
+    <div
+      ref={ref}
+      className="pointer-events-none flex select-none flex-col items-end"
+      data-character-state={state}
+      data-aim={aim === null ? undefined : Math.round(aim)}
+    >
+      <TutorCharacter state={state} talking={talking} size={150} aim={aim} />
+      <p className="sr-only" aria-live="polite">
+        {status}
+      </p>
+    </div>
   );
 }
 
@@ -139,16 +219,7 @@ export function TutorAvatar({
   /** strip: a row above a chat; figure: character + picker; board: standing at the whiteboard. */
   layout?: "strip" | "figure" | "board";
 }) {
-  if (layout === "board") {
-    return (
-      <div className="pointer-events-none flex select-none flex-col items-end" data-character-state={state}>
-        <TutorCharacter state={state} talking={talking} size={150} />
-        <p className="sr-only" aria-live="polite">
-          {status}
-        </p>
-      </div>
-    );
-  }
+  if (layout === "board") return <BoardPresenter state={state} talking={talking} status={status} />;
 
   if (layout === "figure") {
     return (

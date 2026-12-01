@@ -70,6 +70,7 @@ class TurnPlan:
     demo_block: Explanation | None = None  # a worked example given as an explanation
     skipped: QuestionSpec | None = None  # question the student skipped (its solution is shown)
     intro: bool = False  # welcome + hook story before the first explanation
+    remediation: Explanation | None = None  # re-teaching for a known mistake
     hint_level: int = 0
     ask: bool = False  # (re-)ask the pending question at the end of the turn
     new_question: bool = False
@@ -196,15 +197,19 @@ def _ask_new(
 ) -> None:
     unit = current_unit(state)
     last = unit.get("last_prompt")
-    for attempt in range(6):  # never ask the question the student just answered
-        q = pack.make_question(
-            unit["unit_id"],
-            difficulty,
-            _rng(state, session_id, f"q{attempt}"),
-            state["focus_misconception_id"],
-        )
-        if q.prompt != last:
-            break
+    question_at = getattr(pack, "question_at", None)
+    if callable(question_at):  # authored lessons ask their questions in order
+        q = question_at(unit["unit_id"], unit["asked"], difficulty, last)
+    else:
+        for attempt in range(6):  # never ask the question the student just answered
+            q = pack.make_question(
+                unit["unit_id"],
+                difficulty,
+                _rng(state, session_id, f"q{attempt}"),
+                state["focus_misconception_id"],
+            )
+            if q.prompt != last:
+                break
     unit["last_prompt"] = q.prompt
     unit["asked"] += 1
     state["pending"] = {
@@ -254,6 +259,8 @@ def lesson_states(plan: TurnPlan) -> list[str]:
     if plan.intro:
         states.append("INTRO")
     if plan.explain_unit:
+        states.append("EXPLAIN")
+    if plan.remediation is not None:
         states.append("EXPLAIN")
     if plan.worked or plan.demo_block is not None:
         states.append("DEMONSTRATE")
@@ -579,6 +586,30 @@ def _answer(
             struggles=struggles,
         )
     wrong_attempts = pending["attempt"] - 1
+    if result.remediation is not None:
+        # A known mistake with authored re-teaching: acknowledge what was right, re-teach the
+        # distinction on the board, then a FRESH question (the old one would just be recalled).
+        state["reteach_style"] = state["strategy"]
+        events.append(
+            {
+                "kind": "reteach",
+                "unit_id": unit["unit_id"],
+                "detail": {"style": "remediation", "reason": result.diagnosis},
+            }
+        )
+        _ask_new(state, pack, session_id, now, _difficulty(state))
+        return TurnPlan(
+            move="targeted_feedback",
+            stage="feedback",
+            assessment=result,
+            remediation=result.remediation,
+            ask=True,
+            new_question=True,
+            situation="wrong",
+            response_seconds=seconds,
+            events=events,
+            struggles=struggles,
+        )
     if wrong_attempts >= MAX_ATTEMPTS_BEFORE_WORKED:
         plan = _worked_and_fresh(state, pack, session_id, now, reason="incorrect")
         plan.assessment, plan.response_seconds = result, seconds

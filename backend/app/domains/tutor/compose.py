@@ -36,6 +36,7 @@ _EVENT_FOR = {
     "highlight": ("highlight", "point"),
     "plot_function": ("plot_graph", "point"),
     "draw_geometry": ("draw_diagram", "write"),
+    "draw_figure": ("draw_diagram", "write"),
     "clear": ("clear_board", "idle"),
 }
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9'\"$(])")
@@ -70,6 +71,7 @@ class _Builder:
     beat: int = -1
     block: int = 0
     on_board: set[str] = field(default_factory=set)
+    refs: dict[str, str] = field(default_factory=dict)  # ref -> action_id, for the whole turn
 
     def _event(self, payload: dict[str, Any]) -> None:
         payload = {"event_id": f"ev_{len(self.events) + 1:03d}", **payload}
@@ -94,9 +96,12 @@ class _Builder:
         )
 
     def board(self, items: list[dict[str, Any]]) -> None:
-        """Write board items as part of the current beat. Refs are scoped to this call."""
+        """Write board items as part of the current beat.
+
+        Refs last for the whole turn, so a later beat can highlight an item or add a layer to a
+        figure drawn by an earlier beat (`target_ref`, `layer_of_ref`)."""
         self.block += 1
-        refs: dict[str, str] = {}
+        refs = self.refs
         for raw in items:
             if len(self.actions) >= MAX_ACTIONS:
                 return
@@ -109,6 +114,11 @@ class _Builder:
                 if target is None or target not in self.on_board:
                     continue
                 item["target_action_id"] = target
+            if "layer_of_ref" in item:
+                base = refs.get(str(item.pop("layer_of_ref")))
+                if base is None or base not in self.on_board:
+                    continue
+                item["layer_of"] = base
             try:
                 action = _ACTION.validate_python({**item, "action_id": action_id})
             except ValidationError as exc:
@@ -117,7 +127,7 @@ class _Builder:
             self.actions.append(action.model_dump(mode="json", by_alias=True, exclude_none=False))
             if kind == "clear":
                 self.on_board.clear()
-            elif kind != "highlight":
+            elif kind != "highlight" and not item.get("layer_of"):
                 self.on_board.add(action_id)
             if ref:
                 refs[str(ref)] = action_id
@@ -389,13 +399,20 @@ def _drop_questions(text: str) -> tuple[str, bool]:
     return " ".join(kept).strip(), len(kept) != len(sentences)
 
 
+_EMOJI = re.compile(
+    "[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]+", flags=re.UNICODE
+)
+
+
 def _plain(text: str) -> str:
-    """Strip Markdown emphasis/headings the model sometimes adds (chat text is plain + $LaTeX$)."""
+    """Strip Markdown emphasis/headings and emoji the model sometimes adds (chat text is plain +
+    $LaTeX$, and it is read aloud: a speech engine would say "seedling" for an emoji)."""
     text = re.sub(
         r"\*\*([^*]+)\*\*|\*([^*\n]+)\*|__([^_]+)__",
         lambda m: next(g for g in m.groups() if g),
         text,
     )
+    text = re.sub(r" {2,}", " ", _EMOJI.sub("", text))
     return re.sub(r"^#+\s*", "", text, flags=re.MULTILINE).strip()
 
 
@@ -489,6 +506,8 @@ def compose(
         lead = "Here's an example." if plan.move != "example" else "Sure, here's another example."
         b.speak(lead, to_speech(lead), "point")
         b.explanation(plan.demo_block, "write")
+    if plan.remediation is not None:
+        b.explanation(plan.remediation, "point")
     if plan.hint_level and not plan.worked:
         question = pending_question(state)
         if question:

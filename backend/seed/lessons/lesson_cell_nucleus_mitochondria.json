@@ -1,0 +1,287 @@
+{
+  "lesson_id": "lesson_cell_nucleus_mitochondria",
+  "topic_id": "topic_cell_structure",
+  "title": "The nucleus and mitochondria",
+  "welcome": {
+    "text": "Right now, about 30 trillion cells in your body are busy working. Every one of them needs two things: instructions and energy. Today you'll meet the two parts that supply them, the nucleus and the mitochondria.",
+    "speech": "Right now, about thirty trillion cells in your body are busy working. Every one of them needs two things: instructions, and energy. Today you'll meet the two parts that supply them, the nucleus and the mitochondria.",
+    "board": [
+      {"type": "write_text", "text": "Every cell needs: instructions + energy", "ref": "needs"},
+      {"type": "highlight", "target_ref": "needs", "color": "yellow", "note": "who supplies which?"}
+    ]
+  },
+  "concepts": [
+    {
+      "unit_id": "unit_cell_nucleus_mitochondria",
+      "title": "Inside an animal cell",
+      "concept_id": "concept_cell_mitochondria",
+      "goal": "Label the membrane, cytoplasm, nucleus and mitochondria, and say what the nucleus and mitochondria do.",
+      "explain": {
+        "text": "Let's draw an animal cell, like one from your muscles. The outer line is the cell membrane, which controls what goes in and out. Inside is the cytoplasm. It's a jelly where most of the cell's chemical reactions happen. This is the nucleus. It contains DNA, the genetic material that controls everything the cell does. And these are mitochondria. They're where aerobic respiration happens, releasing energy from glucose for the cell to use.",
+        "speech": "Let's draw an animal cell, like one from your muscles. The outer line is the cell membrane, which controls what goes in and out. Inside is the cytoplasm. It's a jelly where most of the cell's chemical reactions happen. This is the nucleus. It contains D N A, the genetic material that controls everything the cell does. And these are mitochondria. They're where aerobic respiration happens, releasing energy from glucose for the cell to use.",
+        "board": [
+          {"type": "draw_figure", "ref": "cell", "title": "An animal cell", "parts": [
+            {"id": "membrane", "shape": "blob", "x": 3.6, "y": 3.5, "rx": 3.2, "ry": 2.95, "fill": "soft", "label": "Cell membrane", "label_x": 7.5, "label_y": 6.5}
+          ]},
+          {"type": "draw_figure", "layer_of_ref": "cell", "parts": [
+            {"id": "cytoplasm", "shape": "dots", "x": 4.4, "y": 1.6, "rx": 1.4, "ry": 0.55, "label": "Cytoplasm", "label_x": 7.5, "label_y": 0.6}
+          ]},
+          {"type": "draw_figure", "layer_of_ref": "cell", "parts": [
+            {"id": "nucleus", "x": 2.8, "y": 4.1, "rx": 1.15, "ry": 1.0, "fill": "purple", "detail": "nucleolus", "label": "Nucleus", "label_x": 7.5, "label_y": 4.8}
+          ]},
+          {"type": "draw_figure", "layer_of_ref": "cell", "parts": [
+            {"id": "mito_a", "x": 2.0, "y": 1.9, "rx": 0.62, "ry": 0.28, "rotate": -20, "fill": "orange", "detail": "cristae"},
+            {"id": "mito_b", "x": 4.7, "y": 5.2, "rx": 0.62, "ry": 0.28, "rotate": -35, "fill": "orange", "detail": "cristae"},
+            {"id": "mito_c", "x": 5.0, "y": 3.0, "rx": 0.8, "ry": 0.34, "rotate": 25, "fill": "orange", "detail": "cristae", "label": "Mitochondrion", "label_x": 7.5, "label_y": 2.7}
+          ]}
+        ]
+      },
+      "alternative": {
+        "text": "Think of a cell as a busy factory. The nucleus is the manager's office: it keeps the instruction manual, the DNA, and decides what gets made. The mitochondria are the power stations: they run respiration, releasing the energy the machines need. A manager gives orders, but a manager can't power the machines.",
+        "speech": "Think of a cell as a busy factory. The nucleus is the manager's office. It keeps the instruction manual, the D N A, and decides what gets made. The mitochondria are the power stations. They run respiration, releasing the energy the machines need. A manager gives orders, but a manager can't power the machines.",
+        "board": [
+          {"type": "write_text", "text": "Nucleus = manager's office (DNA = instructions)"},
+          {"type": "write_text", "text": "Mitochondria = power stations (respiration → energy)", "ref": "power"},
+          {"type": "highlight", "target_ref": "power", "color": "green", "note": "energy comes from here"}
+        ]
+      },
+      "examples": [
+        {
+          "text": "Watch how I'd answer one. A cell needs to make a new protein, so which part tells it how? The nucleus, because its DNA holds the instructions for making proteins. Notice that I named the part and gave the reason.",
+          "speech": "Watch how I'd answer one. A cell needs to make a new protein, so which part tells it how? The nucleus, because its D N A holds the instructions for making proteins. Notice that I named the part and gave the reason.",
+          "board": [
+            {"type": "write_text", "text": "Q: Which part has the instructions for a protein?"},
+            {"type": "write_text", "text": "A: Nucleus, because its DNA holds the instructions", "ref": "ans"},
+            {"type": "highlight", "target_ref": "ans", "color": "green", "note": "part + reason"}
+          ]
+        },
+        {
+          "text": "Here's another one. A sperm cell has to swim a long way, so it has lots of mitochondria packed into its middle section. Respiration there releases the energy that drives its tail.",
+          "speech": "Here's another one. A sperm cell has to swim a long way, so it has lots of mitochondria packed into its middle section. Respiration there releases the energy that drives its tail.",
+          "board": [
+            {"type": "write_text", "text": "Sperm cell: swims → many mitochondria in the midpiece"},
+            {"type": "write_text", "text": "Respiration → energy for the tail"}
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "short",
+          "prompt": "A cell needs more energy for movement. Which organelle helps, and why?",
+          "speech": "A cell needs more energy for movement. Which organelle helps, and why?",
+          "answer": "The mitochondria, because aerobic respiration happens there and releases energy.",
+          "keywords": [
+            ["mitochondria", "mitochondrion", "mitochondrial", "mitochondrian"],
+            ["respiration", "respire", "respiring", "energy", "atp"]
+          ],
+          "hints": [
+            {"text": "Which part of our cell did we say releases energy?"},
+            {"text": "Look at the orange organelles on the board. What process happens inside them?"},
+            {"text": "It's the mitochondria. Now say why: what happens inside them, and what does that release?"}
+          ],
+          "solution": {
+            "text": "The mitochondria. Aerobic respiration happens in them, and it releases energy from glucose. That's the energy the cell uses to move.",
+            "board": [
+              {"type": "write_text", "text": "Mitochondria → aerobic respiration → energy for movement"}
+            ]
+          },
+          "mistakes": [
+            {
+              "match": "nucleus",
+              "unless": ["mitochondri"],
+              "misconception_id": "misc_cell_nucleus_energy",
+              "feedback": "You're right that the nucleus controls the cell: its DNA tells the cell what to do. But controlling the cell isn't the same as releasing energy for it.",
+              "remediate": {
+                "text": "Look back at the mitochondria in our cell. That's where aerobic respiration happens. The nucleus is the manager. Its DNA gives the instructions, but it doesn't release energy. Respiration in the mitochondria releases energy from glucose. That's what a moving cell needs more of.",
+                "speech": "Look back at the mitochondria in our cell. That's where aerobic respiration happens. The nucleus is the manager. Its D N A gives the instructions, but it doesn't release energy. Respiration in the mitochondria releases energy from glucose. That's what a moving cell needs more of.",
+                "board": [
+                  {"type": "draw_figure", "ref": "cmp", "title": "Control vs energy", "parts": [
+                    {"id": "mito", "x": 7.0, "y": 3.7, "rx": 1.7, "ry": 0.75, "rotate": 10, "fill": "orange", "detail": "cristae", "label": "Mitochondrion: energy", "label_x": 5.2, "label_y": 6.3}
+                  ]},
+                  {"type": "draw_figure", "layer_of_ref": "cmp", "parts": [
+                    {"id": "nucleus", "x": 2.3, "y": 3.5, "rx": 1.5, "ry": 1.3, "fill": "purple", "detail": "nucleolus", "label": "Nucleus: control", "label_x": 0.3, "label_y": 6.3}
+                  ]},
+                  {"type": "write_text", "text": "Movement needs energy → mitochondria (respiration)", "ref": "rule"},
+                  {"type": "highlight", "target_ref": "rule", "color": "green", "note": "control ≠ energy"}
+                ]
+              }
+            },
+            {
+              "match": "cell membrane",
+              "unless": ["mitochondri"],
+              "feedback": "The membrane controls what goes in and out of the cell. It doesn't release energy."
+            }
+          ]
+        },
+        {
+          "kind": "short",
+          "prompt": "Heart muscle cells contract all day without resting. Would you expect them to have many or few mitochondria? Explain why.",
+          "speech": "Heart muscle cells contract all day without resting. Would you expect them to have many, or few, mitochondria? Explain why.",
+          "answer": "Many, because they need lots of energy from respiration to keep contracting.",
+          "keywords": [
+            ["many", "lots", "lot", "more", "loads", "plenty"],
+            ["energy", "respiration", "respire", "atp"]
+          ],
+          "hints": [
+            {"text": "Does a heart muscle cell use a little energy or a lot?"},
+            {"text": "More energy needed means more of which organelle?"},
+            {"text": "Say many or few, then link it to energy from respiration."}
+          ],
+          "solution": {
+            "text": "Many mitochondria. Heart muscle never stops contracting, so it needs a lot of energy, and that energy is released by respiration in the mitochondria.",
+            "board": [{"type": "write_text", "text": "Busy cell → lots of energy → many mitochondria"}]
+          },
+          "mistakes": [
+            {
+              "match": "few",
+              "unless": ["many", "lots", "more", "not few"],
+              "misconception_id": "misc_cell_active_few_mitochondria",
+              "feedback": "Think about how much energy a cell that never stops working must need, and where that energy is released."
+            },
+            {
+              "match": "nucleus",
+              "unless": ["mitochondri", "many", "lots", "more"],
+              "misconception_id": "misc_cell_nucleus_energy",
+              "feedback": "The nucleus controls the cell, but it doesn't release energy. Think about the power stations."
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "Where in a cell does aerobic respiration happen?",
+          "speech": "Where in a cell does aerobic respiration happen?",
+          "choices": ["Nucleus", "Mitochondria", "Cell membrane", "Cytoplasm"],
+          "answer": "Mitochondria",
+          "hints": [
+            {"text": "Respiration releases energy. Which part did we call the power station?"}
+          ],
+          "solution": {"text": "B, mitochondria. Aerobic respiration happens in the mitochondria and releases energy from glucose."},
+          "mistakes": [
+            {
+              "match": "Nucleus",
+              "misconception_id": "misc_cell_nucleus_energy",
+              "feedback": "The nucleus is in charge, but being in charge isn't the same as releasing energy."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "unit_id": "unit_cell_energy_demand",
+      "title": "More energy, more mitochondria",
+      "concept_id": "concept_cell_energy_demand",
+      "goal": "Explain why cells that need lots of energy have many mitochondria.",
+      "explain": {
+        "text": "Not every cell needs the same amount of energy. A muscle cell contracts again and again, so it's packed with mitochondria. A sperm cell has a ring of mitochondria in its middle section to power its tail. A fat storage cell isn't very active, so it has far fewer.",
+        "board": [
+          {"type": "write_text", "text": "Muscle cell → contracts → many mitochondria"},
+          {"type": "write_text", "text": "Sperm cell → swims → mitochondria in the midpiece"},
+          {"type": "write_text", "text": "Fat storage cell → not very active → few", "ref": "fat"},
+          {"type": "highlight", "target_ref": "fat", "color": "blue", "note": "less energy needed"}
+        ]
+      },
+      "alternative": {
+        "text": "Think of mitochondria like phone chargers in a house. A house full of gamers needs lots of chargers, and a quiet house needs only a few. Busy cells are the gamers.",
+        "board": [
+          {"type": "write_text", "text": "Busy cell = lots of chargers (mitochondria)"},
+          {"type": "write_text", "text": "Quiet cell = a few chargers"}
+        ]
+      },
+      "examples": [
+        {
+          "text": "Which needs more mitochondria: a cell in a sprinter's leg muscle, or a cell in a layer of fat? The muscle cell, because it contracts hard and needs lots of energy from respiration.",
+          "board": [
+            {"type": "write_text", "text": "Leg muscle vs fat cell → muscle (more energy needed)"}
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "kind": "choice",
+          "prompt": "Which of these cells would you expect to have the most mitochondria?",
+          "choices": ["A skin cell on your arm", "A sperm cell", "A fat storage cell", "A cell in a dead leaf"],
+          "answer": "A sperm cell",
+          "hints": [{"text": "Which of these cells has to move a long way on its own?"}],
+          "solution": {"text": "B, the sperm cell. It swims, so it needs lots of energy from respiration in its mitochondria."},
+          "mistakes": [
+            {
+              "match": "A fat storage cell",
+              "misconception_id": "misc_cell_active_few_mitochondria",
+              "feedback": "Fat storage cells store energy, but they aren't very active, so they don't need to release much of it."
+            }
+          ]
+        },
+        {
+          "kind": "short",
+          "prompt": "Sperm cells have lots of mitochondria in their middle section. Why?",
+          "answer": "To release energy by respiration so the tail can move and the sperm can swim.",
+          "keywords": [
+            ["energy", "respiration", "respire", "atp"],
+            ["swim", "move", "tail", "movement", "moving"]
+          ],
+          "hints": [
+            {"text": "What does a sperm cell have to do to reach the egg?"},
+            {"text": "Mitochondria release something. What, and what does the tail use it for?"}
+          ],
+          "solution": {"text": "Respiration in those mitochondria releases the energy the tail needs, so the sperm cell can swim to the egg."},
+          "mistakes": [
+            {
+              "match": "nucleus",
+              "unless": ["mitochondri", "energy", "respiration"],
+              "misconception_id": "misc_cell_nucleus_energy",
+              "feedback": "The nucleus carries the genetic information, but the energy for swimming comes from somewhere else."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "practice": [
+    {
+      "kind": "choice",
+      "prompt": "A student says: \"The nucleus gives the cell its energy because it controls everything.\" Which statement corrects them best?",
+      "choices": [
+        "The cell membrane releases the energy",
+        "Mitochondria release energy by respiration; the nucleus controls the cell using DNA",
+        "The nucleus and mitochondria both release energy",
+        "Cells don't need energy to move"
+      ],
+      "answer": "Mitochondria release energy by respiration; the nucleus controls the cell using DNA",
+      "hints": [{"text": "Find the statement that gives each part its own job."}],
+      "solution": {"text": "B. The nucleus controls the cell using DNA, and the mitochondria release energy by aerobic respiration."},
+      "mistakes": [
+        {
+          "match": "The nucleus and mitochondria both release energy",
+          "misconception_id": "misc_cell_nucleus_energy",
+          "feedback": "Only one of them releases energy. The other one is in charge of instructions."
+        }
+      ]
+    },
+    {
+      "kind": "short",
+      "prompt": "Name the part of the cell that contains the genetic material.",
+      "answer": "nucleus",
+      "accept": ["the nucleus", "nucleus"],
+      "keywords": [["nucleus", "nuclei"]],
+      "hints": [{"text": "It's the part that contains DNA and controls the cell."}],
+      "solution": {"text": "The nucleus. It contains the DNA that controls the cell."},
+      "mistakes": [
+        {
+          "match": "mitochondria",
+          "unless": ["nucleus"],
+          "feedback": "Mitochondria release energy. The instructions are kept somewhere else."
+        }
+      ]
+    }
+  ],
+  "recap": {
+    "text": "Recap. The nucleus contains DNA, the genetic material, and controls what the cell does. Mitochondria are where aerobic respiration happens, releasing energy from glucose. Cells that need lots of energy, like muscle and sperm cells, have lots of mitochondria.",
+    "speech": "Recap. The nucleus contains D N A, the genetic material, and controls what the cell does. Mitochondria are where aerobic respiration happens, releasing energy from glucose. Cells that need lots of energy, like muscle and sperm cells, have lots of mitochondria.",
+    "board": [
+      {"type": "write_text", "text": "Nucleus → DNA → control"},
+      {"type": "write_text", "text": "Mitochondria → aerobic respiration → energy released"},
+      {"type": "write_text", "text": "More energy needed → more mitochondria"}
+    ]
+  },
+  "source": "authored"
+}
