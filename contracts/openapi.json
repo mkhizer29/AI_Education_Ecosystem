@@ -4305,6 +4305,11 @@
             "title": "Defaults",
             "type": "array"
           },
+          "loaded": {
+            "description": "The voice model is in memory (the first line after a cold start is slower).",
+            "title": "Loaded",
+            "type": "boolean"
+          },
           "provider": {
             "anyOf": [
               {
@@ -4393,6 +4398,15 @@
               "exam_focused"
             ],
             "title": "Personality",
+            "type": "string"
+          },
+          "priority": {
+            "description": "now: the line about to be said (waits briefly for the voice). ahead: a speculative prefetch, refused at once with 503 'speech_busy' while the voice is working, so background work never queues up.",
+            "enum": [
+              "now",
+              "ahead"
+            ],
+            "title": "Priority",
             "type": "string"
           },
           "rate": {
@@ -8711,7 +8725,20 @@
     },
     "/api/v1/instructor/speech/catalog": {
       "get": {
+        "description": "`warm=true` loads the voice model in the background. Only asked for when the student uses\nthe natural voice, so a browser-voice lesson never pays for the model's memory.",
         "operationId": "get_catalog_api_v1_instructor_speech_catalog_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "warm",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Warm",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

@@ -35,6 +35,10 @@ class SpeechCatalog(ContractModel):
     reason: str | None = Field(default=None, description="Why it isn't available, for the UI.")
     voices: list[SpeechVoice] = Field(default_factory=list)
     defaults: list[SpeechDefault] = Field(default_factory=list)
+    loaded: bool = Field(
+        default_factory=lambda: False,
+        description="The voice model is in memory (the first line after a cold start is slower).",
+    )
 
 
 class SpeechRequest(ContractModel):
@@ -48,3 +52,9 @@ class SpeechRequest(ContractModel):
         default=None, ge=0.6, le=1.5, description="Speed multiplier on top of the personality's."
     )
     language: SpeechLanguage = Field(default_factory=lambda: "en")
+    priority: Literal["now", "ahead"] = Field(
+        default_factory=lambda: "now",
+        description="now: the line about to be said (waits briefly for the voice). ahead: a "
+        "speculative prefetch, refused at once with 503 'speech_busy' while the voice is working, "
+        "so background work never queues up.",
+    )

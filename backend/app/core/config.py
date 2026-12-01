@@ -68,6 +68,8 @@ class Settings(BaseSettings):
     tts_model: str = ""
     tts_voices: str = ""  # comma-separated voice names of an openai_compatible server
     tts_threads: int = Field(default=0, ge=0, le=64)  # CPU threads for kokoro; 0 = automatic
+    # Free the local voice model's memory (about 0.4-0.65 GB) after this many idle seconds.
+    tts_idle_unload_seconds: int = Field(default=300, ge=0, le=86400)  # 0 = keep it loaded
 
     # --- Media processing (P08) ---
     # Path to an ffmpeg executable; blank = `ffmpeg` on PATH, then the bundled imageio-ffmpeg.

@@ -9,14 +9,19 @@ import { followMouth } from "./mouth";
 import { splitForSpeech } from "./speech-synthesis";
 
 export type Line = { text: string; personality: string; tone: string; language?: "ur-PK" };
-export type ClipRequest = Line & { voiceId: string | null; rate: number };
+/** `priority: "ahead"` = speculative prefetch: the server refuses it at once when it is busy. */
+export type ClipRequest = Line & { voiceId: string | null; rate: number; priority?: "now" | "ahead" };
 /** Resolves to a WAV, or rejects. The signal aborts a fetch nobody waits for any more. */
 export type FetchClip = (request: ClipRequest, signal: AbortSignal) => Promise<Blob>;
 
 export const CLIP_CHARS = 150;
-/** How long to wait for a clip before using the browser's voice for the rest of the line. */
-export const CLIP_WAIT_MS = 12000;
-const KEEP_CLIPS = 60;
+/**
+ * How long to wait for a clip before using the browser's voice for the rest of the line. Short:
+ * the board keeps writing meanwhile, and a student should never sit through a silent freeze.
+ */
+export const CLIP_WAIT_MS = 4000;
+/** Clips kept for replays. Each is a few hundred KB of WAV: bounded so memory can't grow. */
+const KEEP_CLIPS = 24;
 
 export interface AudioLike {
   src: string;
@@ -47,7 +52,10 @@ export class NaturalSpeech {
   private token = 0;
   private audio: AudioLike | null = null;
   private unfollow: () => void = () => {};
+  /** The line being said: aborted when it is stopped, so the server drops work nobody needs. */
   private abort = new AbortController();
+  /** Prefetches: replaced (and aborted) by every new plan. */
+  private ahead = new AbortController();
 
   constructor(
     private readonly fetchClip: FetchClip,
@@ -56,6 +64,7 @@ export class NaturalSpeech {
   ) {}
 
   private static key(r: ClipRequest) {
+    // The voice is part of the key: a clip is never reused for another personality or voice.
     return [r.voiceId ?? "", r.rate, r.personality, r.tone, r.text].join("|");
   }
 
@@ -71,7 +80,8 @@ export class NaturalSpeech {
     const key = NaturalSpeech.key(request);
     const existing = this.clips.get(key);
     if (existing) return existing;
-    const clip = this.fetchClip(request, this.abort.signal).then((blob) => {
+    const signal = request.priority === "ahead" ? this.ahead.signal : this.abort.signal;
+    const clip = this.fetchClip(request, signal).then((blob) => {
       const url = URL.createObjectURL(blob);
       this.urls.set(key, url);
       return url;
@@ -88,14 +98,16 @@ export class NaturalSpeech {
     return clip;
   }
 
-  /** Fetch lines ahead, one clip at a time and in order, replacing any earlier plan. */
+  /**
+   * Get the next line ready while this one is said: only its first clip, at low priority, and
+   * replacing (aborting) any earlier plan. Unlimited look-ahead is what kept the CPU busy.
+   */
   prefetch(requests: ClipRequest[]): void {
-    this.queue = requests.flatMap((r) =>
-      NaturalSpeech.chunks(r.text).map((text) => {
-        const request = { ...r, text };
-        return { key: NaturalSpeech.key(request), request };
-      }),
-    );
+    this.ahead.abort();
+    this.ahead = new AbortController();
+    const next = requests[0];
+    const first = next ? NaturalSpeech.chunks(next.text)[0] : undefined;
+    this.queue = first ? [{ key: NaturalSpeech.key({ ...next, text: first }), request: { ...next, text: first, priority: "ahead" } }] : [];
     void this.pump();
   }
 
@@ -105,6 +117,7 @@ export class NaturalSpeech {
     try {
       let next = this.queue.shift();
       while (next) {
+        // A refused prefetch (voice busy) is simply dropped; the line is fetched when it's needed.
         if (!this.clips.has(next.key)) await this.load(next.request).catch(() => {});
         next = this.queue.shift();
       }
@@ -188,17 +201,19 @@ export class NaturalSpeech {
     }
   }
 
-  /** Stop the line being said. Clips already fetched stay ready for a replay. */
+  /** Stop the line being said and cancel its pending requests. Fetched clips stay for a replay. */
   stop(): void {
     this.token += 1;
     this.release();
+    this.abort.abort();
+    this.abort = new AbortController();
   }
 
   dispose(): void {
     this.stop();
     this.queue = [];
-    this.abort.abort();
-    this.abort = new AbortController();
+    this.ahead.abort();
+    this.ahead = new AbortController();
     for (const url of this.urls.values()) URL.revokeObjectURL(url);
     this.urls.clear();
     this.clips.clear();

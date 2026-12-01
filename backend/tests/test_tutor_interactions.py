@@ -224,5 +224,5 @@ def test_pace_changes_explanation_depth_and_preserves_the_pending_question(
         response.raise_for_status()
         turn = response.json()["instructor_message"]["tutor"]
         assert turn["awaiting_question_id"] == question_id
-        assert turn["assessment"] is None
+        assert (turn["assessment"] or {}).get("verdict") is None  # nothing was marked
         assert ("DEMONSTRATE" in turn["lesson_states"]) == includes_example

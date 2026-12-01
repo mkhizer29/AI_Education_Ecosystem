@@ -108,6 +108,8 @@ def new_state(
             "asked": 0, "correct": 0, "alt_requests": 0, "strategies_tried": [],
             "misconceptions": {}, "independent": u.independent, "examples_shown": 0,
         })  # fmt: skip
+        # Secure from an earlier lesson: still taught in this one, as a quick review.
+        units[-1]["review"] = units[-1]["status"] == "mastered"
     start = _first_unit(units, focus_misconception_id)
     style = preferences.get("teaching_style") or chosen_style or inferred_style or "step_by_step"
     return {
@@ -133,14 +135,15 @@ def new_state(
 
 
 def _first_unit(units: list[dict[str, Any]], focus: str | None) -> int:
+    """Where a new lesson starts: the unit behind a misconception the teacher asked to focus on,
+    otherwise the beginning. A lesson the student opens is always introduced and taught; units
+    they already mastered stay mastered, so one right answer moves them on (a quick review)
+    instead of the whole lesson being skipped and its board and diagrams never drawn."""
     if focus:
         for i, u in enumerate(units):
             if focus in u["misconception_ids"]:
                 return i
-    for i, u in enumerate(units):
-        if u["status"] != "mastered":
-            return i
-    return len(units) - 1  # everything mastered: go straight to the full-solve practice
+    return 0
 
 
 def current_unit(state: dict[str, Any]) -> dict[str, Any]:
@@ -318,6 +321,7 @@ def _teach_unit(
     """EXPLAIN -> DEMONSTRATE (unless independent practice) -> ASK -> WAIT_FOR_ANSWER."""
     unit = current_unit(state)
     unit["status"] = "in_progress"
+    unit["review"] = False
     unit["strategies_tried"].append(state["strategy"])
     plan.explain_unit = unit["unit_id"]
     if not unit.get("independent") and state["prefs"].get("pace") != "faster":
@@ -716,7 +720,7 @@ def _advance(state: dict[str, Any], pack: TopicPack, session_id: str, now: datet
         (
             i
             for i in range(state["unit_index"] + 1, len(state["units"]))
-            if state["units"][i]["status"] != "mastered"
+            if state["units"][i]["status"] != "mastered" or state["units"][i].get("review")
         ),
         None,
     )

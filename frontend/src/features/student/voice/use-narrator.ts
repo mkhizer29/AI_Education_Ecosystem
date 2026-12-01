@@ -64,9 +64,11 @@ async function fetchClip(request: ClipRequest, signal: AbortSignal): Promise<Blo
       tone: request.tone,
       voice_id: request.voiceId,
       rate: request.rate,
+      priority: request.priority ?? "now",
     }),
     signal,
   });
+  if (response.status === 204) throw new Error("speech cancelled");
   if (!response.ok) throw new Error(`speech ${response.status}`);
   return response.blob();
 }
@@ -79,6 +81,16 @@ export function loadSpeechCatalog(): Promise<SpeechCatalog> {
     throw error;
   });
   return catalogRequest;
+}
+
+/** Load the voice model in the background, once per page, when the natural voice will be used. */
+let warmed = false;
+export function warmNaturalVoice(): void {
+  if (warmed) return;
+  warmed = true;
+  void fetch(`${API_BASE_URL}/api/v1/instructor/speech/catalog?warm=true`).catch(() => {
+    warmed = false;
+  });
 }
 
 export function useSpeechCatalog(): SpeechCatalog | null {
@@ -110,6 +122,9 @@ export function useNarrator() {
 
   const natural = Boolean(catalog?.available) && settings.engine === "auto" && !fellBack;
   const supported = natural || synthesis.supported;
+  useEffect(() => {
+    if (natural) warmNaturalVoice();
+  }, [natural]);
 
   const engine = useCallback(() => {
     naturalRef.current ??= new NaturalSpeech(fetchClip);

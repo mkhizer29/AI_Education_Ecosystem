@@ -285,7 +285,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** [Speech] Natural voices the tutor can use */
+        /**
+         * [Speech] Natural voices the tutor can use
+         * @description `warm=true` loads the voice model in the background. Only asked for when the student uses
+         *     the natural voice, so a browser-voice lesson never pays for the model's memory.
+         */
         get: operations["get_catalog_api_v1_instructor_speech_catalog_get"];
         put?: never;
         post?: never;
@@ -2379,6 +2383,11 @@ export interface components {
             available: boolean;
             /** Defaults */
             defaults?: components["schemas"]["SpeechDefault"][];
+            /**
+             * Loaded
+             * @description The voice model is in memory (the first line after a cold start is slower).
+             */
+            loaded?: boolean;
             /** Provider */
             provider?: string | null;
             /**
@@ -2416,6 +2425,12 @@ export interface components {
              * @enum {string}
              */
             personality?: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /**
+             * Priority
+             * @description now: the line about to be said (waits briefly for the voice). ahead: a speculative prefetch, refused at once with 503 'speech_busy' while the voice is working, so background work never queues up.
+             * @enum {string}
+             */
+            priority?: "now" | "ahead";
             /**
              * Rate
              * @description Speed multiplier on top of the personality's.
@@ -4577,7 +4592,9 @@ export interface operations {
     };
     get_catalog_api_v1_instructor_speech_catalog_get: {
         parameters: {
-            query?: never;
+            query?: {
+                warm?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

@@ -40,6 +40,45 @@ against a fake server only.
 GPL note: espeak-ng and phonemizer are installed only if you choose to, and are not part of the
 app's own dependencies. Check the licence before distributing a build that bundles them.
 
+## Classroom lag: what was measured and fixed (2 December 2026)
+
+Same laptop (i7-1370P, 20 logical cores, on mains, 0.2-0.8 GB RAM free), Biology lesson
+`lesson_cell_nucleus_mitochondria`, default 2D tutor, in-app browser.
+
+| | `f1a7049` (browser voice) | `3cc0db9` (Kokoro) |
+|---|---|---|
+| Start lesson -> first sound | 0.78 s | 3.0 s |
+| Browser long tasks / fps | 0 / 59.7 | 1 (177 ms) / 59 |
+| Writes to the document root's style | 0/s | 52-92/s (mouth level) |
+| Backend CPU while speaking | - | about 50% of the whole machine |
+| Free RAM during the lesson | - | fell to 220 MB (backend 660 MB) |
+
+The browser itself stayed at 59 fps: the lag came from the backend speech work starving the
+computer. Causes and fixes:
+
+1. **Kokoro kept about 8.6 cores busy**, mostly onnxruntime threads spin-waiting between
+   operations. Now: spinning off, 4 threads at most, below-normal process priority. Measured on
+   4 sentences (18.6 s of audio), three alternating runs each: 2.31 -> 0.86 CPU-seconds per audio
+   second (-63%), 8.6 -> 2.7 cores busy, synthesis still about 3x faster than real time
+   (RTF 0.27 -> 0.32).
+2. **Unbounded look-ahead.** The classroom asked for the next three beats at once; the server
+   synthesised every request even after the browser gave up. Now: only the next line's first clip
+   is fetched ahead, marked `priority: "ahead"`, and refused at once while the voice is busy; at
+   most two lines may wait; a line whose browser has disconnected is dropped; the current line's
+   request is aborted when it is stopped.
+3. **The board waited for audio** (up to 14 s) and a slow clip blocked for 12 s. Now the board
+   writes when the voice starts or after 1.2 s, and a clip has 4 s before the browser voice says
+   that line.
+4. **Model memory**: loaded as soon as the classroom opened, and never released. Now loaded only
+   when the natural voice is used (`catalog?warm=true`) and unloaded after
+   `TTS_IDLE_UNLOAD_SECONDS` (default 300) idle.
+5. **Mouth animation** restyled the whole document every frame; now about 30 updates a second,
+   written to the tutor SVG only, and only when the level changes.
+
+Separately, "the diagrams disappeared" for the demo student was the engine skipping every
+mastered unit: a new lesson now always starts at the first concept and mastered units are a
+quick review.
+
 ## Personality voices
 
 Picked by measuring the same line: median pitch and pitch range (5th-95th percentile).

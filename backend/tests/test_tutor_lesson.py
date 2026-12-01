@@ -199,9 +199,15 @@ def test_full_lesson_completes_on_correct_answers(client: TestClient, clock: Clo
     units = client.get(f"{API}/instructor/sessions/{sid}/tutor").json()["units"]
     assert all(u["status"] == "mastered" for u in units)
 
-    # A new session remembers: everything is secure, so it starts at the final practice unit.
+    # A new session remembers what is secure, but still introduces and teaches the lesson from
+    # the start (a quick review: one right answer moves a mastered unit on).
     again = start(client)
-    assert again["messages"][0]["tutor"]["unit_index"] == 5
+    assert again["messages"][0]["tutor"]["unit_index"] == 0
+    assert "EXPLAIN" in again["messages"][0]["tutor"]["lesson_states"]
+    units = client.get(f"{API}/instructor/sessions/{again['session_id']}/tutor").json()["units"]
+    assert all(u["status"] == "mastered" for u in units[1:])
+    review = say(client, again["session_id"], right_answer(pending(client, again["session_id"])))
+    assert review["tutor"]["unit_index"] == 1  # mastered: moved straight on
 
 
 # --- Incorrect answers --------------------------------------------------------------------------

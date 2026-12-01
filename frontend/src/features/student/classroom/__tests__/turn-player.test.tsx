@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatMessage } from "@/lib/api/types";
 
 import type { NarrationCallbacks } from "../../voice/use-narrator";
-import { beatsOf, sentenceAt, sentencesOf, useTurnPlayer } from "../turn-player";
+import { WRITE_GRACE_MS, beatsOf, sentenceAt, sentencesOf, useTurnPlayer } from "../turn-player";
 
 const speak = (beat: number, text: string, over: object = {}) => ({
   type: "speak",
@@ -119,7 +119,7 @@ describe("voice, board and subtitles stay together", () => {
     await tick(250);
     expect(result.current.playback?.beat).toBe(1);
 
-    await tick(3000); // the voice is still being prepared: nothing is written yet
+    await tick(800); // the voice is still being prepared: nothing is written yet
     expect(result.current.playback?.revealed).toEqual([]);
     act(() => spoken[1].cb.onStart?.());
     await tick(300);
@@ -127,6 +127,15 @@ describe("voice, board and subtitles stay together", () => {
     expect(result.current.playback?.cue).toBe("write");
     await tick(2000);
     expect(result.current.playback?.revealed).toEqual(["wb_001", "wb_002"]);
+  });
+
+  it("never freezes the board waiting for a slow voice", async () => {
+    const { result } = setup();
+    act(() => result.current.play(MESSAGE, 1));
+    expect(result.current.playback).toMatchObject({ beat: 1, preparing: true });
+    await tick(WRITE_GRACE_MS + 300); // no sound yet: the tutor writes anyway
+    expect(result.current.playback?.revealed).toEqual(["wb_001"]);
+    expect(result.current.playback?.talking).toBe(true);
   });
 
   it("holds the pause a beat asks for", async () => {

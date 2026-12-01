@@ -54,6 +54,8 @@ type Speak = (id: string, line: Line, callbacks: NarrationCallbacks) => boolean;
 const READ_MS_PER_WORD = 300;
 const MIN_BEAT_MS = 1300;
 const BEAT_GAP_MS = 200;
+/** The board starts writing when the voice starts, or after this long if the voice is late. */
+export const WRITE_GRACE_MS = 1200;
 
 export function beatsOf(message: ChatMessage, bilingual = false): Beat[] {
   const beats: Beat[] = [];
@@ -266,9 +268,10 @@ export function useTurnPlayer({
           spoken !== null &&
           speak(`${id}#${i}`, spoken, { onStart: begin, onProgress: at, onDone: next });
         if (said) {
-          prefetch?.(beats.slice(i + 1, i + 4).flatMap((b) => line(b) ?? []));
-          // Safety nets: an engine that never reports its start or its end can't stall the lesson.
-          later(14000, begin);
+          prefetch?.(beats.slice(i + 1, i + 2).flatMap((b) => line(b) ?? []));
+          // The board never waits long for the voice, and an engine that never reports its end
+          // can't stall the lesson.
+          later(WRITE_GRACE_MS, begin);
           later(est * 3 + 30000, next);
         } else {
           begin();

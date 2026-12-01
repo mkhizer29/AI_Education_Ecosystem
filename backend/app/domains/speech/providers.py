@@ -9,11 +9,14 @@
 To add one: a class with `check()`, `voices()` and `synthesize()`, and a branch in `_cached`.
 """
 
+import gc
 import importlib.util
 import io
 import logging
 import os
+import sys
 import threading
+import time
 import wave
 from functools import lru_cache
 from pathlib import Path
@@ -77,15 +80,45 @@ KOKORO_CAST: dict[str, tuple[str, str]] = {
 }
 
 
+def default_threads(cpus: int | None = None) -> int:
+    """Threads for the voice model. More than 4 barely helps on a laptop (measured: synthesis is
+    already about real time at 4) but keeps the whole machine busy, which is what made lessons lag.
+    """
+    return min(4, max(2, (cpus or os.cpu_count() or 4) // 4))
+
+
+def lower_priority() -> None:
+    """Let the browser and the rest of the computer go first: synthesis is background work."""
+    try:
+        if sys.platform == "win32":
+            import ctypes
+
+            below_normal = 0x00004000
+            kernel = ctypes.windll.kernel32  # type: ignore[attr-defined]
+            kernel.SetPriorityClass(kernel.GetCurrentProcess(), below_normal)
+        else:
+            os.nice(5)
+    except Exception as exc:  # best effort
+        logger.info("Could not lower the speech priority: %s", exc)
+
+
 class KokoroProvider:
     name = "kokoro"
 
-    def __init__(self, model_dir: Path = MODEL_DIR, threads: int = 0) -> None:
+    def __init__(
+        self, model_dir: Path = MODEL_DIR, threads: int = 0, idle_unload_seconds: int = 300
+    ) -> None:
         self._dir = model_dir
         self._threads = threads
+        self._idle = idle_unload_seconds
         self._engine: Any = None
         self._warming = False
-        self._lock = threading.Lock()  # one line at a time: the model uses every core it gets
+        self._last_used = 0.0
+        self._lock = threading.Lock()  # one line at a time
+
+    @property
+    def loaded(self) -> bool:
+        return self._engine is not None
 
     def check(self) -> str | None:
         if importlib.util.find_spec("kokoro_onnx") is None:
@@ -109,14 +142,36 @@ class KokoroProvider:
             from kokoro_onnx import Kokoro
 
             options = ort.SessionOptions()
-            options.intra_op_num_threads = self._threads or min(8, max(2, os.cpu_count() or 4))
+            options.intra_op_num_threads = self._threads or default_threads()
             options.inter_op_num_threads = 1
+            # Idle worker threads otherwise spin at 100% between operations: that busy-waiting,
+            # not the speech itself, is what kept every core of the laptop busy.
+            options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+            options.add_session_config_entry("session.inter_op.allow_spinning", "0")
+            lower_priority()
             session = ort.InferenceSession(
                 str(self._dir / KOKORO_MODEL), options, providers=["CPUExecutionProvider"]
             )
             self._engine = Kokoro.from_session(session, str(self._dir / KOKORO_VOICES))
-            logger.info("Kokoro voice model loaded")
+            logger.info("Kokoro voice model loaded (%d threads)", options.intra_op_num_threads)
+            if self._idle:
+                threading.Thread(
+                    target=self._unload_when_idle, name="voice-idle", daemon=True
+                ).start()
         return self._engine
+
+    def _unload_when_idle(self) -> None:
+        """Give the model's memory back when nobody has needed a voice for a while."""
+        while True:
+            time.sleep(min(30, self._idle))
+            with self._lock:
+                if self._engine is None:
+                    return
+                if time.monotonic() - self._last_used >= self._idle:
+                    self._engine = None
+                    gc.collect()
+                    logger.info("Kokoro voice model unloaded after %d idle seconds", self._idle)
+                    return
 
     def warm(self) -> None:
         """Load the model in the background, so the first line of a lesson isn't the slow one."""
@@ -139,12 +194,14 @@ class KokoroProvider:
             raise SpeechUnavailableError(f"Unknown voice '{voice_id}'.")
         with self._lock:
             engine = self._load()
+            self._last_used = time.monotonic()
             lang = "en-gb" if voice_id.startswith("b") else "en-us"
             try:
                 samples, rate = engine.create(text, voice=voice_id, speed=speed, lang=lang)
             except Exception as exc:  # phonemiser or runtime failure: the browser voice takes over
                 logger.warning("Kokoro could not speak a line: %s", exc)
                 raise SpeechUnavailableError("The local voice couldn't say that line.") from exc
+            self._last_used = time.monotonic()
         return pcm16_wav(samples, rate)
 
 
@@ -191,10 +248,10 @@ class OpenAICompatibleProvider:
 
 @lru_cache(maxsize=4)
 def _cached(
-    provider: str, base_url: str, model: str, voices: str, key: str, threads: int
+    provider: str, base_url: str, model: str, voices: str, key: str, threads: int, idle: int = 300
 ) -> KokoroProvider | OpenAICompatibleProvider | None:
     if provider == "kokoro":
-        return KokoroProvider(threads=threads)
+        return KokoroProvider(threads=threads, idle_unload_seconds=idle)
     if provider == "openai_compatible":
         names = [v.strip() for v in voices.split(",") if v.strip()]
         return OpenAICompatibleProvider(base_url, model, names, key)
@@ -210,6 +267,7 @@ def create_provider(settings: Settings) -> KokoroProvider | OpenAICompatibleProv
         settings.tts_voices.strip(),
         settings.tts_api_key,
         settings.tts_threads,
+        settings.tts_idle_unload_seconds,
     )
 
 
