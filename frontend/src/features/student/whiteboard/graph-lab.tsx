@@ -97,7 +97,7 @@ export function GraphLab() {
                 type="button"
                 aria-pressed={zoom === i}
                 onClick={() => setZoom(i)}
-                className={`rounded-md px-2 py-1 font-medium ${zoom === i ? "bg-accent text-white" : "hover:bg-border/50"}`}
+                className={`rounded-md px-2 py-1 font-medium ${zoom === i ? "bg-brand-gradient text-white" : "hover:bg-border/50"}`}
               >
                 ±{r[1]}
               </button>

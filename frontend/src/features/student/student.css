@@ -8,35 +8,35 @@
  */
 
 .student-theme {
-  --background: #f7f5f0;
-  --foreground: #1c1b18;
+  --background: #f6f5fb;
+  --foreground: #1a1638;
   --surface: #ffffff;
-  --border: #e3dfd5;
-  --muted: #5f5b52;
-  --accent: #1f4e79;
-  --paper-shadow: 0 1px 0 rgb(28 27 24 / 0.04);
+  --border: #e9e7f3;
+  --muted: #5d5a78;
+  --accent: #6a3fee;
+  --paper-shadow: 0 1px 2px rgb(40 30 100 / 0.04), 0 8px 24px -12px rgb(40 30 100 / 0.16);
   color: var(--foreground);
 }
 
 @media (prefers-color-scheme: dark) {
   .student-theme {
-    --background: #151412;
-    --foreground: #ece8df;
-    --surface: #1d1c19;
-    --border: #312f2a;
-    --muted: #a7a194;
-    --accent: #8fb3d9;
-    --paper-shadow: none;
+    --background: #0e0b1f;
+    --foreground: #ecebf7;
+    --surface: #17132e;
+    --border: #2a2550;
+    --muted: #a19dbf;
+    --accent: #a08bff;
+    --paper-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -14px rgb(0 0 0 / 0.6);
   }
 }
 
 /* The page background behind the student area (the shared <body> keeps its own elsewhere). */
 body:has(.student-theme) {
-  background: #f7f5f0;
+  background: #f6f5fb;
 }
 @media (prefers-color-scheme: dark) {
   body:has(.student-theme) {
-    background: #151412;
+    background: #0e0b1f;
   }
 }
 
@@ -46,6 +46,102 @@ body:has(.student-theme) {
 }
 
 /* Subtle dot grid that gives the teaching area a whiteboard feel. */
+.board-surface {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--muted) 22%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  background-position: -11px -11px;
+}
+
+/* --- Motion (all of it is switched off for prefers-reduced-motion) ------------------- */
+
+/* Screens and cards rise in gently; `--delay` staggers lists. */
+.rise-in {
+  animation: rise-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Chat bubbles pop in. */
+.pop-in {
+  animation: pop-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+/* Stickers float slowly at their own tilt (`--tilt`). */
+.sticker {
+  transform: rotate(var(--tilt, 0deg));
+  animation: sticker-float 6s ease-in-out infinite;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes sticker-float {
+  0%,
+  100% {
+    transform: rotate(var(--tilt, 0deg)) translateY(0);
+  }
+  50% {
+    transform: rotate(calc(var(--tilt, 0deg) + 3deg)) translateY(-6px);
+  }
+}
+
+/* Lift on hover for clickable cards. */
+.lift {
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+.lift:hover {
+  transform: translateY(-2px);
+}
+
+/* Newly revealed worked-example steps fade in. */
+.board-step {
+  animation: rise-in 300ms ease-out both;
+}
+
+/* Countdown bar before a spoken question is sent (duration matches AUTO_SEND_MS). */
+.voice-countdown {
+  transform-origin: left;
+  animation: voice-countdown 3s linear forwards;
+}
+@keyframes voice-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in,
+  .pop-in,
+  .sticker,
+  .board-step,
+  .voice-countdown {
+    animation: none;
+  }
+  .lift:hover {
+    transform: none;
+  }
+}
+
+
+/* --- Live whiteboard (adaptive tutor): the tutor writes on a plain board ------------ */
+/* Overrides the dotted teaching surface above for the board the tutor writes on. */
 .board-surface {
   /* A whiteboard: plain white with a faint grid, like a real classroom board. */
   background-color: #fdfdfb;
@@ -115,93 +211,15 @@ body:has(.student-theme) {
   }
 }
 
-/* --- Motion (all of it is switched off for prefers-reduced-motion) ------------------- */
-
-/* Screens and cards rise in gently; `--delay` staggers lists. */
-.rise-in {
-  animation: rise-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: var(--delay, 0ms);
-}
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-
-/* Chat bubbles pop in. */
-.pop-in {
-  animation: pop-in 200ms ease-out both;
-}
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-/* Stickers float slowly at their own tilt (`--tilt`). */
-.sticker {
-  transform: none;
-}
-@keyframes sticker-float {
-  0%,
-  100% {
-    transform: rotate(var(--tilt, 0deg)) translateY(0);
-  }
-  50% {
-    transform: rotate(calc(var(--tilt, 0deg) + 3deg)) translateY(-6px);
-  }
-}
-
-/* Lift on hover for clickable cards. */
-.lift {
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease,
-    border-color 180ms ease;
-}
-.lift:hover {
-  transform: none;
-}
-
-/* Newly revealed worked-example steps fade in. */
-.board-step {
-  animation: rise-in 300ms ease-out both;
-}
-
-/* Countdown bar before a spoken question is sent (duration matches AUTO_SEND_MS). */
-.voice-countdown {
-  transform-origin: left;
-  animation: voice-countdown 3s linear forwards;
-}
-@keyframes voice-countdown {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .write-in {
     clip-path: none;
+    animation: none;
   }
   .write-pen {
     display: none;
   }
-  .write-in,
-  .write-pen,
-  .marker-swipe,
-  .rise-in,
-  .pop-in,
-  .sticker,
-  .board-step,
-  .voice-countdown {
+  .marker-swipe {
     animation: none;
-  }
-  .lift:hover {
-    transform: none;
   }
 }

@@ -469,9 +469,9 @@ describe("completion", () => {
     expect(await screen.findByText("Attempt finished")).toBeTruthy();
   });
 
-  it("links to the tutor with this question as context", async () => {
+  it("links to the AI tutor with this question as context", async () => {
     await openStarted();
-    expect(screen.getByRole("link", { name: /Ask the tutor/ }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: /Ask the AI tutor/ }).getAttribute("href")).toBe(
       "/student/lesson/lesson_sle_elimination_intro?question=q_sle_001",
     );
   });

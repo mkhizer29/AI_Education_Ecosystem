@@ -1,29 +1,24 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, Patrick_Hand } from "next/font/google";
+import { Patrick_Hand, Plus_Jakarta_Sans } from "next/font/google";
 
 import "./globals.css";
 
-// One sturdy, plain sans for everything: headings use heavier weights of the same family.
-const plex = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-body",
-  display: "swap",
-});
+// One typeface for the whole product: open, highly legible letterforms with a friendly, modern
+// feel. Exposed as --font-jakarta.
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 
-// Handwriting, used only for what the tutor writes on the whiteboard.
+// Handwriting, used only for what the tutor writes on the whiteboard. Exposed as --font-hand.
 const hand = Patrick_Hand({ subsets: ["latin"], weight: "400", variable: "--font-hand", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Classroom · AI Education Ecosystem",
+  title: "AI Learn · AI Education Ecosystem",
   description:
-    "A one-to-one maths tutor that teaches a step at a time, practice that checks your working, " +
-    "and lesson insights for teachers.",
+    "AI Learn is an AI-powered space to learn, practise and teach: an AI tutor and exam practice for students, and lesson analysis with a virtual teaching assistant for teachers.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${plex.variable} ${hand.variable} h-full antialiased`}>
+    <html lang="en" className={`${jakarta.variable} ${hand.variable} h-full antialiased`}>
       {/* Each area provides its own chrome: the home page, the student and the teacher workspaces. */}
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

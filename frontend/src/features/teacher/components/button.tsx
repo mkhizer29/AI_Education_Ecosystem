@@ -17,7 +17,7 @@ const base =
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-accent text-white hover:opacity-90 " +
+    "bg-brand-gradient text-white shadow-glow hover:brightness-110 " +
     "motion-safe:hover:-translate-y-px active:translate-y-0 active:brightness-95",
   sun:
     "bg-sun-300 text-brand-950 shadow-[0_10px_24px_-10px_rgb(255_182_39/0.75)] hover:bg-sun-200 " +

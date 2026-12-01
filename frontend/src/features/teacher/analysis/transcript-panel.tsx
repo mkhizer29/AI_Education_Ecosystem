@@ -70,7 +70,7 @@ function GenerateView({ mode, query }: { mode: TranscriptViewMode; query: ViewQu
   const label = VIEW_MODES.find((m) => m.id === mode)?.label ?? mode;
   const failed = query.data?.status === "failed";
   return (
-    <div className="rounded-xl border border-brand-100 bg-paper p-6 text-center sm:p-8">
+    <div className="rounded-[24px] border border-brand-100 bg-paper p-6 text-center sm:p-8">
       <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-white text-brand-600 shadow-soft ring-1 ring-brand-100">
         {failed ? <TriangleAlert className="size-5" aria-hidden /> : <Languages className="size-5" aria-hidden />}
       </span>
@@ -103,7 +103,7 @@ function GenerateView({ mode, query }: { mode: TranscriptViewMode; query: ViewQu
 function Generating({ mode }: { mode: TranscriptViewMode }) {
   const label = VIEW_MODES.find((m) => m.id === mode)?.label ?? mode;
   return (
-    <div role="status" className="rounded-xl border border-brand-100 bg-brand-50/60 p-6 text-center sm:p-8">
+    <div role="status" className="rounded-[24px] border border-brand-100 bg-brand-50/60 p-6 text-center sm:p-8">
       <LoaderCircle className="mx-auto size-7 text-brand-600 motion-safe:animate-spin" aria-hidden />
       <h3 className="mt-3 font-display text-lg font-medium text-ink">Preparing the {label} view…</h3>
       <p className="mx-auto mt-1 max-w-md text-sm text-ink-muted">

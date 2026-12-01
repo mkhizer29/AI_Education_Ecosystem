@@ -153,7 +153,7 @@ export function InsightsView() {
                         <li
                           key={m.misconception_id}
                           data-testid="class-misconception"
-                          className="flex flex-col rounded-xl border border-brand-100 bg-white p-5"
+                          className="flex flex-col rounded-[22px] border border-brand-100 bg-white p-5"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <p className="font-medium text-ink">{m.label}</p>
@@ -264,7 +264,7 @@ export function InsightsView() {
                             type="button"
                             onClick={() => setSelectedId(active ? null : s.user_id)}
                             aria-expanded={active}
-                            className={`grid w-full grid-cols-[1fr_auto] items-center gap-3 rounded-xl p-3 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 md:grid-cols-[1.6fr_repeat(3,0.7fr)_2fr_24px] ${
+                            className={`grid w-full grid-cols-[1fr_auto] items-center gap-3 rounded-[18px] p-3 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 md:grid-cols-[1.6fr_repeat(3,0.7fr)_2fr_24px] ${
                               active ? "bg-brand-50 ring-1 ring-brand-200" : "hover:bg-brand-50/60"
                             }`}
                           >

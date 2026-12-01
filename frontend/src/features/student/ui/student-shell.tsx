@@ -31,7 +31,7 @@ const NAV: NavItem[] = [
   },
   {
     href: `/student/lesson/${DEMO.lessonId}`,
-    label: "Lesson",
+    label: "AI Tutor",
     icon: icon("M5 5h14v10H10l-5 4zM9 9h6M9 12h4"),
     match: (p) => p.startsWith("/student/lesson"),
   },
@@ -44,8 +44,9 @@ const NAV: NavItem[] = [
 ];
 
 /**
- * Student app frame: a plain sidebar on the left edge (Home, Lesson, Practice) and the page.
- * Desktop: the sidebar stays put while the page scrolls. Phones: a top bar with tabs.
+ * Student app frame, matching the teacher workspace: airy canvas with a soft aurora wash and a
+ * floating frosted-glass sidebar (Home, AI Tutor, Practice) with a glowing active item. Desktop:
+ * the sidebar stays put while the page scrolls. Phones: a glass top bar with icon tabs.
  */
 export function StudentShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -54,17 +55,20 @@ export function StudentShell({ children }: { children: ReactNode }) {
     identities.status === "success"
       ? (identities.data.students.find((s) => s.user_id === DEMO.studentId)?.display_name ?? null)
       : null;
-  const shortName = name ? name.replace(/\(.*\)/, "").trim() : null;
-  const initials = shortName ? shortName.slice(0, 1).toUpperCase() : "·";
+  const initials = name ? name.replace(/\(.*\)/, "").trim().slice(0, 2).toUpperCase() : "··";
 
   return (
-    <div className="relative mx-auto flex min-h-dvh max-w-[1600px] flex-col md:flex-row">
-      <aside className="sticky top-0 z-30 shrink-0 border-b border-border bg-[var(--surface)] md:h-dvh md:w-[232px] md:border-r md:border-b-0">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 md:h-full md:flex-col md:items-stretch md:justify-start md:px-4 md:py-6">
-          <div className="md:px-2">
-            <Brand role="Student" tone="theme" />
+    <div className="relative mx-auto flex min-h-dvh max-w-[1680px] flex-col md:flex-row">
+      <div aria-hidden className="aurora-light pointer-events-none fixed inset-0 dark:opacity-40" />
+      <aside className="sticky top-0 z-30 shrink-0 md:h-dvh md:w-[260px] md:p-3">
+        <div className="glass flex items-center justify-between gap-3 border-b border-border px-4 py-3 md:h-full md:flex-col md:items-stretch md:justify-start md:rounded-[24px] md:border md:border-white md:px-4 md:py-6 md:shadow-soft dark:bg-[var(--surface)]/80 dark:md:border-border">
+          <div className="md:px-1">
+            <Brand role="Student workspace" tone="theme" />
           </div>
           <nav aria-label="Student area" className="flex gap-1 md:mt-8 md:flex-col">
+            <p className="hidden px-3 pb-1 text-[11px] font-bold tracking-[0.14em] text-[var(--muted)] uppercase md:block">
+              Learn
+            </p>
             {NAV.map((item) => {
               const active = item.match(pathname);
               return (
@@ -72,31 +76,42 @@ export function StudentShell({ children }: { children: ReactNode }) {
                   key={item.label}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-md px-3 py-2 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
                     active
-                      ? "bg-[var(--background)] font-semibold text-[var(--foreground)] md:shadow-[inset_2px_0_0_var(--accent)]"
-                      : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                      ? "bg-brand-gradient text-white shadow-glow"
+                      : "text-[var(--muted)] hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-white/5 dark:hover:text-brand-200"
                   }`}
                 >
-                  {item.icon}
+                  <span className={`transition-transform duration-200 ${active ? "" : "group-hover:scale-110"}`}>{item.icon}</span>
                   <span className="hidden sm:inline">{item.label}</span>
                 </Link>
               );
             })}
           </nav>
 
-          <div className="mt-auto hidden items-center gap-3 border-t border-border px-2 pt-4 md:flex">
-            <span className="grid size-8 place-items-center rounded-full bg-[var(--background)] font-display text-sm font-semibold text-[var(--foreground)] ring-1 ring-border">
+          <div className="aurora mt-7 hidden rounded-2xl p-4 shadow-lift md:block">
+            <p className="text-sm font-bold">Stuck on a step?</p>
+            <p className="mt-1 text-xs leading-relaxed text-white/70">Ask your AI tutor to explain it another way, out loud or in writing.</p>
+            <Link
+              href={`/student/lesson/${DEMO.lessonId}`}
+              className="mt-3 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-brand-700 transition hover:bg-sun-200 hover:text-brand-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              Ask the tutor →
+            </Link>
+          </div>
+
+          <div className="mt-auto hidden items-center gap-3 rounded-2xl border border-border bg-[var(--surface)] p-3 shadow-soft md:flex">
+            <span className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-pink-400 text-xs font-bold text-white ring-2 ring-white dark:ring-[var(--surface)]">
               {initials}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">{shortName ?? "Student"}</span>
-              <span className="block text-xs text-[var(--muted)]">Cambridge IGCSE · Year 10</span>
+              <span className="block truncate text-sm font-semibold">{name ?? "Student"}</span>
+              <span className="block text-xs text-[var(--muted)]">Cambridge IGCSE</span>
             </span>
           </div>
         </div>
       </aside>
-      <main className="relative min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-12 lg:py-10">{children}</main>
+      <div className="relative min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</div>
     </div>
   );
 }

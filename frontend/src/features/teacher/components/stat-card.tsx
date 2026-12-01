@@ -21,7 +21,7 @@ export function StatCard({
   accent?: string;
 }) {
   return (
-    <div className="card-hover group relative flex flex-col overflow-hidden rounded-xl border border-line bg-white p-5 shadow-soft">
+    <div className="card-hover group relative flex flex-col overflow-hidden rounded-[22px] border border-line bg-white p-5 shadow-soft">
       <span aria-hidden className="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full bg-brand-100/60 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100" />
       <div className="flex items-start justify-between gap-3">
         {/* Two lines reserved so numbers line up across a row even when a label wraps. */}

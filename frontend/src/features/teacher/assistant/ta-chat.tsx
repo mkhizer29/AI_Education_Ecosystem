@@ -126,7 +126,7 @@ export function TAChat({
                 <div key={m.id} className="flex justify-end gap-3">
                   <p
                     dir="auto"
-                    className="max-w-[80%] rounded-xl rounded-br-md bg-accent px-4 py-3 text-[15px] leading-relaxed break-words text-white shadow-[0_10px_24px_-14px_rgb(106_63_238/0.55)]"
+                    className="max-w-[80%] rounded-[22px] rounded-br-md bg-brand-gradient shadow-glow px-4 py-3 text-[15px] leading-relaxed break-words text-white shadow-[0_10px_24px_-14px_rgb(106_63_238/0.55)]"
                   >
                     {m.text}
                   </p>
@@ -157,7 +157,7 @@ export function TAChat({
                 <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-900 text-sun-300">
                   <Sparkles className="size-3.5" aria-hidden />
                 </span>
-                <div className="max-w-[85%] min-w-0 rounded-xl rounded-tl-md border border-brand-100 bg-white px-4 py-3 shadow-soft">
+                <div className="max-w-[85%] min-w-0 rounded-[22px] rounded-tl-md border border-brand-100 bg-white px-4 py-3 shadow-soft">
                   {!answer.answerable && (
                     <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
                       <CircleAlert className="size-3.5" aria-hidden />
@@ -189,7 +189,7 @@ export function TAChat({
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-600">
               <Sparkles className="size-3.5" aria-hidden />
             </span>
-            <span className="inline-flex items-center gap-1 rounded-xl rounded-tl-md bg-brand-50 px-4 py-3">
+            <span className="inline-flex items-center gap-1 rounded-[22px] rounded-tl-md bg-brand-50 px-4 py-3">
               <span className="sr-only">The Virtual TA is reading the transcript…</span>
               {[0, 150, 300].map((delay) => (
                 <span
@@ -207,7 +207,7 @@ export function TAChat({
 
       <form onSubmit={onSubmit} className="mt-2">
         <div
-          className={`flex items-end gap-2 rounded-xl border border-brand-200 bg-white p-2 shadow-soft focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-200/60 ${
+          className={`flex items-end gap-2 rounded-[24px] border border-brand-200 bg-white p-2 shadow-soft focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-200/60 ${
             ready ? "" : "opacity-60"
           }`}
         >

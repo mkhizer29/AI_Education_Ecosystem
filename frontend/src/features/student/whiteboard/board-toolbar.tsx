@@ -73,7 +73,7 @@ export function BoardToolbar({
             aria-label={t.label}
             title={t.label}
             onClick={() => onToolChange(t.id)}
-            className={`${btn} ${tool === t.id ? "bg-[var(--background)] text-foreground ring-1 ring-border" : "text-muted hover:text-foreground"}`}
+            className={`${btn} ${tool === t.id ? "bg-brand-gradient text-white" : "text-muted hover:bg-border/50 hover:text-foreground"}`}
           >
             <Icon d={t.icon} />
           </button>

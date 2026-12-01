@@ -48,7 +48,7 @@ export function StatusTimeline({ recording }: { recording: Recording }) {
                 isFailed
                   ? "bg-rose-100 text-rose-600"
                   : done
-                    ? "bg-accent text-white"
+                    ? "bg-brand-gradient text-white"
                     : active
                       ? "bg-brand-100 text-brand-700"
                       : "bg-[#efede6] text-ink-soft"

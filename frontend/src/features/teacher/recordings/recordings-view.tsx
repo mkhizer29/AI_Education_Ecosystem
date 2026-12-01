@@ -86,7 +86,7 @@ function RecordingsBrowser({ recordings: loaded, isSample }: { recordings: Recor
                 onClick={() => setStatus(s)}
                 className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                   active
-                    ? "bg-accent text-white shadow-[0_6px_16px_-8px_rgb(106_63_238/0.55)]"
+                    ? "bg-brand-gradient text-white shadow-[0_6px_16px_-8px_rgb(106_63_238/0.55)]"
                     : "bg-white text-ink-muted ring-1 ring-brand-100 hover:text-ink"
                 }`}
               >
@@ -129,7 +129,7 @@ function RecordingsBrowser({ recordings: loaded, isSample }: { recordings: Recor
                       onClick={() => selectRecording(r.recording_id)}
                       aria-current={active ? "true" : undefined}
                       data-recording-id={r.recording_id}
-                      className={`flex w-full items-center gap-3 rounded-xl p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                      className={`flex w-full items-center gap-3 rounded-[20px] p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                         active ? "bg-brand-50 ring-1 ring-brand-200" : "hover:bg-brand-50/60"
                       }`}
                     >

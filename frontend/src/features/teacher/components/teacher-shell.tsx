@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { ArtTile } from "@/components/brand-art";
 import { Brand } from "@/components/brand";
 import { shortName } from "../lib/format";
 import { useTeacherWorkspace } from "../lib/teacher-context";
@@ -24,7 +25,7 @@ function NavLink({ item, pathname, onNavigate }: { item: TeacherNavItem; pathnam
       aria-current={active ? "page" : undefined}
       className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-200 ${focusRing} ${
         active
-          ? "bg-accent text-white"
+          ? "bg-brand-gradient text-white shadow-glow"
           : "text-ink-muted hover:bg-brand-50 hover:text-brand-700"
       }`}
     >
@@ -55,6 +56,18 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
           ))}
         </ul>
 
+        <div className="aurora relative mt-7 rounded-2xl p-4 shadow-lift">
+          <ArtTile kind="spark" size={36} tilt={-8} float={false} className="absolute top-3 right-3" />
+          <p className="text-sm font-semibold text-white">Ask your Virtual TA</p>
+          <p className="mt-1 pr-8 text-xs leading-relaxed text-white/70">Answers from your own lessons, with timestamps.</p>
+          <Link
+            href="/teacher/assistant"
+            onClick={onNavigate}
+            className={`mt-3 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-brand-700 transition hover:bg-sun-200 hover:text-brand-950 ${focusRing}`}
+          >
+            Open assistant <ChevronRight className="size-3.5" aria-hidden />
+          </Link>
+        </div>
       </nav>
 
       <div className="mt-5 space-y-1 border-t border-line pt-4">
@@ -120,9 +133,10 @@ export function TeacherShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="font-teacher relative min-h-dvh w-full bg-canvas text-ink antialiased">
+      <div aria-hidden className="aurora-light pointer-events-none fixed inset-0" />
       <a
         href="#teacher-main"
-        className="sr-only z-50 rounded-full bg-accent px-4 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-full bg-brand-gradient shadow-glow px-4 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to content
       </a>
@@ -130,7 +144,7 @@ export function TeacherShell({ children }: { children: ReactNode }) {
       <div className="relative mx-auto flex min-h-dvh max-w-[1680px] flex-col lg:flex-row">
         {/* Desktop sidebar */}
         <aside className="hidden w-[280px] shrink-0 p-3 lg:sticky lg:top-0 lg:block lg:h-dvh">
-          <div className="glass flex h-full flex-col rounded-xl border border-white px-4 py-6 shadow-soft">
+          <div className="glass flex h-full flex-col rounded-[24px] border border-white px-4 py-6 shadow-soft">
             <SidebarContent pathname={pathname} />
           </div>
         </aside>
