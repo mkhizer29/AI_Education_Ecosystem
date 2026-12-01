@@ -182,7 +182,7 @@ def send_message(
 
     if tutor.is_adaptive(db, session_id):
         return tutor.handle_message(
-            db, session, student_text, body.input_mode, settings, model_factory
+            db, session, student_text, body.input_mode, settings, model_factory, body.question_id
         )
 
     model = model_factory(settings)  # 503 ai_not_configured when credentials are missing

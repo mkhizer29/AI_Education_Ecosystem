@@ -22,6 +22,7 @@ _ALT = re.compile(
     r"|another way|different way|other method|(?:don'?t|do not|dont) (?:get|understand)"
     r"|i'?m (?:confused|lost)|confusing|makes no sense|doesn'?t make sense|not clear|simpler"
     r"|show me (?:a |an |the )?(?:graph|picture|diagram|visual)|use an? (?:analogy|picture)"
+    r"|explain (?:it |that |this )?(?:visually|with an?|using an?)|draw (?:it|that|this|me)\b"
     r"|say (?:it|that) again|repeat (?:that|it)|samajh nahi|samjh nahi)",
     re.I,
 )
@@ -52,6 +53,19 @@ _GREETING = re.compile(
 _QUESTION = re.compile(
     r"\?\s*$|^\s*(why|how|what|when|which|where|can|could|is|are|does|do)\b", re.I
 )
+
+
+_STYLE_WORDS = [
+    (re.compile(r"\b(graph|picture|diagram|visual(?:ly)?|draw)\b", re.I), "visual"),
+    (re.compile(r"\b(analogy|real[- ]life|story|everyday)\b", re.I), "analogy"),
+    (re.compile(r"\b(step by step|slowly)\b", re.I), "step_by_step"),
+    (re.compile(r"\b(exam|mark scheme)\b", re.I), "exam_technique"),
+]
+
+
+def requested_style(text: str) -> str | None:
+    """The teaching style named in "show me a picture" / "use an analogy", if any."""
+    return next((style for pattern, style in _STYLE_WORDS if pattern.search(text)), None)
 
 
 def _request(text: str) -> str | None:

@@ -31,6 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.contracts.curriculum import TopicDetail
 from app.core.config import BACKEND_DIR
+from app.domains.instructor.replies import to_speech
 from app.domains.tutor.topics.base import Assessment, Explanation, QuestionSpec, Unit
 
 LESSONS_DIR = BACKEND_DIR / "seed" / "lessons"
@@ -65,8 +66,22 @@ class Mistake(_Model):
     remediate: Block | None = None
 
 
+class DiagramTarget(_Model):
+    """A part of `Check.figure` the student can click. `names` are accepted when typed/spoken."""
+
+    part: str = Field(pattern=r"^[a-z][a-z0-9_]{0,15}$")
+    names: list[str] = Field(min_length=1, max_length=6)
+    label_x: float | None = None
+    label_y: float | None = None
+
+
 class Check(_Model):
-    kind: Literal["choice", "number", "short"]
+    """`label`: click the right part of `figure` (lettered A, B, ... for the student). `answer` is
+    one of the first target names; a mistake's `match` is the name of the part clicked."""
+
+    kind: Literal["choice", "number", "short", "label"]
+    figure: list[dict[str, Any]] = Field(default_factory=list, max_length=12)
+    targets: list[DiagramTarget] = Field(default_factory=list, max_length=6)
     prompt: str = Field(min_length=1, max_length=500)
     speech: str | None = Field(default=None, max_length=500)
     choices: list[str] = Field(default_factory=list, max_length=6)
@@ -224,7 +239,43 @@ def _remediation(hit: Mistake | None) -> Explanation | None:
     return hit.remediate.explanation() if hit and hit.remediate else None
 
 
+def _assess_label(check: Check, text: str) -> Assessment:
+    """Which lettered part was clicked (or named)?"""
+    letters = "ABCDEF"[: len(check.targets)]
+    t = _norm(text)
+    m = re.fullmatch(r"(?:part\s+|option\s+)?\(?([a-f])\)?\.?", t)
+    index: int | None = None
+    if m and m.group(1).upper() in letters:
+        index = letters.index(m.group(1).upper())
+    else:
+        hits = [i for i, target in enumerate(check.targets)
+                if any(_norm(n) and _norm(n) in t for n in target.names)]  # fmt: skip
+        index = hits[0] if len(hits) == 1 else None
+    if index is None:
+        return Assessment(
+            "unclear",
+            f"Click one of the lettered parts ({', '.join(letters)}).",
+            "no_answer_found",
+            method="rule",
+        )
+    name = check.targets[index].names[0]
+    if _norm(name) == _norm(check.answer):
+        return Assessment("correct", "Correct.", correct_parts=["part"], method="rule")
+    hit = next((x for x in check.mistakes if _norm(x.match) == _norm(name)), None)
+    return Assessment(
+        "incorrect",
+        hit.feedback if hit else "That's a different part of the diagram.",
+        "known_mistake" if hit else "wrong_part",
+        hit.misconception_id if hit else None,
+        0.8 if hit else None,
+        method="rule",
+        remediation=_remediation(hit),
+    )
+
+
 def assess_check(check: Check, text: str) -> Assessment:
+    if check.kind == "label":
+        return _assess_label(check, text)
     if check.kind == "choice":
         idx = _choice_index(text, check.choices)
         if idx is None:
@@ -309,6 +360,47 @@ def assess_check(check: Check, text: str) -> Assessment:
     return Assessment("incorrect", "That's not quite it.", "unknown", method="rule")
 
 
+def _has_figure(block: Block) -> bool:
+    return any(item.get("type") in ("draw_figure", "draw_geometry", "plot_function")
+               for item in block.board)  # fmt: skip
+
+
+def _label_interaction(check: Check) -> dict[str, Any]:
+    """The figure with neutral part ids and letters instead of names (names give it away)."""
+    index = {p["id"]: i for i, p in enumerate(check.figure)}
+    letter = {t.part: "ABCDEF"[i] for i, t in enumerate(check.targets)}
+    at = {t.part: t for t in check.targets}
+    parts = []
+    for raw in check.figure:
+        part = {k: v for k, v in raw.items() if k not in ("label", "label_x", "label_y")}
+        part["id"] = f"p{index[raw['id']] + 1}"
+        if raw["id"] in letter:
+            part["label"] = letter[raw["id"]]
+            part["label_x"] = at[raw["id"]].label_x
+            part["label_y"] = at[raw["id"]].label_y
+            part = {k: v for k, v in part.items() if v is not None}
+        parts.append(part)
+    return {
+        "kind": "label_diagram",
+        "visual": {"type": "draw_figure", "action_id": "wb_000", "title": "Click the right part",
+                   "parts": parts},
+        "targets": [{"value": letter[t.part], "part_id": f"p{index[t.part] + 1}"}
+                    for t in check.targets],
+    }  # fmt: skip
+
+
+def _interaction(check: Check) -> dict[str, Any]:
+    if check.kind == "label":
+        return _label_interaction(check)
+    if check.kind == "choice":
+        pair = {_norm(c) for c in check.choices}
+        two_way = pair in ({"yes", "no"}, {"true", "false"})
+        return {"kind": "true_false" if two_way else "choice"}
+    if check.kind == "number":
+        return {"kind": "number", "unit": check.unit}
+    return {"kind": "short_text"}
+
+
 # --- Pack --------------------------------------------------------------------------------------
 class BlueprintPack:
     """Teaches a `LessonBlueprint` with the shared engine (TopicPack protocol + extras)."""
@@ -342,9 +434,30 @@ class BlueprintPack:
                 "Now one on your own: no example this time. Take your time.",
                 "Now one on your own. No example this time. Take your time.",
             )
+        if style == "exam_technique":
+            block = concept.examples[-1].explanation()
+            lead = "Let's come at it through a real case. "
+            return Explanation(
+                lead + block.text, lead + (block.speech or to_speech(block.text)), block.board
+            )
+        if style == "visual" and _has_figure(concept.explain):
+            return concept.explain.explanation()  # drawn again, part by part
         if style != "step_by_step" and concept.alternative is not None:
             return concept.alternative.explanation()
         return concept.explain.explanation()
+
+    def styles_for(self, unit_id: str) -> list[str]:
+        """Styles with their own wording here, so re-explaining never repeats the same words."""
+        concept = self._concepts.get(unit_id)
+        if concept is None:
+            return ["step_by_step"]
+        styles = ["step_by_step"]
+        if concept.alternative is not None:
+            styles.append("analogy")
+        styles.append("exam_technique")
+        if _has_figure(concept.explain):
+            styles.append("visual")
+        return styles
 
     def teaching_notes(self, unit_id: str) -> str:
         concept = self._concepts.get(unit_id)
@@ -379,6 +492,11 @@ class BlueprintPack:
         return assess_check(Check.model_validate(question.key["check"]), student_text)
 
     # extras used by the engine / composer when present
+    def key_terms(self) -> list[str]:
+        """Answer keywords: the words a telling of this lesson must not lose or misplace."""
+        checks = [*(k for c in self.blueprint.concepts for k in c.checks), *self.blueprint.practice]
+        return [word for k in checks for group in k.keywords for word in group]
+
     def intro(self) -> Explanation:
         return self.blueprint.welcome.explanation()
 
@@ -404,19 +522,28 @@ def _spec(unit_id: str, check: Check, difficulty: str) -> QuestionSpec:
     prompt = check.prompt
     if check.kind == "choice":
         prompt += "\n" + "\n".join(f"{'ABCDEF'[i]}. {c}" for i, c in enumerate(check.choices))
-    fmt = {"choice": "choice", "number": "number", "short": "free_text"}[check.kind]
+    choices = list(check.choices)
+    if check.kind == "label":
+        choices = list("ABCDEF"[: len(check.targets)])
+    fmt = {"choice": "choice", "label": "choice", "number": "number", "short": "free_text"}[
+        check.kind
+    ]
     example = {
         "choice": None,
+        "label": None,
         "number": f"a number{f' in {check.unit}' if check.unit else ''}",
         "short": "a short answer",
     }[check.kind]
-    forbidden = [check.answer] if check.kind != "choice" and len(check.answer) >= 3 else []
+    forbidden = (
+        [check.answer] if check.kind not in ("choice", "label") and len(check.answer) >= 3 else []
+    )
     return QuestionSpec(
         unit_id=unit_id, kind=f"bp_{check.kind}", prompt=prompt,
         prompt_speech=check.speech or check.prompt, answer_format=fmt, variables=[],
         difficulty=difficulty, key={"check": check.model_dump(mode="json")},
         hints=hints[:3], worked=check.solution.explanation(), board=list(check.board),
-        choices=list(check.choices), answer_example=example, forbidden=forbidden,
+        choices=choices, answer_example=example, forbidden=forbidden,
+        interaction=_interaction(check),
     )  # fmt: skip
 
 

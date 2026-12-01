@@ -13,7 +13,7 @@ Design notes
 * Every adaptive turn ends with an `await_input` event: the tutor always waits for the student.
 """
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
@@ -160,6 +160,39 @@ class TutorCatalog(ContractModel):
 
 
 # --- Questions and assessment ------------------------------------------------------------------
+class InteractionTarget(ContractModel):
+    """One clickable part of a `label_diagram` question."""
+
+    value: str = Field(max_length=40, description="Text to send as the answer, e.g. 'A'.")
+    part_id: str = Field(max_length=16, description="Part of `visual.parts` to click (neutral id).")
+
+
+class QuestionInteraction(ContractModel):
+    """How the classroom should let the student answer. Presentation only: the answer is still
+    sent as the message text and marked by the engine. Nothing here reveals the answer."""
+
+    kind: Literal[
+        "choice",
+        "true_false",
+        "number",
+        "equation",
+        "values",
+        "short_text",
+        "label_diagram",
+        "graph_point",
+    ]
+    unit: str | None = Field(default=None, max_length=20, description="Unit shown beside a number.")
+    allow_working: bool = Field(
+        default=False, description="Offer lines for working above the final answer."
+    )
+    visual: dict[str, Any] | None = Field(
+        default=None,
+        description="label_diagram: a `draw_figure` action whose parts are lettered, not named. "
+        "graph_point: a `plot_function` action without the answer point.",
+    )
+    targets: list[InteractionTarget] = Field(default_factory=list, max_length=6)
+
+
 class TutorQuestion(ContractModel):
     """A question the tutor asked and is waiting on. The answer key never leaves the server."""
 
@@ -177,6 +210,9 @@ class TutorQuestion(ContractModel):
     difficulty: Literal["easy", "medium", "hard"]
     attempt: int = Field(ge=1, description="1 on first asking; increases after each retry.")
     asked_at: UtcDateTime
+    interaction: QuestionInteraction | None = Field(
+        default=None, description="Answer widget for the classroom; null = derive it from format."
+    )
 
 
 class TutorMisconception(ContractModel):
@@ -213,6 +249,9 @@ class SpeakEvent(ContractModel):
     speech_text: str = Field(description="Plain words for text-to-speech.")
     tone: Tone = "neutral"
     gesture: Gesture = "explain"
+    pause_after_ms: int = Field(
+        default=0, ge=0, le=2000, description="Dramatic or thinking pause before the next beat."
+    )
 
 
 class WriteBoardEvent(ContractModel):

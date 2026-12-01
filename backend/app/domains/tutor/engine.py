@@ -180,16 +180,29 @@ def _rng(state: dict[str, Any], session_id: str, salt: str = "") -> Random:
     return Random(f"{session_id}:{state['turn']}:{salt}")
 
 
-def _next_style(state: dict[str, Any]) -> str:
+def _styles(pack: TopicPack | None, unit_id: str) -> list[str]:
+    """Teaching styles that really say something different for this unit."""
+    styles_for = getattr(pack, "styles_for", None)
+    styles = list(styles_for(unit_id)) if callable(styles_for) else list(TEACHING_STYLES)
+    return styles or list(TEACHING_STYLES)
+
+
+def _next_style(
+    state: dict[str, Any], pack: TopicPack | None = None, requested: str | None = None
+) -> str:
+    """The next re-explanation style: what the student asked for ("show me a picture"), else one
+    not tried yet in this unit, so nobody hears the same explanation twice in a row."""
     unit = current_unit(state)
+    available = _styles(pack, unit["unit_id"])
+    if requested and requested in available and requested != state["strategy"]:
+        return requested
     tried = set(unit["strategies_tried"]) | {state["strategy"]}
     preferred = state["prefs"].get("teaching_style")
-    order = ([preferred] if preferred else []) + list(TEACHING_STYLES)
-    for style in order:
-        if style and style not in tried:
+    for style in [preferred, *available]:
+        if style in available and style not in tried:
             return style
     unit["strategies_tried"] = []
-    return next(s for s in TEACHING_STYLES if s != state["strategy"])
+    return next((s for s in available if s != state["strategy"]), available[0])
 
 
 def _ask_new(
@@ -198,7 +211,15 @@ def _ask_new(
     unit = current_unit(state)
     last = unit.get("last_prompt")
     question_at = getattr(pack, "question_at", None)
-    if callable(question_at):  # authored lessons ask their questions in order
+    visual_question = getattr(pack, "visual_question", None)
+    visual = None
+    if state["strategy"] == "visual" and callable(visual_question):
+        visual = visual_question(unit["unit_id"], difficulty, _rng(state, session_id, "visual"))
+        if visual is not None and visual.prompt == last:
+            visual = None
+    if visual is not None:  # taught with a picture: answer on the picture
+        q = visual
+    elif callable(question_at):  # authored lessons ask their questions in order
         q = question_at(unit["unit_id"], unit["asked"], difficulty, last)
     else:
         for attempt in range(6):  # never ask the question the student just answered
@@ -315,14 +336,28 @@ def opening(state: dict[str, Any], pack: TopicPack, session_id: str, now: dateti
     return _teach_unit(state, pack, session_id, now, plan)
 
 
+# Through an answer widget these still mean what they say; anything else typed there is an answer.
+_WIDGET_REQUESTS = {"ask_hint", "dont_know", "ask_alternative", "skip", "wait"}
+
+
 def step(
-    state: dict[str, Any], pack: TopicPack, session_id: str, text: str, now: datetime
+    state: dict[str, Any],
+    pack: TopicPack,
+    session_id: str,
+    text: str,
+    now: datetime,
+    *,
+    answering: bool = False,
 ) -> TurnPlan:
+    """One student message. `answering` = submitted through the pending question's answer widget,
+    so the text is the answer even if it looks like something else ("Cells don't move on")."""
     state["turn"] += 1
     pending = state.get("pending")
     fmt = pending["answer_format"] if pending else None
     variables = (pending or {}).get("variables") or ["x", "y"]
     intent = intents.classify(text, fmt, variables, (pending or {}).get("choices") or [])
+    if answering and pending and (fmt == "choice" or intent not in _WIDGET_REQUESTS):
+        intent = "answer"
 
     if state.get("completed"):
         plan = TurnPlan(
@@ -334,18 +369,23 @@ def step(
     elif pending:
         plan = _with_pending(state, pack, session_id, text, intent, now)
     else:
-        plan = _without_pending(state, pack, session_id, intent, now)
+        plan = _without_pending(state, pack, session_id, text, intent, now)
     plan.intent = intent
     return plan
 
 
 def _without_pending(
-    state: dict[str, Any], pack: TopicPack, session_id: str, intent: str, now: datetime
+    state: dict[str, Any],
+    pack: TopicPack,
+    session_id: str,
+    text: str,
+    intent: str,
+    now: datetime,
 ) -> TurnPlan:
     unit = current_unit(state)
     if intent == "ask_alternative":
         unit["alt_requests"] += 1
-        state["strategy"] = _next_style(state)
+        state["strategy"] = _next_style(state, pack, intents.requested_style(text))
         unit["strategies_tried"].append(state["strategy"])
         state["reteach_style"] = state["strategy"]
         plan = TurnPlan(
@@ -428,7 +468,7 @@ def _with_pending(
         return plan
     if intent == "ask_alternative":
         unit["alt_requests"] += 1
-        state["strategy"] = _next_style(state)
+        state["strategy"] = _next_style(state, pack, intents.requested_style(text))
         unit["strategies_tried"].append(state["strategy"])
         state["reteach_style"] = state["strategy"]
         plan = TurnPlan(
@@ -643,7 +683,7 @@ def _worked_and_fresh(
             f"Needed the worked solution in '{unit['title']}' after several tries.",
         )
     ]
-    state["strategy"] = _next_style(state)
+    state["strategy"] = _next_style(state, pack)
     unit["strategies_tried"].append(state["strategy"])
     state["reteach_style"] = state["strategy"]
     _ask_new(state, pack, session_id, now, "easy")

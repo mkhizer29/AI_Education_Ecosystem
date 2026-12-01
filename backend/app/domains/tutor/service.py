@@ -190,6 +190,8 @@ def open_session(
     )
     state["inferred_style"] = memory.inferred_style(data)
     state["topic_name"] = _topic_phrase(topic.name)
+    state["subject_name"] = topic.subject.name
+    state["is_maths"] = "math" in topic.subject.name.lower()
     if isinstance(pack, BlueprintPack):
         # Stored, so a refresh (or a later turn) teaches exactly the same lesson.
         state["blueprint"] = pack.blueprint.model_dump(mode="json")
@@ -224,6 +226,7 @@ def handle_message(
     input_mode: str,
     settings: Settings,
     model_factory: Any,
+    question_id: str | None = None,
 ) -> StudentMessageResponse:
     state_row = db.get(TutorSessionStateRow, session.id)
     assert state_row is not None
@@ -234,7 +237,16 @@ def handle_message(
     now = clock()
     student_at = now
 
-    plan = engine.step(state, pack, session.id, text, now)
+    pending_id = (state.get("pending") or {}).get("question_id")
+    if question_id is not None and question_id != pending_id:
+        # A repeated click or a second tab: never mark an answer against a different question.
+        raise AppError(
+            409,
+            "conflict",
+            "The tutor has already moved on from that question.",
+            {"id": session.id, "reason": "stale_question", "pending_question_id": pending_id},
+        )
+    plan = engine.step(state, pack, session.id, text, now, answering=question_id is not None)
     profile = memory.load(db, session.student_id, session.topic_id)
     data = memory.apply_turn(
         db,
