@@ -2,10 +2,15 @@
 
 A blueprint is the teachable content of one lesson, in the order the tutor teaches it:
 
-  welcome (greeting + hook story/analogy)
+  welcome (greeting + hook story/analogy), then "Today's lesson: 1. ... 2. ..." on the board
   concepts[]: explain -> alternative explanation -> worked example(s) -> check questions
   practice[]: independent questions (no example first)
   recap
+
+Revision notes: while a concept is first explained, the board builds a heading (the concept's
+title) and one bullet per `key_points` entry (definitions, key terms, comparisons, exam points),
+written in step with the explanation. The recap is a "Recap" heading with short bullets. Notes
+always use the curriculum's own terms, whatever analogy the tutor speaks.
 
 Blueprints come from three places, in this order:
   1. authored JSON in backend/seed/lessons/<lesson_id>.json (reviewed content),
@@ -25,7 +30,7 @@ import re
 from fractions import Fraction
 from pathlib import Path
 from random import Random
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -36,6 +41,7 @@ from app.domains.tutor.topics.base import Assessment, Explanation, QuestionSpec,
 
 LESSONS_DIR = BACKEND_DIR / "seed" / "lessons"
 MAX_BOARD = 8
+MAX_POINTS = 5
 
 
 class _Model(BaseModel):
@@ -96,11 +102,16 @@ class Check(_Model):
     board: list[dict[str, Any]] = Field(default_factory=list, max_length=MAX_BOARD)
 
 
+NotePoint = Annotated[str, Field(min_length=2, max_length=110)]
+
+
 class Concept(_Model):
     unit_id: str = Field(pattern=r"^unit_[a-z0-9_]+$", max_length=80)
     title: str = Field(min_length=1, max_length=80)
     concept_id: str | None = None
     goal: str = Field(min_length=1, max_length=300)
+    # Revision notes for the board: short bullets in curriculum terms, no filler.
+    key_points: list[NotePoint] = Field(default_factory=list, max_length=MAX_POINTS)
     explain: Block
     alternative: Block | None = None
     examples: list[Block] = Field(min_length=1, max_length=4)
@@ -146,6 +157,7 @@ def from_curriculum(
         blocks.append(Concept(
             unit_id="unit_" + re.sub(r"[^a-z0-9]+", "_", c.concept_id.removeprefix("concept_")),
             title=c.name[:80], concept_id=c.concept_id, goal=c.description[:300],
+            key_points=points_from(c.name, c.description),
             explain=Block(text=f"{c.name}: {c.description}"),
             examples=[Block(text=f"For example, in {topic.name.lower()}: {c.description}")],
             checks=[Check(
@@ -158,6 +170,7 @@ def from_curriculum(
         blocks.append(Concept(
             unit_id="unit_" + re.sub(r"[^a-z0-9]+", "_", topic.topic_id.removeprefix("topic_")),
             title=topic.name[:80], goal=topic.description[:300],
+            key_points=points_from(topic.name, topic.description),
             explain=Block(text=topic.description), examples=[Block(text=topic.description)],
             checks=[Check(kind="short", prompt=f"What is {topic.name.lower()} about?",
                           answer=topic.description[:200], solution=Block(text=topic.description),
@@ -173,6 +186,33 @@ def from_curriculum(
         recap=Block(text="Recap: " + " ".join(c.goal for c in blocks)[:880]),
         source="curriculum",
     )  # fmt: skip
+
+
+def points_from(name: str, description: str) -> list[str]:
+    """Revision bullets from curriculum text: "Name: first clause", then any further sentences.
+    Only the curriculum's own words, shortened at a clause boundary, never padded."""
+    points = []
+    for i, sentence in enumerate(s for s in _SENTENCE.split(description.strip()) if s.strip()):
+        point = sentence.strip().rstrip(".")
+        if i == 0 and name.lower() not in point.lower():
+            point = f"{name}: {point[0].lower() + point[1:]}"
+        points.append(_shorten(point, 110))
+        if len(points) == 3:
+            break
+    return [p for p in points if len(p) >= 2]
+
+
+def _shorten(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    for mark in (";", ",", " ("):
+        if (at := cut.rfind(mark)) > limit // 2:
+            return cut[:at].rstrip()
+    return cut[: cut.rfind(" ")].rstrip()
+
+
+_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
 
 
 # --- Answer reading ----------------------------------------------------------------------------
@@ -506,8 +546,50 @@ class BlueprintPack:
             return None
         return concept.examples[index % len(concept.examples)].explanation()
 
+    def agenda(self) -> Explanation:
+        """What we'll cover, said and written as the first notes ("Today's lesson", 1., 2.)."""
+        titles = [c.title for c in self.blueprint.concepts]
+        board: list[dict[str, Any]] = [{"type": "write_text", "text": "Today's lesson",
+                                        "style": "heading"}]  # fmt: skip
+        board += [{"type": "write_text", "text": f"{i}. {t}"} for i, t in enumerate(titles, 1)]
+        named = [_mid(t) for t in titles]
+        if len(named) == 1:
+            said = f"Here's the plan: {named[0]}."
+        elif len(named) == 2:
+            said = f"Here's the plan. First, {named[0]}. Then, {named[1]}."
+        else:
+            said = (f"Here's the plan. First, {named[0]}. Then, {', then '.join(named[1:-1])}. "
+                    f"And finally, {named[-1]}.")  # fmt: skip
+        return Explanation(said, to_speech(said), board)
+
+    def notes(self, unit_id: str) -> list[dict[str, Any]]:
+        """The concept's revision notes: its title as a heading, then one bullet per key point."""
+        concept = self._concepts.get(unit_id)
+        if concept is None:
+            return []
+        return [
+            {"type": "write_text", "text": concept.title, "style": "heading"},
+            *({"type": "write_text", "text": p, "style": "bullet"} for p in concept.key_points),
+        ]
+
     def recap(self) -> Explanation:
-        return self.blueprint.recap.explanation()
+        """The recap as notes: a "Recap" heading and short bullets (the authored recap lines, or
+        each concept's first key point)."""
+        block = self.blueprint.recap.explanation()
+        items = list(block.board)
+        if not any(a.get("type") == "write_text" for a in items):
+            items += [{"type": "write_text", "text": c.key_points[0] if c.key_points else c.title}
+                      for c in self.blueprint.concepts]  # fmt: skip
+        board = [{"type": "write_text", "text": "Recap", "style": "heading"}]
+        board += [{**a, "style": "bullet"} if a.get("type") == "write_text" else a for a in items]
+        return Explanation(block.text, block.speech, board)
+
+
+def _mid(title: str) -> str:
+    """A title inside a sentence: "Inside an animal cell" -> "inside an animal cell" (keeps "DNA
+    ...", "Newton's ...")."""
+    first = title.split(" ", 1)[0]
+    return title if first.isupper() or "'" in first else title[0].lower() + title[1:]
 
 
 def _spec(unit_id: str, check: Check, difficulty: str) -> QuestionSpec:

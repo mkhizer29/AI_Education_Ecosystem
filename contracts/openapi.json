@@ -7284,6 +7284,22 @@
             "title": "Action Id",
             "type": "string"
           },
+          "style": {
+            "anyOf": [
+              {
+                "enum": [
+                  "heading",
+                  "bullet"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Revision-note layout: a section heading or a bullet point. Null = a line.",
+            "title": "Style"
+          },
           "text": {
             "title": "Text",
             "type": "string"

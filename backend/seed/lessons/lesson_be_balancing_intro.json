@@ -16,6 +16,10 @@
       "title": "Conservation of atoms",
       "concept_id": "concept_be_conservation",
       "goal": "Explain why both sides of an equation have the same atoms.",
+      "key_points": [
+        "Atoms are rearranged in a reaction, never created or destroyed",
+        "Each type of atom appears the same number of times on both sides"
+      ],
       "explain": {
         "text": "In a reaction, atoms are rearranged into new substances. None are created and none are destroyed. So each type of atom must appear the same number of times on both sides of the equation.",
         "speech": "In a reaction, atoms are rearranged into new substances. None are created and none are destroyed. So each type of atom must appear the same number of times on both sides of the equation.",
@@ -66,6 +70,10 @@
       "title": "Counting atoms",
       "concept_id": "concept_be_counting",
       "goal": "Count atoms using subscripts and coefficients.",
+      "key_points": [
+        "Subscript (small number): atoms in one particle",
+        "Coefficient (big number): multiplies the whole formula"
+      ],
       "explain": {
         "text": "A subscript, the small number after a symbol, counts atoms inside one particle: H2O has 2 hydrogen and 1 oxygen. A coefficient, the big number in front, multiplies the whole formula: 3H2O has 6 hydrogen and 3 oxygen.",
         "speech": "A subscript, the small number after a symbol, counts atoms inside one particle. H 2 O has 2 hydrogen and 1 oxygen. A coefficient, the big number in front, multiplies the whole formula. Three H 2 O has 6 hydrogen and 3 oxygen.",
@@ -134,6 +142,10 @@
       "title": "Balancing with coefficients",
       "concept_id": "concept_be_coefficients",
       "goal": "Balance an equation by changing coefficients only.",
+      "key_points": [
+        "Never change a subscript: that makes a different substance",
+        "Exam point: recount every type of atom at the end"
+      ],
       "explain": {
         "text": "To balance, count each type of atom on both sides, then change the coefficients until everything matches. Never change a subscript: that would turn one substance into a different one.",
         "speech": "To balance, count each type of atom on both sides, then change the coefficients until everything matches. Never change a subscript, because that turns one substance into a different one.",

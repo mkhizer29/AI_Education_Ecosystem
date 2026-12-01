@@ -43,7 +43,7 @@ _EVENT_FOR = {
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9'\"$(])")
 OPENING_WORDS = 45
 ANSWER_WORDS = 110
-MAX_ACTIONS = 24
+MAX_ACTIONS = 32
 
 GESTURE = {
     "example": "point", "pause": "listen", "skip": "explain",
@@ -174,15 +174,49 @@ class _Builder:
         self._event(payload)
 
 
+def _is_note(item: dict[str, Any]) -> bool:
+    return item.get("style") in ("heading", "bullet")
+
+
 def _board_groups(board: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
-    """Group each visible item with the highlights that follow it."""
+    """Group each visible item with what belongs to its beat: the highlights that follow it, and
+    the revision-note bullet written beside a drawing or line. A heading leads into the next item.
+    """
     groups: list[list[dict[str, Any]]] = []
     for item in board:
-        if item.get("type") == "highlight" and groups:
-            groups[-1].append(item)
+        last = groups[-1] if groups else None
+        joins = last is not None and (
+            item.get("type") == "highlight"
+            or all(i.get("style") == "heading" for i in last)
+            or (item.get("style") == "bullet" and any(not _is_note(i) for i in last))
+        )
+        if joins and last is not None:
+            last.append(item)
         else:
             groups.append([item])
     return groups
+
+
+def with_notes(exp: Explanation, notes: list[dict[str, Any]]) -> Explanation:
+    """The explanation with its revision notes written in step with it: the heading before the
+    first item, and each bullet straight after the drawing or line it goes with (bullet i with
+    board group i, spread evenly when the counts differ). Bullets join their group's beat, so the
+    beats stay as long as before."""
+    if not notes:
+        return exp
+    heading = [n for n in notes if n.get("style") == "heading"][:1]
+    bullets = [n for n in notes if n.get("style") != "heading"]
+    groups = _board_groups(exp.board)
+    if not groups:
+        groups = [[b] for b in bullets]
+    else:
+        many = len(bullets) >= len(groups)
+        for j, bullet in enumerate(bullets):
+            at = j if many else (j + 1) * len(groups) // len(bullets) - 1
+            groups[max(0, min(at, len(groups) - 1))].append(bullet)
+    if heading:
+        groups = [[*heading, *groups[0]], *groups[1:]] if groups else [heading]
+    return Explanation(exp.text, exp.speech, [item for g in groups for item in g])
 
 
 def _chunks(items: list[Any], n: int) -> list[list[Any]]:
@@ -230,7 +264,8 @@ def offline_opening(plan: TurnPlan, state: dict[str, Any], rng: Random) -> str:
 
     parts: list[str] = []
     if plan.move == "introduce":
-        parts += [say("greeting"), say("intro", title=_mid_sentence(unit["title"]))]
+        # Greeting only: the hook, the plan and the first idea follow in that order.
+        parts.append(say("greeting"))
     elif plan.move == "praise_advance":
         parts += [
             say(plan.situation if plan.situation != "advance" else "correct"),
@@ -561,10 +596,27 @@ def compose(
         intro = getattr(pack, "intro", None)
         if callable(intro):
             b.explanation(intro(), "wave", "hook")
+        agenda = getattr(pack, "agenda", None)
+        if callable(agenda):
+            # What we'll cover: said plainly and written as the first notes.
+            plan_of = agenda()
+            lead = lead_in("agenda")
+            b.speak(f"{lead} {plan_of.text}".strip(), f"{lead} {plan_of.speech}".strip(),
+                    "point", role="agenda")  # fmt: skip
+            b.board(plan_of.board)
+        elif plan.move == "introduce":
+            line = personality.line(pid, "intro", rng, intensity, maths=_is_maths(state),
+                                    title=_mid_sentence(current_unit(state)["title"]))  # fmt: skip
+            b.speak(line, to_speech(line), "point", role="transition")
     if plan.skipped is not None:
         b.explanation(plan.skipped.worked, "write", "skipped")
     if plan.explain_unit:
-        b.explanation(pack.explain(plan.explain_unit, state["strategy"]))
+        explanation = pack.explain(plan.explain_unit, state["strategy"])
+        notes = getattr(pack, "notes", None)
+        if plan.clear_board and callable(notes):
+            # First time this idea is taught on a fresh board: build its revision notes too.
+            explanation = with_notes(explanation, notes(plan.explain_unit))
+        b.explanation(explanation)
     if plan.worked and plan.demo:
         demo = plan.demo
         intro_line = _demo_intro(demo.prompt) if plan.move == "teach" else ""
@@ -599,7 +651,10 @@ def compose(
     if plan.completed:
         recap_block = getattr(pack, "recap", None)
         if callable(recap_block):
-            b.explanation(recap_block(), "celebrate", "recap")
+            recap = recap_block()
+            if any(a.get("style") == "heading" for a in recap.board):
+                b.board([{"type": "clear"}])  # the recap notes get a page of their own
+            b.explanation(recap, "celebrate", "recap")
             mastered = _mastered_line(state)
             if mastered:
                 b.speak(mastered, to_speech(mastered), "celebrate", "celebrating", "summary")

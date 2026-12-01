@@ -3520,6 +3520,11 @@ export interface components {
              * @example wb_001
              */
             action_id: string;
+            /**
+             * Style
+             * @description Revision-note layout: a section heading or a bullet point. Null = a line.
+             */
+            style?: ("heading" | "bullet") | null;
             /** Text */
             text: string;
             /**

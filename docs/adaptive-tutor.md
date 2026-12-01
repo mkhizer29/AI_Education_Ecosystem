@@ -218,6 +218,26 @@ and nucleus in that order, and points to the movement and respiration rule. Use 
 include this misconception even when practice attempts are zero. `tutor_occurrences` counts the
 observations made during tutor answers and is already included in `occurrences`.
 
+## Revision notes on the board
+
+Blueprint lessons (authored, planned by the model, or built from the curriculum) write organised
+notes while the tutor talks. A `write_text` action may carry `style: "heading" | "bullet"`.
+
+* Intro: the hook, then "Here's the plan" is said while the board writes **Today's lesson** with
+  the numbered parts (concept titles).
+* Each concept, on its fresh board: its title as a heading, then one bullet per `key_points` entry
+  (`Concept.key_points`, up to 5, at most 110 characters each). Bullet *i* is written in the same
+  beat as the *i*-th drawing or line, so "Nucleus: contains DNA..." appears while the nucleus is
+  drawn and explained. Re-explanations add nothing to the notes, so they are never duplicated.
+* End: the board is cleared and gets **Recap** with short bullets (the recap's own lines, else
+  each concept's first key point).
+
+Key points are curriculum wording only (definitions, key terms, comparisons, exam points): the
+tutor may speak an analogy, but the board keeps the correct terms. The language model never
+rewrites board items; retellings only change spoken words. The curriculum fallback takes its
+points from the concept descriptions; the planner asks for 2-4 and drops any that are too long.
+The maths pack keeps its worked steps.
+
 ## Known limits
 
 * Coverage varies by topic. Simultaneous equations has a dedicated pack and several lessons have

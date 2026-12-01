@@ -117,6 +117,8 @@ def vocabulary(beats: list[Beat], extra: list[str]) -> set[str]:
     texts = list(extra)
     for beat in beats:
         for a in beat.board:
+            if a.get("style") == "heading":
+                continue  # "Today's lesson", or a unit title (already in `extra`)
             texts += [str(a.get(k) or "") for k in ("text", "label", "title", "note")]
             texts += [str(p.get("label") or "") for p in a.get("parts") or []]
     words = re.findall(r"[A-Za-z][A-Za-z']{3,}", " ".join(texts))

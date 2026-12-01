@@ -127,3 +127,22 @@ describe("boardAt", () => {
     expect(boardAt(buildTimeline(structuredClone(history)))).toEqual(boardAt(buildTimeline(history)));
   });
 });
+
+describe("revision notes", () => {
+  it("keeps the heading and bullet layout of written lines and ignores unknown styles", () => {
+    const ops = buildTimeline([
+      instructor("msg_n", [
+        { ...text("wb_001", "Inside an animal cell"), style: "heading" },
+        { ...text("wb_002", "Nucleus: contains DNA"), style: "bullet" },
+        { ...text("wb_003", "plain line"), style: null },
+        { ...text("wb_004", "odd"), style: "banner" },
+      ]),
+    ]);
+    expect(boardAt(ops).map((item) => [item.text, item.style])).toEqual([
+      ["Inside an animal cell", "heading"],
+      ["Nucleus: contains DNA", "bullet"],
+      ["plain line", undefined],
+      ["odd", undefined],
+    ]);
+  });
+});
