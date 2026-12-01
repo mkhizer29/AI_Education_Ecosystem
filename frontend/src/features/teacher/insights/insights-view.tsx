@@ -20,7 +20,7 @@ import { useTeacherWorkspace } from "../lib/teacher-context";
 import { useApiQuery } from "../lib/use-api-query";
 import { StudentDetail } from "./student-detail";
 import { TeachingPracticeCard } from "./teaching-practice-card";
-import { affectedShare, assignHref } from "./teaching-links";
+import { affectedShare, assignHref, hasClassEvidence } from "./teaching-links";
 
 export function InsightsView() {
   const { classId, topicId, setTopicId, topics, topic, topicName } = useTeacherWorkspace();
@@ -133,7 +133,7 @@ export function InsightsView() {
         <div className="mt-5">
           <QueryView query={insights} subject="Class insights" allowPreview>
             {(data) =>
-              data.misconceptions.length === 0 && data.students_with_attempts === 0 && !data.students_with_tutor_activity ? (
+              !hasClassEvidence(data) ? (
                 <p className="text-sm text-ink-muted" data-testid="no-practice-evidence">
                   No tutor or practice evidence has been recorded for this topic yet.
                 </p>

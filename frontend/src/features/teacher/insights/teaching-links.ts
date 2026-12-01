@@ -7,7 +7,7 @@
  *   that P08 validated against one of that topic's concepts. A lesson linked to the topic whose
  *   content matches none of its concepts (e.g. a CS lecture under a maths topic) is reported as a
  *   possible mismatch and never linked.
- * - Student-side links are made only from REAL insights (never sample data) with attempts.
+ * - Student-side links are made only from REAL insights (never sample data) with learner evidence.
  * - The result is a revision suggestion, never a claim that the lesson caused the mistakes.
  */
 import type { ClassTopicInsights, EvidenceRef, LessonSummary, Recording } from "@/lib/api/types";
@@ -71,6 +71,10 @@ export function lessonCoverage(topicId: string, lessons: LessonInput[], conceptI
     });
 }
 
+export function hasClassEvidence(data: ClassTopicInsights): boolean {
+  return data.students_with_attempts > 0 || (data.students_with_tutor_activity ?? 0) > 0 || data.misconceptions.length > 0;
+}
+
 export function practiceSide(
   insights:
     | { status: "success"; data: ClassTopicInsights; isSample: boolean }
@@ -80,7 +84,7 @@ export function practiceSide(
   if (insights.status !== "success") return insights.status === "error" ? { kind: "unavailable" } : null;
   if (insights.isSample) return { kind: "sample" };
   const data = insights.data;
-  if (data.students_with_attempts === 0) return { kind: "no_attempts" };
+  if (!hasClassEvidence(data)) return { kind: "no_attempts" };
   const focus = data.misconceptions
     .map((m) => ({
       misconception: m,
