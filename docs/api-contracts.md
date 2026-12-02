@@ -239,6 +239,18 @@ codes and test steps: [teacher-library.md](teacher-library.md).
 | GET | `/teacher/library/documents/{document_id}/passages?teacher_id=` | – | `DocumentPassageList` (409 until `ready`) | ✅ |
 | POST | `/teacher/library/questions` | `LibraryQuestionRequest` | `LibraryAnswer` (T02; cites times, pages, slides or sections) | ✅ |
 
+### Lesson plan and coverage — owner Khizer (T03)
+
+Behaviour, statuses and test steps: [teacher-coverage.md](teacher-coverage.md). Owner's `teacher_id`
+required; other teachers get `404`.
+
+| Method | Path | Request | Response | Status |
+|---|---|---|---|---|
+| GET | `/teacher/recordings/{recording_id}/plan?teacher_id=` | – | `LessonPlan` | ✅ |
+| PUT | `/teacher/recordings/{recording_id}/plan` | `UpdateLessonPlanRequest` | `LessonPlan` | ✅ |
+| GET | `/teacher/recordings/{recording_id}/coverage?teacher_id=` | – | `LessonCoverage` (stored; never calls the AI) | ✅ |
+| POST | `/teacher/recordings/{recording_id}/coverage/generate?teacher_id=` | – | `LessonCoverage` (202 background, 200 up to date) | ✅ |
+
 ### Shared learning intelligence — owner Kabeer (P15); consumers Khizer (P06/P10), Aiman
 
 | Method | Path | Request | Response | Status |

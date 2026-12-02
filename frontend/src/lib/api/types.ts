@@ -86,6 +86,17 @@ export type LibraryQuestionRequest = Schemas["LibraryQuestionRequest"];
 export type LibraryAnswer = Schemas["LibraryAnswer"];
 export type LibrarySource = Schemas["LibrarySource"];
 
+// Lesson plans and coverage (Khizer, T03)
+export type LessonPlan = Schemas["LessonPlan"];
+export type UpdateLessonPlanRequest = Schemas["UpdateLessonPlanRequest"];
+export type PlanObjectiveInput = Schemas["PlanObjectiveInput"];
+export type LessonCoverage = Schemas["LessonCoverage"];
+export type LessonCoverageReport = Schemas["LessonCoverageReport"];
+export type LessonEvent = Schemas["LessonEvent"];
+export type ObjectiveCoverage = Schemas["ObjectiveCoverage"];
+export type ObjectiveStatus = ObjectiveCoverage["status"];
+export type TranscriptLimit = LessonCoverageReport["transcript"]["limits"][number];
+
 // Shared learning intelligence (Kabeer)
 export type StudentAttemptHistory = Schemas["StudentAttemptHistory"];
 export type StudentTopicEvidence = Schemas["StudentTopicEvidence"];

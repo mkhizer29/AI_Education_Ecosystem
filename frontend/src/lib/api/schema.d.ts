@@ -608,6 +608,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/recordings/{recording_id}/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [T03] Stored comparison of the plan with the lesson (never calls the AI) */
+        get: operations["get_coverage_api_v1_teacher_recordings__recording_id__coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/recordings/{recording_id}/coverage/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [T03] Compare the plan with the lesson (background; poll the coverage) */
+        post: operations["generate_coverage_api_v1_teacher_recordings__recording_id__coverage_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/recordings/{recording_id}/feedback": {
         parameters: {
             query?: never;
@@ -636,6 +670,24 @@ export interface paths {
         put?: never;
         /** [P10] Generate teaching feedback once (returns the stored feedback if it exists) */
         post: operations["generate_feedback_api_v1_teacher_recordings__recording_id__feedback_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/recordings/{recording_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [T03] Planned objectives of a lesson (saved, else those of its topic) */
+        get: operations["get_plan_api_v1_teacher_recordings__recording_id__plan_get"];
+        /** [T03] Save the planned objectives */
+        put: operations["update_plan_api_v1_teacher_recordings__recording_id__plan_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1823,6 +1875,87 @@ export interface components {
              */
             topic_id: string;
         };
+        /** LessonCoverage */
+        LessonCoverage: {
+            error?: components["schemas"]["ErrorInfo"] | null;
+            /** @description The current plan (a ready report may be older). */
+            plan: components["schemas"]["LessonPlan"];
+            /**
+             * Recording Id
+             * @description Prefixed identifier: `rec_...` (lowercase letters, digits, _).
+             * @example rec_9e8d7c6b5a493827
+             */
+            recording_id: string;
+            report?: components["schemas"]["LessonCoverageReport"] | null;
+            /**
+             * Stale
+             * @description True when the plan or the translated transcript changed since the report.
+             */
+            stale: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_generated" | "generating" | "ready" | "failed";
+        };
+        /** LessonCoverageReport */
+        LessonCoverageReport: {
+            /** Disclaimer */
+            disclaimer: string;
+            /** Events */
+            events: components["schemas"]["LessonEvent"][];
+            /**
+             * Generated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            generated_at: string;
+            /** Objectives */
+            objectives: components["schemas"]["ObjectiveCoverage"][];
+            transcript: components["schemas"]["TranscriptReliability"];
+        };
+        /**
+         * LessonEvent
+         * @description A moment in the lesson. Always has clear transcript evidence.
+         */
+        LessonEvent: {
+            /** Concept Id */
+            concept_id?: string | null;
+            /** Event Id */
+            event_id: string;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceRef"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "concept" | "example" | "exercise";
+            /** Label */
+            label: string;
+            /**
+             * Objective Keys
+             * @description Planned objectives this moment belongs to.
+             */
+            objective_keys: string[];
+        };
+        /** LessonPlan */
+        LessonPlan: {
+            /** Objectives */
+            objectives: components["schemas"]["PlannedObjective"][];
+            /**
+             * Recording Id
+             * @description Prefixed identifier: `rec_...` (lowercase letters, digits, _).
+             * @example rec_9e8d7c6b5a493827
+             */
+            recording_id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "teacher" | "topic" | "none";
+            /** Updated At */
+            updated_at?: string | null;
+        };
         /** LessonRef */
         LessonRef: {
             /**
@@ -2319,6 +2452,42 @@ export interface components {
              */
             resolved: boolean;
         };
+        /** ObjectiveCoverage */
+        ObjectiveCoverage: {
+            /** Event Ids */
+            event_ids: string[];
+            /**
+             * Evidence
+             * @description Where it was taught, practised or mentioned.
+             */
+            evidence: components["schemas"]["EvidenceRef"][];
+            /**
+             * Explanation
+             * @description Why it has this status, in plain words.
+             */
+            explanation: string;
+            /** Key */
+            key: string;
+            /** Objective Id */
+            objective_id?: string | null;
+            /**
+             * Question Ids
+             * @description Curriculum practice questions for this objective (may be empty).
+             */
+            question_ids: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "covered" | "practice_not_found" | "mentioned" | "possible_gap" | "insufficient_evidence";
+            /** Text */
+            text: string;
+            /**
+             * Unclear Evidence
+             * @description Hard-to-hear lines that may be about it. Not counted as evidence.
+             */
+            unclear_evidence: components["schemas"]["EvidenceRef"][];
+        };
         /** PersonalityProfile */
         PersonalityProfile: {
             /** Description */
@@ -2335,6 +2504,31 @@ export interface components {
             /** Tagline */
             tagline: string;
             voice: components["schemas"]["VoiceHints"];
+        };
+        /**
+         * PlanObjectiveInput
+         * @description Either a curriculum objective or the teacher's own words, not both.
+         */
+        PlanObjectiveInput: {
+            /** Objective Id */
+            objective_id?: string | null;
+            /** Text */
+            text?: string | null;
+        };
+        /** PlannedObjective */
+        PlannedObjective: {
+            /**
+             * Key
+             * @description Position in the plan (O1, O2, ...); used by events.
+             */
+            key: string;
+            /**
+             * Objective Id
+             * @description Null for an objective the teacher wrote.
+             */
+            objective_id?: string | null;
+            /** Text */
+            text: string;
         };
         /** PlotAnimation */
         PlotAnimation: {
@@ -3240,6 +3434,22 @@ export interface components {
             /** Segments */
             segments: components["schemas"]["TranscriptSegment"][];
         };
+        /**
+         * TranscriptReliability
+         * @description Whether the transcript is good enough to suspect that something is missing.
+         */
+        TranscriptReliability: {
+            /** Limits */
+            limits: ("little_speech" | "unclear_speech" | "long_gaps" | "untranslated_speech" | "no_moments_found" | "different_subject")[];
+            /** Line Count */
+            line_count: number;
+            /** Longest Gap Ms */
+            longest_gap_ms: number;
+            /** Reliable */
+            reliable: boolean;
+            /** Unclear Line Count */
+            unclear_line_count: number;
+        };
         /** TranscriptSegment */
         TranscriptSegment: {
             /** End Ms */
@@ -3640,6 +3850,20 @@ export interface components {
             title?: string | null;
             /** Topic Id */
             topic_id?: string | null;
+        };
+        /**
+         * UpdateLessonPlanRequest
+         * @description Replaces the plan. An empty list goes back to the topic's objectives.
+         */
+        UpdateLessonPlanRequest: {
+            /** Objectives */
+            objectives: components["schemas"]["PlanObjectiveInput"][];
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
         };
         /**
          * UpdateTutorPreferencesRequest
@@ -6164,6 +6388,139 @@ export interface operations {
             };
         };
     };
+    get_coverage_api_v1_teacher_recordings__recording_id__coverage_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonCoverage"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_coverage_api_v1_teacher_recordings__recording_id__coverage_generate_post: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Already up to date (no AI call). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonCoverage"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonCoverage"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not processed, or already running. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_feedback_api_v1_teacher_recordings__recording_id__feedback_get: {
         parameters: {
             query?: never;
@@ -6291,6 +6648,113 @@ export interface operations {
             };
             /** @description Required AI provider is not configured. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_plan_api_v1_teacher_recordings__recording_id__plan_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonPlan"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_plan_api_v1_teacher_recordings__recording_id__plan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLessonPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonPlan"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

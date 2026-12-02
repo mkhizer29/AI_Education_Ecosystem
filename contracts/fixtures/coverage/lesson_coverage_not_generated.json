@@ -1,0 +1,33 @@
+{
+  "contract": "LessonCoverage",
+  "description": "Nothing made yet.",
+  "example": {
+    "recording_id": "rec_9e8d7c6b5a493827",
+    "status": "not_generated",
+    "error": null,
+    "plan": {
+      "recording_id": "rec_9e8d7c6b5a493827",
+      "source": "topic",
+      "updated_at": null,
+      "objectives": [
+        {
+          "key": "O1",
+          "objective_id": "obj_sle_scale_to_eliminate",
+          "text": "Multiply one equation by a constant so that a variable can be eliminated."
+        },
+        {
+          "key": "O2",
+          "objective_id": "obj_sle_solve_elimination",
+          "text": "Solve a pair of simultaneous linear equations in two unknowns using the elimination method."
+        },
+        {
+          "key": "O3",
+          "objective_id": "obj_sle_verify_solution",
+          "text": "Check a solution by substituting it into both original equations."
+        }
+      ]
+    },
+    "stale": false,
+    "report": null
+  }
+}

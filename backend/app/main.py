@@ -14,7 +14,7 @@ from app.core.logging import RequestLoggingMiddleware, configure_logging
 from app.core.upload_limit import UploadSizeLimitMiddleware
 from app.db.seed import seed_database
 from app.db.session import create_db_engine, create_session_factory, init_db
-from app.domains.teacher import library_service
+from app.domains.teacher import coverage_service, library_service
 from app.domains.teacher.processing_service import recover_interrupted
 
 logger = logging.getLogger("app")
@@ -33,6 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Background processing is in-process: jobs from a previous run cannot still be alive.
         recover_interrupted(app.state.session_factory)
         library_service.recover_interrupted(app.state.session_factory)
+        coverage_service.recover_interrupted(app.state.session_factory)
         yield
         app.state.engine.dispose()
 

@@ -19,6 +19,7 @@ import type {
   TeacherQuestionRequest,
   TranscriptViewMode,
   UpdateDocumentRequest,
+  UpdateLessonPlanRequest,
 } from "@/lib/api/types";
 
 // ---- Platform / curriculum (implemented) ----
@@ -249,6 +250,19 @@ export const generateFeedback = (recordingId: string) =>
   unwrap(
     api.POST("/api/v1/teacher/recordings/{recording_id}/feedback/generate", recordingPath(recordingId)),
   );
+
+// ---- Lesson plan and coverage (T03) ----
+const ownedRecording = (recordingId: string, teacherId: string) => ({
+  params: { path: { recording_id: recordingId }, query: { teacher_id: teacherId } },
+});
+/** Stored comparison only (never triggers an AI call). Includes the current plan. */
+export const getCoverage = (recordingId: string, teacherId: string) =>
+  unwrap(api.GET("/api/v1/teacher/recordings/{recording_id}/coverage", ownedRecording(recordingId, teacherId)));
+/** Explicit teacher action: starts a background comparison (202), or returns the current one (200). */
+export const generateCoverage = (recordingId: string, teacherId: string) =>
+  unwrap(api.POST("/api/v1/teacher/recordings/{recording_id}/coverage/generate", ownedRecording(recordingId, teacherId)));
+export const updateLessonPlan = (recordingId: string, body: UpdateLessonPlanRequest) =>
+  unwrap(api.PUT("/api/v1/teacher/recordings/{recording_id}/plan", { ...recordingPath(recordingId), body }));
 
 // ---- Learning intelligence (P15) ----
 export type RosterResult = { roster: ClassRoster; source: "api" | "dev" };

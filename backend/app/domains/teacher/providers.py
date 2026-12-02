@@ -190,6 +190,12 @@ def _float_or_none(value: Any) -> float | None:
         return None
 
 
+def _error_code(exc: Any) -> str | None:
+    body = getattr(exc, "body", None)
+    body = body.get("error", body) if isinstance(body, dict) else None
+    return body.get("code") if isinstance(body, dict) else None
+
+
 def _translate_groq_error(exc: Exception, what: str) -> ProviderError:
     import groq
 
@@ -207,6 +213,9 @@ def _translate_groq_error(exc: Exception, what: str) -> ProviderError:
         return ProviderError(
             "unavailable", f"Could not reach the {what} provider (network error or timeout)."
         )
+    if isinstance(exc, groq.BadRequestError) and _error_code(exc) == "json_validate_failed":
+        # The model's own output broke the JSON schema: our request was fine.
+        return ProviderError("bad_response", f"The {what} returned output in the wrong format.")
     if isinstance(exc, groq.APIStatusError):
         if exc.status_code >= 500 or exc.status_code == 498:
             return ProviderError(

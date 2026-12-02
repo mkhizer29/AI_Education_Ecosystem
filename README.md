@@ -13,6 +13,7 @@ features are delivered by the Linear issues P01–P16.
 | [docs/team-workflow.md](docs/team-workflow.md) | Who works where, branches, contract changes, PRs |
 | [docs/adaptive-tutor.md](docs/adaptive-tutor.md) | Adaptive AI tutor: teaching engine, personalities, tutor events contract for the classroom/avatar, learning memory, teacher signals |
 | [docs/teacher-library.md](docs/teacher-library.md) | Teaching content library (T01) and Q&A across it (T02): formats, search, limits, test steps |
+| [docs/teacher-coverage.md](docs/teacher-coverage.md) | Lesson coverage (T03): planned objectives compared with a recording |
 | [docs/teacher-processing.md](docs/teacher-processing.md) | Lesson transcription and summaries (P08): Groq keys, FFmpeg, limits, troubleshooting |
 
 ## Requirements

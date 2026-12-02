@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.contracts import (
     common,
+    coverage,
     curriculum,
     instructor,
     learning,
@@ -26,7 +27,17 @@ FIXTURES = sorted(FIXTURE_DIR.rglob("*.json"))
 
 CONTRACTS: dict[str, type[BaseModel]] = {
     name: obj
-    for module in (common, curriculum, instructor, practice, teacher, library, learning, tutor)
+    for module in (
+        common,
+        curriculum,
+        instructor,
+        practice,
+        teacher,
+        library,
+        coverage,
+        learning,
+        tutor,
+    )
     for name, obj in inspect.getmembers(module, inspect.isclass)
     if issubclass(obj, BaseModel) and obj.__module__ == module.__name__
 }

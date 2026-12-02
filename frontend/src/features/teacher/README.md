@@ -14,7 +14,7 @@ recordings/   list + filters (?recording= deep link), detail + status timeline,
               upload form (real progress, cancel) + validation
 library/      content library (T01): list, search, document detail and editing, upload;
               library-state.ts = labels, deep links, URL filters
-analysis/     Summary · Transcript · Feedback panels (evidence chips jump to the transcript);
+analysis/     Summary · Transcript · Coverage · Feedback panels (evidence chips jump to the transcript);
               feedback-state.ts = Feedback tab rules (generate once, poll, topic mismatch)
 assistant/    Virtual TA: everything (library-chat.tsx, T02) or one lesson (ta-chat.tsx, P09),
               both on chat-frame.tsx; library-answer-state.ts = disclosures, source links, scope
@@ -47,6 +47,7 @@ never sets a status locally. See `docs/teacher-processing.md`.
 | Process / retry, live status | `POST …/{id}/process`, polling `GET …/{id}` | P08 Khizer | **live** |
 | Transcript, summary | `GET …/transcript`, `GET …/summary` | P08 Khizer | **live** |
 | Virtual TA (per-recording chat, evidence links) | `POST …/questions` | P09 Khizer | **live** |
+| Lesson plan and coverage | `…/plan`, `…/coverage`, `POST …/coverage/generate` | T03 Khizer | **live** |
 | Teaching feedback (generate once, stored) | `GET …/feedback`, `POST …/feedback/generate` | P10 Khizer | **live** |
 | Content library: search, upload, details, files | `/teacher/library/*` | T01 Khizer | **live** |
 | Virtual TA over everything | `POST /teacher/library/questions` | T02 Khizer | **live** |

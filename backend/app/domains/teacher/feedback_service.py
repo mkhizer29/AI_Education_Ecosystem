@@ -291,10 +291,10 @@ def _renderings(db: Session, recording_id: str) -> tuple[dict[str, str], set[str
     return {**texts["mixed"], **texts["english"]}, flagged
 
 
-def load_input(db: Session, row: RecordingRow) -> FeedbackInput:
-    segments = transcription_service.load_segments(db, row.id)
-    quality = transcription_service.load_quality(db, row.id)
-    renderings, flagged = _renderings(db, row.id)
+def load_lines(db: Session, recording_id: str) -> list[FeedbackLine]:
+    segments = transcription_service.load_segments(db, recording_id)
+    quality = transcription_service.load_quality(db, recording_id)
+    renderings, flagged = _renderings(db, recording_id)
     lines = []
     for seg in segments:
         q = quality.get(seg.id)
@@ -315,6 +315,11 @@ def load_input(db: Session, row: RecordingRow) -> FeedbackInput:
                 uncertain=low or seg.id in flagged,
             )
         )
+    return lines
+
+
+def load_input(db: Session, row: RecordingRow) -> FeedbackInput:
+    lines = load_lines(db, row.id)
     summary = LessonSummary.model_validate(row.summary) if row.summary else None
     objectives = (
         {
@@ -351,7 +356,7 @@ def _clock(ms: int) -> str:
     return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes:02d}:{secs:02d}"
 
 
-def _line_block(line: FeedbackLine) -> str:
+def line_block(line: FeedbackLine) -> str:
     flag = " (uncertain)" if line.uncertain else ""
     block = f"[{line.ref} {_clock(line.start_ms)}] {line.text.strip()}{flag}"
     if line.rendering:
@@ -359,11 +364,11 @@ def _line_block(line: FeedbackLine) -> str:
     return block
 
 
-def _parts(lines: list[FeedbackLine]) -> list[list[str]]:
+def split_parts(lines: list[FeedbackLine]) -> list[list[str]]:
     parts: list[list[str]] = [[]]
     size = 0
     for line in lines:
-        block = _line_block(line)[:MAX_TRANSCRIPT_CHARS]
+        block = line_block(line)[:MAX_TRANSCRIPT_CHARS]
         if parts[-1] and size + len(block) + 1 > MAX_TRANSCRIPT_CHARS:
             parts.append([])
             size = 0
@@ -538,7 +543,7 @@ def build_feedback(llm: JsonLLM, data: FeedbackInput) -> TeachingFeedback:
         )
 
     header = _header(data)
-    parts = _parts(data.lines)
+    parts = split_parts(data.lines)
     if len(parts) == 1:
         raw = _call(
             llm,

@@ -2813,6 +2813,225 @@
         "title": "LessonContext",
         "type": "object"
       },
+      "LessonCoverage": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan": {
+            "$ref": "#/components/schemas/LessonPlan",
+            "description": "The current plan (a ready report may be older)."
+          },
+          "recording_id": {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "rec_9e8d7c6b5a493827"
+            ],
+            "maxLength": 80,
+            "pattern": "^rec_[a-z0-9_]+$",
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonCoverageReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stale": {
+            "description": "True when the plan or the translated transcript changed since the report.",
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "not_generated",
+              "generating",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recording_id",
+          "status",
+          "plan",
+          "stale"
+        ],
+        "title": "LessonCoverage",
+        "type": "object"
+      },
+      "LessonCoverageReport": {
+        "additionalProperties": false,
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/LessonEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "generated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "objectives": {
+            "items": {
+              "$ref": "#/components/schemas/ObjectiveCoverage"
+            },
+            "title": "Objectives",
+            "type": "array"
+          },
+          "transcript": {
+            "$ref": "#/components/schemas/TranscriptReliability"
+          }
+        },
+        "required": [
+          "objectives",
+          "events",
+          "transcript",
+          "disclaimer",
+          "generated_at"
+        ],
+        "title": "LessonCoverageReport",
+        "type": "object"
+      },
+      "LessonEvent": {
+        "additionalProperties": false,
+        "description": "A moment in the lesson. Always has clear transcript evidence.",
+        "properties": {
+          "concept_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `concept_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "concept_elimination_method"
+                ],
+                "maxLength": 80,
+                "pattern": "^concept_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id"
+          },
+          "event_id": {
+            "pattern": "^E\\d{1,3}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRef"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "concept",
+              "example",
+              "exercise"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "objective_keys": {
+            "description": "Planned objectives this moment belongs to.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Objective Keys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "event_id",
+          "kind",
+          "label",
+          "objective_keys",
+          "evidence"
+        ],
+        "title": "LessonEvent",
+        "type": "object"
+      },
+      "LessonPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "objectives": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedObjective"
+            },
+            "title": "Objectives",
+            "type": "array"
+          },
+          "recording_id": {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "rec_9e8d7c6b5a493827"
+            ],
+            "maxLength": 80,
+            "pattern": "^rec_[a-z0-9_]+$",
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "teacher",
+              "topic",
+              "none"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "recording_id",
+          "source",
+          "objectives"
+        ],
+        "title": "LessonPlan",
+        "type": "object"
+      },
       "LessonRef": {
         "additionalProperties": false,
         "properties": {
@@ -4107,6 +4326,101 @@
         "title": "MisconceptionRecord",
         "type": "object"
       },
+      "ObjectiveCoverage": {
+        "additionalProperties": false,
+        "properties": {
+          "event_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Event Ids",
+            "type": "array"
+          },
+          "evidence": {
+            "description": "Where it was taught, practised or mentioned.",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRef"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "explanation": {
+            "description": "Why it has this status, in plain words.",
+            "title": "Explanation",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "objective_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "obj_sle_solve_elimination"
+                ],
+                "maxLength": 80,
+                "pattern": "^obj_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Id"
+          },
+          "question_ids": {
+            "description": "Curriculum practice questions for this objective (may be empty).",
+            "items": {
+              "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+              "examples": [
+                "q_sle_001"
+              ],
+              "maxLength": 80,
+              "pattern": "^q_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Question Ids",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "covered",
+              "practice_not_found",
+              "mentioned",
+              "possible_gap",
+              "insufficient_evidence"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "unclear_evidence": {
+            "description": "Hard-to-hear lines that may be about it. Not counted as evidence.",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRef"
+            },
+            "title": "Unclear Evidence",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "text",
+          "status",
+          "explanation",
+          "event_ids",
+          "evidence",
+          "unclear_evidence",
+          "question_ids"
+        ],
+        "title": "ObjectiveCoverage",
+        "type": "object"
+      },
       "PersonalityProfile": {
         "additionalProperties": false,
         "properties": {
@@ -4150,6 +4464,83 @@
           "voice"
         ],
         "title": "PersonalityProfile",
+        "type": "object"
+      },
+      "PlanObjectiveInput": {
+        "additionalProperties": false,
+        "description": "Either a curriculum objective or the teacher's own words, not both.",
+        "properties": {
+          "objective_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "obj_sle_solve_elimination"
+                ],
+                "maxLength": 80,
+                "pattern": "^obj_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Id"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "title": "PlanObjectiveInput",
+        "type": "object"
+      },
+      "PlannedObjective": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "Position in the plan (O1, O2, ...); used by events.",
+            "pattern": "^O\\d{1,2}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "objective_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "obj_sle_solve_elimination"
+                ],
+                "maxLength": 80,
+                "pattern": "^obj_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for an objective the teacher wrote.",
+            "title": "Objective Id"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "text"
+        ],
+        "title": "PlannedObjective",
         "type": "object"
       },
       "PlotAnimation": {
@@ -6446,6 +6837,55 @@
         "title": "Transcript",
         "type": "object"
       },
+      "TranscriptReliability": {
+        "additionalProperties": false,
+        "description": "Whether the transcript is good enough to suspect that something is missing.",
+        "properties": {
+          "limits": {
+            "items": {
+              "enum": [
+                "little_speech",
+                "unclear_speech",
+                "long_gaps",
+                "untranslated_speech",
+                "no_moments_found",
+                "different_subject"
+              ],
+              "type": "string"
+            },
+            "title": "Limits",
+            "type": "array"
+          },
+          "line_count": {
+            "minimum": 0.0,
+            "title": "Line Count",
+            "type": "integer"
+          },
+          "longest_gap_ms": {
+            "minimum": 0.0,
+            "title": "Longest Gap Ms",
+            "type": "integer"
+          },
+          "reliable": {
+            "title": "Reliable",
+            "type": "boolean"
+          },
+          "unclear_line_count": {
+            "minimum": 0.0,
+            "title": "Unclear Line Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reliable",
+          "limits",
+          "line_count",
+          "unclear_line_count",
+          "longest_gap_ms"
+        ],
+        "title": "TranscriptReliability",
+        "type": "object"
+      },
       "TranscriptSegment": {
         "additionalProperties": false,
         "properties": {
@@ -7543,6 +7983,36 @@
           "teacher_id"
         ],
         "title": "UpdateDocumentRequest",
+        "type": "object"
+      },
+      "UpdateLessonPlanRequest": {
+        "additionalProperties": false,
+        "description": "Replaces the plan. An empty list goes back to the topic's objectives.",
+        "properties": {
+          "objectives": {
+            "items": {
+              "$ref": "#/components/schemas/PlanObjectiveInput"
+            },
+            "maxItems": 12,
+            "title": "Objectives",
+            "type": "array"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "teacher_id",
+          "objectives"
+        ],
+        "title": "UpdateLessonPlanRequest",
         "type": "object"
       },
       "UpdateTutorPreferencesRequest": {
@@ -11309,6 +11779,206 @@
         ]
       }
     },
+    "/api/v1/teacher/recordings/{recording_id}/coverage": {
+      "get": {
+        "operationId": "get_coverage_api_v1_teacher_recordings__recording_id__coverage_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "in": "query",
+            "name": "teacher_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+              "examples": [
+                "tch_demo_khan"
+              ],
+              "maxLength": 80,
+              "pattern": "^tch_[a-z0-9_]+$",
+              "title": "Teacher Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonCoverage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[T03] Stored comparison of the plan with the lesson (never calls the AI)",
+        "tags": [
+          "coverage"
+        ]
+      }
+    },
+    "/api/v1/teacher/recordings/{recording_id}/coverage/generate": {
+      "post": {
+        "operationId": "generate_coverage_api_v1_teacher_recordings__recording_id__coverage_generate_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "in": "query",
+            "name": "teacher_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+              "examples": [
+                "tch_demo_khan"
+              ],
+              "maxLength": 80,
+              "pattern": "^tch_[a-z0-9_]+$",
+              "title": "Teacher Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonCoverage"
+                }
+              }
+            },
+            "description": "Already up to date (no AI call)."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonCoverage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not processed, or already running."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "AI provider is not configured."
+          }
+        },
+        "summary": "[T03] Compare the plan with the lesson (background; poll the coverage)",
+        "tags": [
+          "coverage"
+        ]
+      }
+    },
     "/api/v1/teacher/recordings/{recording_id}/feedback": {
       "get": {
         "operationId": "get_feedback_api_v1_teacher_recordings__recording_id__feedback_get",
@@ -11484,6 +12154,168 @@
         "summary": "[P10] Generate teaching feedback once (returns the stored feedback if it exists)",
         "tags": [
           "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/recordings/{recording_id}/plan": {
+      "get": {
+        "operationId": "get_plan_api_v1_teacher_recordings__recording_id__plan_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "in": "query",
+            "name": "teacher_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+              "examples": [
+                "tch_demo_khan"
+              ],
+              "maxLength": 80,
+              "pattern": "^tch_[a-z0-9_]+$",
+              "title": "Teacher Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonPlan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[T03] Planned objectives of a lesson (saved, else those of its topic)",
+        "tags": [
+          "coverage"
+        ]
+      },
+      "put": {
+        "operationId": "update_plan_api_v1_teacher_recordings__recording_id__plan_put",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "recording_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+              "examples": [
+                "rec_9e8d7c6b5a493827"
+              ],
+              "maxLength": 80,
+              "pattern": "^rec_[a-z0-9_]+$",
+              "title": "Recording Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLessonPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonPlan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[T03] Save the planned objectives",
+        "tags": [
+          "coverage"
         ]
       }
     },

@@ -1,6 +1,6 @@
 "use client";
 
-import { AudioLines, CloudUpload, FileText, Lightbulb, ListChecks, Sparkles } from "lucide-react";
+import { AudioLines, CloudUpload, FileText, Lightbulb, ListChecks, Sparkles, Target } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
@@ -19,16 +19,18 @@ import { useTeacherWorkspace } from "../lib/teacher-context";
 import { processingMessage } from "../recordings/processing-state";
 import { usePolledRecording } from "../recordings/use-polled-recording";
 import { useRecordings } from "../recordings/use-recordings";
+import { CoveragePanel } from "./coverage-panel";
 import { FeedbackPanel } from "./feedback-panel";
 import { SummaryPanel } from "./summary-panel";
 import { TranscriptPanel } from "./transcript-panel";
 import { parseViewMode } from "./transcript-view-state";
 
-type AnalysisTab = "transcript" | "summary" | "feedback" | "assistant";
+type AnalysisTab = "transcript" | "summary" | "coverage" | "feedback" | "assistant";
 
 const TABS: TabItem<AnalysisTab>[] = [
   { id: "summary", label: "Summary", icon: <ListChecks className="size-4" aria-hidden /> },
   { id: "transcript", label: "Transcript", icon: <FileText className="size-4" aria-hidden /> },
+  { id: "coverage", label: "Coverage", icon: <Target className="size-4" aria-hidden /> },
   { id: "feedback", label: "Feedback", icon: <Lightbulb className="size-4" aria-hidden /> },
   { id: "assistant", label: "Virtual TA", icon: <Sparkles className="size-4" aria-hidden /> },
 ];
@@ -132,6 +134,14 @@ function Workspace({ recordings, isSample }: { recordings: Recording[]; isSample
           {tab === "summary" && (
             <SummaryPanel recording={recording} onJump={jumpToEvidence} onProcessStarted={adoptRecording} />
           )}
+          {tab === "coverage" && (
+            <CoveragePanel
+              key={recording.recording_id}
+              recording={recording}
+              onJump={jumpToEvidence}
+              onProcessStarted={adoptRecording}
+            />
+          )}
           {tab === "feedback" && (
             <FeedbackPanel
               key={recording.recording_id}
@@ -156,7 +166,7 @@ export function AnalysisView() {
       <PageHeader
         eyebrow="Lesson analysis"
         title="Understand what you taught"
-        description="Transcript, summary and evidence-linked feedback for each lesson — plus a Virtual TA that answers from the recording."
+        description="Transcript, summary, coverage of your plan and evidence-linked feedback for each lesson — plus a Virtual TA that answers from the recording."
       />
       <QueryView query={recordings} subject="Lesson recordings (needed for analysis)" allowPreview>
         {(data, isSample) =>

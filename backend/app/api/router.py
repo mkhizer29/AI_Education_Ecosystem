@@ -7,7 +7,7 @@ from app.api.deps import COMMON_ERROR_RESPONSES
 from app.domains.dev import router as dev
 from app.domains.instructor import router as instructor
 from app.domains.learning import curriculum_router, practice_router, progress_router
-from app.domains.teacher import library_router
+from app.domains.teacher import coverage_router, library_router
 from app.domains.teacher import router as teacher
 from app.domains.tutor import router as tutor
 
@@ -23,6 +23,7 @@ def build_api_router(include_dev: bool) -> APIRouter:
     api.include_router(progress_router.router)
     api.include_router(teacher.router)
     api.include_router(library_router.router)
+    api.include_router(coverage_router.router)
     api.include_router(tutor.router)
     if include_dev:
         api.include_router(dev.router)
