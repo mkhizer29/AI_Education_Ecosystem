@@ -356,7 +356,7 @@ def test_request_far_over_limit_is_rejected_before_parsing(small_limit_client) -
 def test_streaming_copy_enforces_limit_and_cleans_up(tmp_path: Path) -> None:
     destination = tmp_path / "rec_test.mp3"
     with pytest.raises(service.AppError) as excinfo:
-        service._stream_to_disk(
+        service.stream_to_disk(
             io.BytesIO(b"x" * (3 * service.CHUNK_SIZE)), destination, 2 * service.CHUNK_SIZE, 2
         )
     assert excinfo.value.status_code == 413
@@ -418,7 +418,7 @@ def test_existing_file_is_never_overwritten(tmp_path: Path) -> None:
     destination = tmp_path / "rec_taken.mp3"
     destination.write_bytes(b"original")
     with pytest.raises(FileExistsError):
-        service._stream_to_disk(io.BytesIO(MP3), destination, 10_000, 1)
+        service.stream_to_disk(io.BytesIO(MP3), destination, 10_000, 1)
     assert destination.read_bytes() == b"original"
 
 

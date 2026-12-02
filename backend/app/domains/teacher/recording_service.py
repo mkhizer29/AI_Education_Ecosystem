@@ -81,7 +81,7 @@ GENERIC_CONTENT_TYPES = frozenset({"", "application/octet-stream"})
 SUPPORTED_LABEL = ", ".join(f.label for f in SUPPORTED_FORMATS.values())
 
 
-def _file_error(message: str, error_type: str, status_code: int = 422) -> AppError:
+def file_error(message: str, error_type: str, status_code: int = 422) -> AppError:
     """Same envelope shape as request validation, pointing at the `file` form field."""
     code = "validation_error" if status_code == 422 else "bad_request"
     return AppError(
@@ -92,13 +92,13 @@ def _file_error(message: str, error_type: str, status_code: int = 422) -> AppErr
     )
 
 
-def _file_too_large(max_mb: int) -> AppError:
-    return _file_error(
+def file_too_large(max_mb: int) -> AppError:
+    return file_error(
         f"The file is larger than the {max_mb} MB upload limit.", "file_too_large", status_code=413
     )
 
 
-def _reference_error(field: str, message: str) -> AppError:
+def reference_error(field: str, message: str) -> AppError:
     return AppError(
         422,
         "validation_error",
@@ -155,7 +155,7 @@ def resolve_format(filename: str, content_type: str | None) -> tuple[MediaFormat
     """Return the media format and the content type to store, or raise a 422 file error."""
     fmt = SUPPORTED_FORMATS.get(_extension(filename))
     if fmt is None:
-        raise _file_error(
+        raise file_error(
             f"Unsupported file type. Upload one of: {SUPPORTED_LABEL}.", "unsupported_file_type"
         )
     declared = (content_type or "").split(";")[0].strip().lower()
@@ -163,7 +163,7 @@ def resolve_format(filename: str, content_type: str | None) -> tuple[MediaFormat
         return fmt, declared
     if declared in GENERIC_CONTENT_TYPES:
         return fmt, fmt.canonical_type
-    raise _file_error(
+    raise file_error(
         f"The file's content type ({declared}) does not match a .{fmt.extension} file.",
         "content_type_mismatch",
     )
@@ -188,14 +188,14 @@ def recording_file_path(settings: Settings, row: RecordingRow) -> Path:
     return path
 
 
-def _remove_quietly(path: Path) -> None:
+def remove_quietly(path: Path) -> None:
     try:
         path.unlink(missing_ok=True)
     except OSError:
         logger.warning("Could not remove partial upload %s", path, exc_info=True)
 
 
-def _stream_to_disk(source: BinaryIO, destination: Path, max_bytes: int, max_mb: int) -> int:
+def stream_to_disk(source: BinaryIO, destination: Path, max_bytes: int, max_mb: int) -> int:
     """Copy `source` to a new file in bounded chunks. Returns the byte count.
 
     The destination is created exclusively (never overwrites) and removed on any failure.
@@ -208,10 +208,10 @@ def _stream_to_disk(source: BinaryIO, destination: Path, max_bytes: int, max_mb:
             while chunk := source.read(CHUNK_SIZE):
                 written += len(chunk)
                 if written > max_bytes:
-                    raise _file_too_large(max_mb)
+                    raise file_too_large(max_mb)
                 out.write(chunk)
     except BaseException:
-        _remove_quietly(destination)  # only reached once *we* created the file
+        remove_quietly(destination)  # only reached once *we* created the file
         raise
     return written
 
@@ -271,19 +271,22 @@ def list_recordings(
 # --- Upload --------------------------------------------------------------------------------
 
 
-def _check_references(db: Session, teacher_id: str, class_id: str, topic_id: str | None) -> None:
+def check_references(
+    db: Session, teacher_id: str, class_id: str | None, topic_id: str | None
+) -> None:
     teacher = db.get(UserRow, teacher_id)
     if teacher is None or teacher.role != "teacher":
-        raise _reference_error("teacher_id", f"Teacher '{teacher_id}' was not found.")
-    klass = db.get(ClassRow, class_id)
-    if klass is None:
-        raise _reference_error("class_id", f"Class '{class_id}' was not found.")
-    if klass.teacher_id != teacher_id:
-        raise _reference_error(
-            "class_id", f"Class '{class_id}' does not belong to teacher '{teacher_id}'."
-        )
+        raise reference_error("teacher_id", f"Teacher '{teacher_id}' was not found.")
+    if class_id is not None:
+        klass = db.get(ClassRow, class_id)
+        if klass is None:
+            raise reference_error("class_id", f"Class '{class_id}' was not found.")
+        if klass.teacher_id != teacher_id:
+            raise reference_error(
+                "class_id", f"Class '{class_id}' does not belong to teacher '{teacher_id}'."
+            )
     if topic_id is not None and db.get(TopicRow, topic_id) is None:
-        raise _reference_error("topic_id", f"Topic '{topic_id}' was not found.")
+        raise reference_error("topic_id", f"Topic '{topic_id}' was not found.")
 
 
 def create_recording(
@@ -302,21 +305,21 @@ def create_recording(
     """Validate, store the file, then persist metadata. Leaves no file or row behind on failure."""
     title = title.strip()
     if not title:
-        raise _reference_error("title", "Title must not be blank.")
-    _check_references(db, teacher_id, class_id, topic_id)
+        raise reference_error("title", "Title must not be blank.")
+    check_references(db, teacher_id, class_id, topic_id)
 
     original_filename = sanitize_filename(filename)
     fmt, stored_type = resolve_format(original_filename, content_type)
 
     max_bytes = settings.max_upload_mb * 1024 * 1024
     if declared_size is not None and declared_size > max_bytes:
-        raise _file_too_large(settings.max_upload_mb)
+        raise file_too_large(settings.max_upload_mb)
 
     head = source.read(SIGNATURE_BYTES)
     if not head:
-        raise _file_error("The file is empty.", "empty_file")
+        raise file_error("The file is empty.", "empty_file")
     if not _matches_signature(fmt.extension, head):
-        raise _file_error(
+        raise file_error(
             f"The file does not look like a valid {fmt.label} recording.", "invalid_signature"
         )
     source.seek(0)
@@ -329,7 +332,7 @@ def create_recording(
         raise AppError(500, "internal_error", "Could not determine a safe storage path.")
     destination.parent.mkdir(parents=True, exist_ok=True)
 
-    size_bytes = _stream_to_disk(source, destination, max_bytes, settings.max_upload_mb)
+    size_bytes = stream_to_disk(source, destination, max_bytes, settings.max_upload_mb)
 
     row = RecordingRow(
         id=recording_id,
@@ -349,7 +352,7 @@ def create_recording(
         db.commit()
     except BaseException:
         db.rollback()
-        _remove_quietly(destination)
+        remove_quietly(destination)
         raise
     db.refresh(row)
     logger.info("Stored recording %s (%d bytes) for %s", recording_id, size_bytes, teacher_id)

@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     seed_on_startup: bool = True
     file_storage_dir: str = "./data/uploads"
     max_upload_mb: int = Field(default=200, ge=1)
+    # Library documents (PDF, PowerPoint, Word, text); recordings use MAX_UPLOAD_MB.
+    max_document_mb: int = Field(default=25, ge=1)
 
     # --- AI providers (all optional; leave blank until a provider is chosen) ---
     llm_provider: str = ""

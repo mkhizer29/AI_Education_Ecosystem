@@ -12,8 +12,12 @@ import { api, ApiError, unwrap } from "@/lib/api/client";
 import type {
   ClassRoster,
   CreateRevisionAssignmentRequest,
+  DocumentCategory,
+  LibraryCategory,
+  LibraryStatus,
   TeacherQuestionRequest,
   TranscriptViewMode,
+  UpdateDocumentRequest,
 } from "@/lib/api/types";
 
 // ---- Platform / curriculum (implemented) ----
@@ -116,6 +120,84 @@ export const uploadRecording = (input: UploadRecordingInput) => {
         title: input.title,
         topic_id: input.topicId,
       },
+      bodySerializer: () => form,
+      fetch: progressFetch(form, input.onProgress, input.signal),
+    }),
+  );
+};
+
+// ---- Content library (T01) ----
+export const listLibrary = (
+  teacherId: string,
+  f: {
+    q: string;
+    category: LibraryCategory | "";
+    topicId: string;
+    classId: string;
+    status: LibraryStatus | "";
+    limit: number;
+    offset: number;
+  },
+) =>
+  unwrap(
+    api.GET("/api/v1/teacher/library/items", {
+      params: {
+        query: {
+          teacher_id: teacherId,
+          q: f.q || undefined,
+          category: f.category || undefined,
+          topic_id: f.topicId || undefined,
+          class_id: f.classId || undefined,
+          status: f.status || undefined,
+          limit: f.limit,
+          offset: f.offset,
+        },
+      },
+    }),
+  );
+
+const documentParams = (documentId: string, teacherId: string) => ({
+  params: { path: { document_id: documentId }, query: { teacher_id: teacherId } },
+});
+
+export const getDocument = (documentId: string, teacherId: string) =>
+  unwrap(api.GET("/api/v1/teacher/library/documents/{document_id}", documentParams(documentId, teacherId)));
+export const getPassages = (documentId: string, teacherId: string) =>
+  unwrap(api.GET("/api/v1/teacher/library/documents/{document_id}/passages", documentParams(documentId, teacherId)));
+export const retryDocument = (documentId: string, teacherId: string) =>
+  unwrap(api.POST("/api/v1/teacher/library/documents/{document_id}/process", documentParams(documentId, teacherId)));
+export const updateDocument = (documentId: string, body: UpdateDocumentRequest) =>
+  unwrap(
+    api.PATCH("/api/v1/teacher/library/documents/{document_id}", {
+      params: { path: { document_id: documentId } },
+      body,
+    }),
+  );
+
+export type UploadDocumentInput = {
+  file: File;
+  teacherId: string;
+  title: string;
+  classId: string | null;
+  /** Null: detected from the content. */
+  topicId: string | null;
+  category: DocumentCategory | null;
+  onProgress?: (progress: UploadProgress) => void;
+  signal?: AbortSignal;
+};
+
+export const uploadDocument = (input: UploadDocumentInput) => {
+  const form = new FormData();
+  form.append("file", input.file, input.file.name);
+  form.append("teacher_id", input.teacherId);
+  form.append("title", input.title);
+  if (input.classId) form.append("class_id", input.classId);
+  if (input.topicId) form.append("topic_id", input.topicId);
+  if (input.category) form.append("category", input.category);
+  return unwrap(
+    api.POST("/api/v1/teacher/library/documents", {
+      // Typed against the contract; the generated schema types binary uploads as `string`.
+      body: { file: input.file as unknown as string, teacher_id: input.teacherId, title: input.title },
       bodySerializer: () => form,
       fetch: progressFetch(form, input.onProgress, input.signal),
     }),

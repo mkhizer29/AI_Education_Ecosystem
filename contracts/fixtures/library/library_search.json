@@ -1,0 +1,80 @@
+{
+  "contract": "LibraryItemList",
+  "description": "Search for 'coefficients' across recordings and documents.",
+  "example": {
+    "items": [
+      {
+        "item_type": "document",
+        "recording_id": null,
+        "document_id": "doc_6f5e4d3c2b1a0918",
+        "teacher_id": "tch_demo_khan",
+        "class_id": "cls_demo_grade10",
+        "topic_id": "topic_simultaneous_linear_equations",
+        "topic_source": "auto",
+        "category": "worksheet",
+        "category_source": "auto",
+        "title": "Elimination worksheet",
+        "original_filename": "elimination-worksheet.pdf",
+        "content_type": "application/pdf",
+        "size_bytes": 184320,
+        "status": "ready",
+        "error": null,
+        "key_terms": [
+          "linear equations",
+          "elimination"
+        ],
+        "created_at": "2026-12-01T09:00:00Z",
+        "updated_at": "2026-12-01T09:00:02Z",
+        "matches": [
+          {
+            "kind": "passage",
+            "segment_id": null,
+            "start_ms": null,
+            "end_ms": null,
+            "passage_id": "psg_doc_6f5e4d3c2b1a0918_0001",
+            "locator_type": "page",
+            "number": 2,
+            "snippet": "Multiply one equation so the coefficients match, then subtract."
+          }
+        ]
+      },
+      {
+        "item_type": "recording",
+        "recording_id": "rec_9e8d7c6b5a493827",
+        "document_id": null,
+        "teacher_id": "tch_demo_khan",
+        "class_id": "cls_demo_grade10",
+        "topic_id": "topic_simultaneous_linear_equations",
+        "topic_source": "teacher",
+        "category": "recording",
+        "category_source": "teacher",
+        "title": "Simultaneous equations (Week 6)",
+        "original_filename": "week6-elimination.mp3",
+        "content_type": "audio/mpeg",
+        "size_bytes": 4823112,
+        "status": "ready",
+        "error": null,
+        "key_terms": [
+          "Elimination method"
+        ],
+        "created_at": "2026-12-01T09:00:00Z",
+        "updated_at": "2026-12-01T09:00:02Z",
+        "matches": [
+          {
+            "kind": "transcript",
+            "segment_id": "seg_rec_9e8d7c6b5a493827_0012",
+            "start_ms": 83500,
+            "end_ms": 89000,
+            "passage_id": null,
+            "locator_type": null,
+            "number": null,
+            "snippet": "Now make the coefficients equal before you subtract."
+          }
+        ]
+      }
+    ],
+    "total": 2,
+    "limit": 50,
+    "offset": 0
+  }
+}

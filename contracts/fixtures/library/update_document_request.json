@@ -1,0 +1,9 @@
+{
+  "contract": "UpdateDocumentRequest",
+  "description": "Correct a detected category and clear the topic.",
+  "example": {
+    "teacher_id": "tch_demo_khan",
+    "category": "notes",
+    "topic_id": null
+  }
+}

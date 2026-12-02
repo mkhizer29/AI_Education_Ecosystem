@@ -70,6 +70,19 @@ export type TeacherAnswer = Schemas["TeacherAnswer"];
 export type TeachingFeedback = Schemas["TeachingFeedback"];
 export type TeachingObservation = Schemas["TeachingObservation"];
 
+// Teaching content library (Khizer, T01)
+export type LibraryDocument = Schemas["LibraryDocument"];
+export type DocumentCategory = LibraryDocument["category"];
+export type LabelSource = LibraryDocument["category_source"];
+export type LocatorType = LibraryDocument["locator_type"];
+export type DocumentPassage = Schemas["DocumentPassage"];
+export type DocumentPassageList = Schemas["DocumentPassageList"];
+export type UpdateDocumentRequest = Schemas["UpdateDocumentRequest"];
+export type LibraryItem = Schemas["LibraryItem"];
+export type LibraryCategory = LibraryItem["category"];
+export type LibraryStatus = LibraryItem["status"];
+export type LibraryMatch = Schemas["LibraryMatch"];
+
 // Shared learning intelligence (Kabeer)
 export type StudentAttemptHistory = Schemas["StudentAttemptHistory"];
 export type StudentTopicEvidence = Schemas["StudentTopicEvidence"];

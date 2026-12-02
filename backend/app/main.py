@@ -14,6 +14,7 @@ from app.core.logging import RequestLoggingMiddleware, configure_logging
 from app.core.upload_limit import UploadSizeLimitMiddleware
 from app.db.seed import seed_database
 from app.db.session import create_db_engine, create_session_factory, init_db
+from app.domains.teacher import library_service
 from app.domains.teacher.processing_service import recover_interrupted
 
 logger = logging.getLogger("app")
@@ -31,6 +32,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             logger.info("Seeded empty database with sample data.")
         # Background processing is in-process: jobs from a previous run cannot still be alive.
         recover_interrupted(app.state.session_factory)
+        library_service.recover_interrupted(app.state.session_factory)
         yield
         app.state.engine.dispose()
 
@@ -49,6 +51,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         UploadSizeLimitMiddleware,
         paths={"/api/v1/teacher/recordings"},
         max_file_mb=settings.max_upload_mb,
+    )
+    app.add_middleware(
+        UploadSizeLimitMiddleware,
+        paths={"/api/v1/teacher/library/documents"},
+        max_file_mb=settings.max_document_mb,
     )
     app.add_middleware(RequestLoggingMiddleware)
     app.add_middleware(

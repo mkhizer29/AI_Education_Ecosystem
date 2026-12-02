@@ -9,6 +9,8 @@ python-multipart==0.0.34
 # (used when ffmpeg is not on PATH; see docs/teacher-processing.md).
 groq==1.7.0
 imageio-ffmpeg==0.8.1
+# T01 content library: PDF text (PowerPoint/Word are read with the standard library).
+pypdf==7.2.0
 # P13 symbolic step checking.
 sympy==1.14.0
 # LLM provider SDK for the student instructor (P02); only imported when LLM_PROVIDER=anthropic.

@@ -1,0 +1,28 @@
+{
+  "contract": "LibraryDocument",
+  "description": "Text read; category and topic detected from the content.",
+  "example": {
+    "document_id": "doc_6f5e4d3c2b1a0918",
+    "teacher_id": "tch_demo_khan",
+    "class_id": "cls_demo_grade10",
+    "topic_id": "topic_simultaneous_linear_equations",
+    "topic_source": "auto",
+    "category": "worksheet",
+    "category_source": "auto",
+    "title": "Elimination worksheet",
+    "original_filename": "elimination-worksheet.pdf",
+    "format": "pdf",
+    "content_type": "application/pdf",
+    "size_bytes": 184320,
+    "status": "ready",
+    "error": null,
+    "locator_type": "page",
+    "unit_count": 2,
+    "key_terms": [
+      "linear equations",
+      "elimination"
+    ],
+    "created_at": "2026-12-01T09:00:00Z",
+    "updated_at": "2026-12-01T09:00:02Z"
+  }
+}

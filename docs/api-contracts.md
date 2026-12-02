@@ -40,6 +40,7 @@ issue) — the request/response shape of 🚧 endpoints is final; only the behav
 | `ses_` `msg_` | lesson session, chat message | instructor service (P02) |
 | `att_` `step_` `hint_` `ann_` | attempt, submitted step, hint, annotation | practice service (P13–P15) / client (`ann_`) |
 | `rec_` `seg_` `obs_` | recording, transcript segment, teaching observation | teacher service (P07–P10) |
+| `doc_` `psg_` | library document, document passage | library service (T01) |
 | `asg_` | revision assignment | learning service (P15) |
 | `wb_` | whiteboard action (unique within a message) | instructor service (P02) |
 
@@ -73,7 +74,7 @@ Every non-2xx response:
 | 400 | `bad_request` | Malformed request not covered by validation. |
 | 404 | `not_found` | Unknown resource or route. |
 | 409 | `conflict` | State conflict (e.g. completing a completed attempt). |
-| 413 | `bad_request` | Upload larger than `MAX_UPLOAD_MB` (`details.errors[]` as for 422). |
+| 413 | `bad_request` | Upload larger than `MAX_UPLOAD_MB` (documents: `MAX_DOCUMENT_MB`) (`details.errors[]` as for 422). |
 | 422 | `validation_error` | Body/path/query failed validation. `details.errors[]` has `loc`, `msg`, `type`. |
 | 500 | `internal_error` | Unexpected failure (logged server-side). |
 | 501 | `not_implemented` | Placeholder endpoint. `details.issue` = Linear issue, `details.owner` = teammate. |
@@ -221,6 +222,21 @@ P05 drawing strokes use `kind: "freehand"` (pen) or `"highlight"` (highlighter),
 Coordinates are in units of 1/1000 of the surface width (y too), so marks stay aligned when
 the surface is resized. Clients keep annotations with any other `format`/`kind` unchanged when
 they save, so future annotation types aren't lost.
+
+### Teaching content library — owner Khizer (T01)
+
+All need the owning `teacher_id` (query, form or body); other teachers get `404`. Behaviour, error
+codes and test steps: [teacher-library.md](teacher-library.md).
+
+| Method | Path | Request | Response | Status |
+|---|---|---|---|---|
+| GET | `/teacher/library/items?teacher_id=&q=&class_id=&topic_id=&category=&status=&limit=&offset=` | – | `LibraryItemList` (recordings and documents) | ✅ |
+| GET | `/teacher/library/items/{item_id}/file?teacher_id=` | – | original file (`rec_` or `doc_`; supports Range) | ✅ |
+| POST | `/teacher/library/documents` | multipart: `file`, `teacher_id`, `title`, optional `class_id`, `topic_id`, `category` | `LibraryDocument` (201, `processing`) | ✅ |
+| GET | `/teacher/library/documents/{document_id}?teacher_id=` | – | `LibraryDocument` | ✅ |
+| PATCH | `/teacher/library/documents/{document_id}` | `UpdateDocumentRequest` | `LibraryDocument` | ✅ |
+| POST | `/teacher/library/documents/{document_id}/process?teacher_id=` | – | `LibraryDocument` (202; retry after `failed`) | ✅ |
+| GET | `/teacher/library/documents/{document_id}/passages?teacher_id=` | – | `DocumentPassageList` (409 until `ready`) | ✅ |
 
 ### Shared learning intelligence — owner Kabeer (P15); consumers Khizer (P06/P10), Aiman
 

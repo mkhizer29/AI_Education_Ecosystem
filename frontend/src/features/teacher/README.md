@@ -12,6 +12,8 @@ lib/          teacher-api.ts (every backend call), use-api-query / use-api-mutat
 dashboard/    overview: hero, stats, recent recordings, insights, quick actions
 recordings/   list + filters (?recording= deep link), detail + status timeline,
               upload form (real progress, cancel) + validation
+library/      content library (T01): list, search, document detail and editing, upload;
+              library-state.ts = labels, deep links, URL filters
 analysis/     Summary · Transcript · Feedback panels (evidence chips jump to the transcript);
               feedback-state.ts = Feedback tab rules (generate once, poll, topic mismatch)
 assistant/    Virtual TA chat (per recording)
@@ -45,6 +47,7 @@ never sets a status locally. See `docs/teacher-processing.md`.
 | Transcript, summary | `GET …/transcript`, `GET …/summary` | P08 Khizer | **live** |
 | Virtual TA (per-recording chat, evidence links) | `POST …/questions` | P09 Khizer | **live** |
 | Teaching feedback (generate once, stored) | `GET …/feedback`, `POST …/feedback/generate` | P10 Khizer | **live** |
+| Content library: search, upload, details, files | `/teacher/library/*` | T01 Khizer | **live** |
 | Class roster | `GET /classes/{id}` → falls back to `/dev/identities` | P15 Kabeer | 501 (fallback is real seeded data) |
 | Class insights, student evidence, attempts | `/classes/{id}/topics/{t}/insights`, `/students/…` | P15 Kabeer | 501 |
 | Assignments list / create | `GET/POST /assignments` | P15 Kabeer | 501 |

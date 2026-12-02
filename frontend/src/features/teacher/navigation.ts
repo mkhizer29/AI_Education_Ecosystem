@@ -2,6 +2,7 @@ import {
   AudioLines,
   ClipboardCheck,
   LayoutDashboard,
+  LibraryBig,
   type LucideIcon,
   ScanText,
   Settings,
@@ -20,6 +21,7 @@ export type TeacherNavItem = {
 export const TEACHER_NAV: TeacherNavItem[] = [
   { href: "/teacher", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/teacher/recordings", label: "My Recordings", icon: AudioLines },
+  { href: "/teacher/library", label: "Content Library", icon: LibraryBig },
   { href: "/teacher/analysis", label: "Lesson Analysis", icon: ScanText },
   { href: "/teacher/assistant", label: "Virtual TA", icon: Sparkles },
   { href: "/teacher/insights", label: "Student Insights", icon: Users },

@@ -1,0 +1,18 @@
+{
+  "contract": "DocumentPassageList",
+  "description": "Extracted text with page numbers.",
+  "example": {
+    "document_id": "doc_6f5e4d3c2b1a0918",
+    "passages": [
+      {
+        "passage_id": "psg_doc_6f5e4d3c2b1a0918_0000",
+        "document_id": "doc_6f5e4d3c2b1a0918",
+        "index": 0,
+        "locator_type": "page",
+        "number": 1,
+        "heading": null,
+        "text": "Solving simultaneous linear equations by elimination"
+      }
+    ]
+  }
+}

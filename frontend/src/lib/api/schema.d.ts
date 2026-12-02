@@ -448,6 +448,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/library/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * [T01] Upload a document (multipart/form-data)
+         * @description Stored with status `processing`; its text is read after the response (poll the document).
+         *
+         *     Leave `category` or `topic_id` out to have them detected from the content.
+         */
+        post: operations["upload_document_api_v1_teacher_library_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [T01] Document details and processing status */
+        get: operations["get_document_api_v1_teacher_library_documents__document_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** [T01] Change a document's title, category, class or topic */
+        patch: operations["update_document_api_v1_teacher_library_documents__document_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teacher/library/documents/{document_id}/passages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [T01] Extracted text with page, slide or section numbers */
+        get: operations["get_passages_api_v1_teacher_library_documents__document_id__passages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/documents/{document_id}/process": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [T01] Retry reading a document that failed */
+        post: operations["process_document_api_v1_teacher_library_documents__document_id__process_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [T01] List and search a teacher's recordings and documents */
+        get: operations["list_items_api_v1_teacher_library_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/items/{item_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [T01] Open or download the original file of a recording or document */
+        get: operations["get_file_api_v1_teacher_library_items__item_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/recordings": {
         parameters: {
             query?: never;
@@ -864,6 +972,28 @@ export interface components {
             /** Short Name */
             short_name: string;
         };
+        /** Body_upload_document_api_v1_teacher_library_documents_post */
+        Body_upload_document_api_v1_teacher_library_documents_post: {
+            /** Category */
+            category?: ("notes" | "slides" | "worksheet" | "reference" | "other") | null;
+            /** Class Id */
+            class_id?: string | null;
+            /**
+             * File
+             * @description PDF, PowerPoint, Word, text or Markdown.
+             */
+            file: string;
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /** Title */
+            title: string;
+            /** Topic Id */
+            topic_id?: string | null;
+        };
         /** Body_upload_recording_api_v1_teacher_recordings_post */
         Body_upload_recording_api_v1_teacher_recordings_post: {
             /**
@@ -1180,6 +1310,51 @@ export interface components {
             students: components["schemas"]["UserSummary"][];
             /** Teachers */
             teachers: components["schemas"]["UserSummary"][];
+        };
+        /**
+         * DocumentPassage
+         * @description A piece of a document's text, in reading order. Long pages are split into several.
+         */
+        DocumentPassage: {
+            /**
+             * Document Id
+             * @description Prefixed identifier: `doc_...` (lowercase letters, digits, _).
+             * @example doc_6f5e4d3c2b1a0918
+             */
+            document_id: string;
+            /** Heading */
+            heading?: string | null;
+            /** Index */
+            index: number;
+            /**
+             * Locator Type
+             * @enum {string}
+             */
+            locator_type: "page" | "slide" | "section";
+            /**
+             * Number
+             * @description 1-based page, slide or section number.
+             */
+            number: number;
+            /**
+             * Passage Id
+             * @description Prefixed identifier: `psg_...` (lowercase letters, digits, _).
+             * @example psg_doc_6f5e4d3c2b1a0918_0001
+             */
+            passage_id: string;
+            /** Text */
+            text: string;
+        };
+        /** DocumentPassageList */
+        DocumentPassageList: {
+            /**
+             * Document Id
+             * @description Prefixed identifier: `doc_...` (lowercase letters, digits, _).
+             * @example doc_6f5e4d3c2b1a0918
+             */
+            document_id: string;
+            /** Passages */
+            passages: components["schemas"]["DocumentPassage"][];
         };
         /** DrawDiagramEvent */
         DrawDiagramEvent: {
@@ -1699,6 +1874,198 @@ export interface components {
             summary: string;
             /** Topics Covered */
             topics_covered: components["schemas"]["CoveredTopic"][];
+        };
+        /** LibraryDocument */
+        LibraryDocument: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "notes" | "slides" | "worksheet" | "reference" | "other";
+            /**
+             * Category Source
+             * @enum {string}
+             */
+            category_source: "teacher" | "auto";
+            /**
+             * Class Id
+             * @description Null: not tied to one class (usable with every class).
+             */
+            class_id?: string | null;
+            /** Content Type */
+            content_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Document Id
+             * @description Prefixed identifier: `doc_...` (lowercase letters, digits, _).
+             * @example doc_6f5e4d3c2b1a0918
+             */
+            document_id: string;
+            error?: components["schemas"]["ErrorInfo"] | null;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "pptx" | "docx" | "txt" | "md";
+            /**
+             * Key Terms
+             * @description Main terms found in the text (automatic), most important first.
+             */
+            key_terms: string[];
+            /**
+             * Locator Type
+             * @enum {string}
+             */
+            locator_type: "page" | "slide" | "section";
+            /** Original Filename */
+            original_filename: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "processing" | "ready" | "failed";
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /** Title */
+            title: string;
+            /** Topic Id */
+            topic_id?: string | null;
+            /**
+             * Topic Source
+             * @description `teacher` with a null topic_id: the teacher cleared the topic.
+             */
+            topic_source?: ("teacher" | "auto") | null;
+            /**
+             * Unit Count
+             * @description Pages, slides or sections; null until processed.
+             */
+            unit_count?: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+        };
+        /**
+         * LibraryItem
+         * @description A recording or document in one shape. Exactly one of the two IDs is set.
+         */
+        LibraryItem: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "recording" | "notes" | "slides" | "worksheet" | "reference" | "other";
+            /**
+             * Category Source
+             * @enum {string}
+             */
+            category_source: "teacher" | "auto";
+            /** Class Id */
+            class_id?: string | null;
+            /** Content Type */
+            content_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /** Document Id */
+            document_id?: string | null;
+            error?: components["schemas"]["ErrorInfo"] | null;
+            /**
+             * Item Type
+             * @enum {string}
+             */
+            item_type: "recording" | "document";
+            /** Key Terms */
+            key_terms: string[];
+            /**
+             * Matches
+             * @description Best matching places for the search text; empty without a search.
+             */
+            matches: components["schemas"]["LibraryMatch"][];
+            /** Original Filename */
+            original_filename: string;
+            /** Recording Id */
+            recording_id?: string | null;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "uploaded" | "processing" | "ready" | "failed";
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /** Title */
+            title: string;
+            /** Topic Id */
+            topic_id?: string | null;
+            /** Topic Source */
+            topic_source?: ("teacher" | "auto") | null;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+        };
+        /** LibraryItemList */
+        LibraryItemList: {
+            /** Items */
+            items: components["schemas"]["LibraryItem"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /**
+             * Total
+             * @description Matching items before limit/offset.
+             */
+            total: number;
+        };
+        /**
+         * LibraryMatch
+         * @description Where a search matched: a transcript time, or a document page/slide/section.
+         */
+        LibraryMatch: {
+            /** End Ms */
+            end_ms?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "transcript" | "passage";
+            /** Locator Type */
+            locator_type?: ("page" | "slide" | "section") | null;
+            /** Number */
+            number?: number | null;
+            /** Passage Id */
+            passage_id?: string | null;
+            /** Segment Id */
+            segment_id?: string | null;
+            /** Snippet */
+            snippet: string;
+            /** Start Ms */
+            start_ms?: number | null;
         };
         /**
          * MasteryEstimate
@@ -3122,6 +3489,26 @@ export interface components {
              * @enum {string}
              */
             status: "assigned" | "in_progress" | "completed";
+        };
+        /**
+         * UpdateDocumentRequest
+         * @description Only the fields sent are changed. `class_id` and `topic_id` may be set to null.
+         */
+        UpdateDocumentRequest: {
+            /** Category */
+            category?: ("notes" | "slides" | "worksheet" | "reference" | "other") | null;
+            /** Class Id */
+            class_id?: string | null;
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /** Title */
+            title?: string | null;
+            /** Topic Id */
+            topic_id?: string | null;
         };
         /**
          * UpdateTutorPreferencesRequest
@@ -4947,6 +5334,404 @@ export interface operations {
             };
             /** @description Resource not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_document_api_v1_teacher_library_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_document_api_v1_teacher_library_documents_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocument"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_document_api_v1_teacher_library_documents__document_id__get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `doc_...` (lowercase letters, digits, _). */
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocument"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_document_api_v1_teacher_library_documents__document_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `doc_...` (lowercase letters, digits, _). */
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocument"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_passages_api_v1_teacher_library_documents__document_id__passages_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `doc_...` (lowercase letters, digits, _). */
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentPassageList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    process_document_api_v1_teacher_library_documents__document_id__process_post: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `doc_...` (lowercase letters, digits, _). */
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocument"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_items_api_v1_teacher_library_items_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+                q?: string | null;
+                class_id?: string | null;
+                topic_id?: string | null;
+                category?: ("recording" | "notes" | "slides" | "worksheet" | "reference" | "other") | null;
+                status?: ("uploaded" | "processing" | "ready" | "failed") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_file_api_v1_teacher_library_items__item_id__file_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The original file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
