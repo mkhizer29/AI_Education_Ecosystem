@@ -249,3 +249,17 @@ def test_the_opt_in_is_a_preference_that_reaches_the_model_prompt(client: TestCl
     assert "opted in to mild language" in personality.style_prompt(on, None)
     off = personality.style_prompt(TutorPreferences(personality="playful_savage"), None)
     assert "No swearing" in off and "opted in" not in off
+
+
+def test_a_catchphrase_is_not_said_twice_in_one_turn(client) -> None:
+    import re
+
+    for _ in range(12):  # lines are picked at random: try many turns
+        session = start(client, "juicy_gossip")
+        reply = say(client, session["session_id"], "the nucleus, because it controls the cell")
+        starts = [
+            " ".join(re.findall(r"[a-z']+", e["text"].lower())[:2])
+            for e in reply["tutor"]["events"]
+            if e["type"] == "speak"
+        ]
+        assert len(starts) == len(set(starts)), starts

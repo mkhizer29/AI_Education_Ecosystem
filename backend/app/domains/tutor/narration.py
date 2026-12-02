@@ -313,11 +313,22 @@ def speech_for(text: str, canonical_text: str, canonical_speech: str) -> str:
 
 
 # --- Built-in telling --------------------------------------------------------------------------
+def opener(text: str) -> str:
+    """How a line starts (its first two words): no catchphrase opens two lines of one turn."""
+    return " ".join(re.findall(r"[a-z']+", text.lower())[:2])
+
+
 def _pick(
-    options: list[str], key: str, rng: Random, seen: dict[str, list[int]], focus: str | None
+    options: list[str],
+    key: str,
+    rng: Random,
+    seen: dict[str, list[int]],
+    focus: str | None,
+    avoid: set[str] | None = None,
 ) -> str:
     """A line not used recently (a shuffle bag kept in the session, so lines don't repeat)."""
-    usable = [i for i, o in enumerate(options) if focus or "{focus}" not in o]
+    usable = [i for i, o in enumerate(options) if (focus or "{focus}" not in o)
+              and opener(o) not in (avoid or ())]  # fmt: skip
     if not usable:
         return ""
     used = seen.setdefault(key, [])
@@ -360,6 +371,7 @@ def wrap_offline(
     rng: Random,
     seen: dict[str, list[int]],
     mild_language: bool = False,
+    avoid: set[str] | None = None,
 ) -> tuple[str, str]:
     """Checked sentences, word for word, with the personality's lines around them.
 
@@ -377,9 +389,9 @@ def wrap_offline(
     lead = tail = ""
     if beat.first:
         if beat.role not in ("example", "worked") or not _ANNOUNCES.search(text):
-            lead = _pick(d.leads.get(beat.role) or [], key + ".lead", rng, seen, None)
+            lead = _pick(d.leads.get(beat.role) or [], key + ".lead", rng, seen, None, avoid)
     elif intensity >= 3:
-        lead = _pick(d.links.get(beat.role) or [], key + ".link", rng, seen, focus_of(beat))
+        lead = _pick(d.links.get(beat.role) or [], key + ".link", rng, seen, focus_of(beat), avoid)
     if beat.last and intensity >= 2:
         tails = d.tails.get(beat.role) or []
         if mild_language and intensity >= 3:  # 18+ opt-in: now and then, at full intensity
@@ -488,9 +500,11 @@ def apply(
     candidates = retellable(beats)
     names = label_names(beats)
     used = 0
+    starts: set[str] = set()  # how this turn's lines begin so far
     for beat in beats:
         if beat.role not in RETELLABLE:
             _stage(beat, d, intensity)
+            starts.add(opener(beat.event["text"]))
             continue
         canonical_text, canonical_speech = beat.event["text"], beat.event["speech_text"]
         i = next((n for n, c in enumerate(candidates) if c is beat), -1)
@@ -511,8 +525,9 @@ def apply(
             beat.event["speech_text"] = speech_for(text, canonical_text, canonical_speech)
         else:
             beat.event["text"], beat.event["speech_text"] = wrap_offline(
-                beat, personality, intensity, rng, seen, mild_language
+                beat, personality, intensity, rng, seen, mild_language, starts
             )
+        starts.add(opener(beat.event["text"]))
         _stage(beat, d, intensity)
     return used
 

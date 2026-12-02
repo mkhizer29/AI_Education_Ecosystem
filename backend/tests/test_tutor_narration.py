@@ -358,3 +358,24 @@ def test_questions_are_never_model_written(tmp_path: Path) -> None:
         "A cell needs more energy for movement. Which organelle helps, and why?"
     )
     assert speaks(message)[-1]["text"].endswith(asked["question"]["prompt"])
+
+
+def test_a_slow_model_never_holds_up_the_lesson(tmp_path: Path, monkeypatch) -> None:
+    import time
+
+    from app.domains.tutor import compose
+
+    class Slow(Performer):
+        def generate(self, **kw: Any) -> str:
+            time.sleep(2)
+            return super().generate(**kw)
+
+    monkeypatch.setattr(compose, "MODEL_BUDGET_S", 0.3)
+    with model_client(tmp_path, Slow()) as client:
+        t0 = time.monotonic()
+        message = start(client, BIO, "juicy_gossip")["messages"][0]
+        waited = time.monotonic() - t0
+    assert waited < 1.8, "the built-in wording is used once the budget runs out"
+    assert message["tutor"]["rendered_by"] == "offline"
+    assert "It contains DNA, the genetic material that controls everything" in message["text"]
+    assert any(a["type"] == "draw_figure" for a in message["whiteboard_actions"])

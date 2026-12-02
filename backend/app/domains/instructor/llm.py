@@ -328,7 +328,10 @@ class GroqTeachingModel:
         messages: list[dict[str, Any]],
         schema: dict[str, Any] | None = None,
         max_tokens: int | None = None,
+        max_wait: float | None = None,
     ) -> str:
+        """`max_wait`: seconds to wait for the free-tier budget (0 = fail at once, e.g. when the
+        caller has a built-in answer ready)."""
         from app.domains.teacher.providers import estimate_tokens
 
         turns = [_assistant_as_reply_json(m) for m in self._fit(system, messages)]
@@ -336,7 +339,7 @@ class GroqTeachingModel:
         rejected = ""
         for attempt in range(2):  # Groq sometimes rejects malformed JSON: at most one retry
             if attempt == 0:
-                self._acquire(prompt_tokens)
+                self._acquire(prompt_tokens, GROQ_MAX_WAIT_S if max_wait is None else max_wait)
             else:
                 # Retry only if the free-tier budget allows it right now; otherwise answer with
                 # the explanation text recovered below instead of making the student wait.

@@ -14,6 +14,8 @@ Who writes what
 import json
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field
 from random import Random
 from typing import Any
@@ -43,6 +45,36 @@ _EVENT_FOR = {
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9'\"$(])")
 OPENING_WORDS = 45
 ANSWER_WORDS = 110
+# How long a student waits for the in-character telling before the built-in personality wording
+# is used instead (same facts, same board). The model may otherwise take up to 2 x 60 s.
+MODEL_BUDGET_S = 7.0
+_MODEL_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tutor-model")
+
+
+def _generate(model: Any, **kw: Any) -> str:
+    """The tutor always has built-in wording ready, so it never queues for the free-tier budget:
+    if this minute's budget is used up, it says its own lines straight away."""
+    import inspect
+
+    try:
+        params = inspect.signature(model.generate).parameters
+    except (TypeError, ValueError):
+        params = {}
+    if "max_wait" in params or any(p.kind is p.VAR_KEYWORD for p in params.values()):
+        kw["max_wait"] = 0
+    return model.generate(**kw)
+
+
+def _within_budget(call: Any, budget: float | None = None) -> Any:
+    """Run a model call, but stop waiting after `budget` seconds (TimeoutError)."""
+    future = _MODEL_POOL.submit(call)
+    try:
+        return future.result(timeout=MODEL_BUDGET_S if budget is None else budget)
+    except FutureTimeout as exc:
+        future.cancel()  # a late answer is simply dropped
+        raise TimeoutError(f"no answer within {budget or MODEL_BUDGET_S:.0f} s") from exc
+
+
 MAX_ACTIONS = 32
 
 GESTURE = {
@@ -420,9 +452,11 @@ def llm_opening(
         messages.pop(0)
     try:
         if lines:
-            raw = model.generate(system=system, messages=messages, schema=narration.SCHEMA)
+            raw = _within_budget(
+                lambda: _generate(model, system=system, messages=messages, schema=narration.SCHEMA)
+            )
         else:
-            raw = model.generate(system=system, messages=messages)
+            raw = _within_budget(lambda: _generate(model, system=system, messages=messages))
     except Exception as exc:  # provider errors must never stop the lesson
         logger.warning("Tutor model unavailable (%s); using built-in wording", exc)
         return Rendered()
@@ -564,8 +598,21 @@ def compose(
     p = personality.get(pid)
     seen: dict[str, list[int]] = state.setdefault("lines_used", {})
 
+    said: set[str] = set()  # how this turn's lines start: no catchphrase twice in one turn
+
+    def start_of(text: str) -> str:
+        return " ".join(re.findall(r"[a-z']+", text.lower())[:2])
+
     def lead_in(role: str) -> str:
-        return narration.lead_in(pid, role, rng, seen, intensity)
+        for _ in range(4):
+            line = narration.lead_in(pid, role, rng, seen, intensity)
+            if not line or start_of(line) not in said:
+                break
+        else:
+            line = ""  # every option opens like something already said: say nothing extra
+        if line:
+            said.add(start_of(line))
+        return line
 
     b = _Builder()
     if plan.assessment and plan.assessment.verdict != "unclear":
@@ -591,6 +638,7 @@ def compose(
     if plan.clear_board:
         b.board([{"type": "clear"}])
     fallback = offline_opening(plan, state, rng)
+    said.add(start_of(fallback))
     b.speak(fallback, to_speech(fallback), GESTURE.get(plan.move, "explain"), tone)
     opening = b.told[-1] if b.told else None
 
