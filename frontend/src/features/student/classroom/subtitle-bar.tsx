@@ -30,7 +30,8 @@ export function Captions({ classroom }: { classroom: Classroom }) {
         cue ? "" : "invisible"
       }`}
     >
-      <span className="line-clamp-2">
+      {/* Maths keeps the subtitle's dark ink (the board's light maths colour is unreadable here). */}
+      <span className="line-clamp-2 [&_.katex]:!text-[#1c1b19] [&_.katex_*]:!text-[#1c1b19]">
         <MathText text={cue} className="!whitespace-normal" />
       </span>
     </div>
