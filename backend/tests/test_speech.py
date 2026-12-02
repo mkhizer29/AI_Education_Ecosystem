@@ -249,3 +249,13 @@ def test_a_broken_speech_server_is_unavailable_not_audio(http: FakeHttp) -> None
     provider = OpenAICompatibleProvider("http://localhost:1", "", [], "", http)
     with pytest.raises(SpeechUnavailableError):
         provider.synthesize("Hi.", "x", 1.0, 0.5)
+
+
+def test_the_catalog_reports_how_fast_the_voice_is(client: TestClient, fake: FakeProvider) -> None:
+    fake.realtime_factor = 1.7  # type: ignore[attr-defined]  # e.g. a laptop on battery
+    assert client.get(f"{API}/catalog").json()["realtime_factor"] == 1.7
+
+
+def test_kokoro_measures_its_speed_on_real_lines() -> None:
+    provider = KokoroProvider(Path("missing"))
+    assert provider.realtime_factor is None  # unknown until a line has been made

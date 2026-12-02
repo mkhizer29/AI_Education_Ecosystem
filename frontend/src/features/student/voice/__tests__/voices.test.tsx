@@ -6,7 +6,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { assignVoices, SpeechPlayer, setPreferredVoiceURI, type UtteranceConstructor } from "../speech-synthesis";
-import { useNarrator } from "../use-narrator";
+import { forgetSpeechCatalog, useNarrator } from "../use-narrator";
 import { updateVoiceSettings } from "../voice-settings";
 import { FakeSynth, FakeUtterance, installSpeechFakes, voice } from "./fakes";
 
@@ -49,6 +49,7 @@ const CATALOG = {
   provider: "kokoro",
   reason: null,
   loaded: true,
+  realtime_factor: 0.4,
   voices: [
     { voice_id: "af_heart", name: "Heart", description: "Warm American woman", language: "en" },
     { voice_id: "af_nicole", name: "Nicole", description: "Soft, close-up American woman", language: "en" },
@@ -130,19 +131,40 @@ describe("the voice never changes by itself mid-lesson", () => {
     });
   });
 
-  it("a natural line that can't be made is shown as text with reading time, never in another voice", async () => {
+  it("one slow natural line is shown as text; after two the lesson switches once to Smooth mode", async () => {
     const { result } = await narrator();
     expect(result.current.diagnose("juicy_gossip")).toMatchObject({ voice: "Nicole", provider: "Kokoro", status: "Ready" });
-    for (const id of ["l1", "l2"]) {
-      const done = vi.fn();
-      await act(async () => void result.current.speak(id, { text: "So there's this queen called the nucleus.", personality: "juicy_gossip", tone: "playful" }, { onDone: done }));
-      await act(async () => void (await new Promise((r) => setTimeout(r, 3200))));
-      expect(done).toHaveBeenCalledWith(false);
-    }
-    expect(speech.synth.spoken).toHaveLength(0); // the browser's voice never stepped in
-    expect(result.current.failing).toBe(true);
-    expect(result.current.diagnose("juicy_gossip").status).toMatch(/Not responding/);
-  }, 12000);
+    const line = { text: "So there's this queen called the nucleus.", personality: "juicy_gossip", tone: "playful" };
+    const first = vi.fn();
+    await act(async () => void result.current.speak("l1", line, { onDone: first }));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 3200))));
+    expect(first).toHaveBeenCalledWith(false); // read as text, the lesson moved on
+    expect(speech.synth.spoken).toHaveLength(0);
+
+    await act(async () => void result.current.speak("l2", line, {}));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 4600))));
+    expect(speech.synth.spoken.length).toBeGreaterThan(0); // the browser voice took over, once
+    expect(result.current.diagnose("juicy_gossip")).toMatchObject({
+      mode: "smooth",
+      provider: "Browser fallback",
+      reason: expect.stringMatching(/wasn't keeping up/),
+    });
+    await act(async () => void result.current.speak("l3", line, {}));
+    expect(speech.synth.spoken.length).toBeGreaterThan(1); // and stays: no switching back
+  }, 15000);
+
+  it("uses Smooth mode for the whole lesson when the natural voice can't keep up here", async () => {
+    forgetSpeechCatalog();
+    const { result } = await narrator(ok({ ...CATALOG, realtime_factor: 1.7 }));
+    await act(async () => void result.current.speak("l1", { text: "Hello.", personality: "juicy_gossip", tone: "neutral" }));
+    expect(speech.synth.spoken).toHaveLength(1); // the browser's voice, from the first line
+    expect(result.current.diagnose("juicy_gossip")).toMatchObject({
+      mode: "smooth",
+      provider: "Browser fallback",
+      reason: expect.stringMatching(/1\.7 s to make each second of speech/),
+    });
+    forgetSpeechCatalog();
+  });
 
   it("reports Active once the natural voice has really spoken", async () => {
     mocks.failNatural.value = false;

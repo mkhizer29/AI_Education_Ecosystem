@@ -86,6 +86,11 @@ export function loadSpeechCatalog(): Promise<SpeechCatalog> {
   return catalogRequest;
 }
 
+/** Ask the server again next time (e.g. after the voice model has measured its speed). */
+export function forgetSpeechCatalog(): void {
+  catalogRequest = null;
+}
+
 /** Load the voice model in the background, once per page, when the natural voice will be used. */
 let warmed = false;
 export function warmNaturalVoice(): void {
@@ -96,17 +101,36 @@ export function warmNaturalVoice(): void {
   });
 }
 
+/** Above this the natural voice can't keep up with a lesson (measured on this computer). */
+export const MAX_REALTIME_FACTOR = 1.0;
+
 export function useSpeechCatalog(): SpeechCatalog | null {
   const [catalog, setCatalog] = useState<SpeechCatalog | null>(null);
   useEffect(() => {
     let live = true;
+    const timers: number[] = [];
+    const accept = (c: unknown) => {
+      if (!live || !c || typeof c !== "object" || !("available" in c)) return;
+      const value = c as SpeechCatalog;
+      setCatalog(value);
+      // The warm-up measures how fast the voice is; ask again until that measurement is in.
+      if (value.available && value.realtime_factor == null && timers.length < 4) {
+        timers.push(
+          window.setTimeout(() => {
+            catalogRequest = null;
+            loadSpeechCatalog().then(accept).catch(() => {});
+          }, 5000),
+        );
+      }
+    };
     // In tests (and offline) there may be no such endpoint: the browser's voice is used.
     Promise.resolve()
       .then(loadSpeechCatalog)
-      .then((c) => live && c && typeof c === "object" && "available" in c && setCatalog(c))
+      .then(accept)
       .catch(() => {});
     return () => {
       live = false;
+      timers.forEach((t) => window.clearTimeout(t));
     };
   }, []);
   return catalog;
@@ -144,14 +168,20 @@ export function useNarrator() {
   const known = catalog !== null;
   const available = Boolean(catalog?.available);
   const unavailable = catalog?.reason ?? null;
+  const rtf = catalog?.realtime_factor ?? null;
   const wanted = useMemo<Locked>(
     () =>
       settings.engine === "browser"
         ? { mode: "browser", reason: "Smooth mode chosen" }
-        : available
-          ? { mode: "natural", reason: null }
-          : { mode: "browser", reason: known ? (unavailable ?? "local synthesis unavailable") : "local synthesis not reachable" },
-    [available, known, settings.engine, unavailable],
+        : !available
+          ? { mode: "browser", reason: known ? (unavailable ?? "local synthesis unavailable") : "local synthesis not reachable" }
+          : rtf !== null && rtf > MAX_REALTIME_FACTOR
+            ? {
+                mode: "browser",
+                reason: `the natural voice takes ${rtf.toFixed(1)} s to make each second of speech on this computer right now (e.g. on battery), so this lesson uses Smooth mode`,
+              }
+            : { mode: "natural", reason: null },
+    [available, known, rtf, settings.engine, unavailable],
   );
   const lockRef = useRef<Locked | null>(null);
   const [locked, setLocked] = useState<Locked | null>(null);
@@ -273,8 +303,17 @@ export function useNarrator() {
           failures.current += 1;
           setNaturalId(null);
           setPreparing(false);
+          if (failures.current >= MAX_FAILURES && synthesis.supported) {
+            // The natural voice can't keep up on this computer: switch ONCE to the browser's voice
+            // for the rest of the lesson (never back and forth), and say so in the voice status.
+            const switched: Locked = { mode: "browser", reason: "the natural voice wasn't keeping up, so this lesson switched to Smooth mode" };
+            lockRef.current = switched;
+            setLocked(switched);
+            const base = from / Math.max(1, clean.length);
+            if (speakWithBrowser(id, line, clean.slice(from), cb, base)) return;
+          }
           if (failures.current >= MAX_FAILURES) setFailing(true);
-          silently(from);
+          silently(from); // one slow line: shown as text with reading time, the lesson goes on
         },
       });
       if (!ok) {
@@ -283,7 +322,7 @@ export function useNarrator() {
       }
       return ok;
     },
-    [engine, lock, speakWithBrowser, stop],
+    [engine, lock, speakWithBrowser, stop, synthesis.supported],
   );
 
   /** Get the next lines ready while the current one is being said. */

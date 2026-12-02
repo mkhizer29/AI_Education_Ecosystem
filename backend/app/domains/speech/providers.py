@@ -14,7 +14,6 @@ import importlib.util
 import io
 import logging
 import os
-import sys
 import threading
 import time
 import wave
@@ -87,19 +86,7 @@ def default_threads(cpus: int | None = None) -> int:
     return min(4, max(2, (cpus or os.cpu_count() or 4) // 4))
 
 
-def lower_priority() -> None:
-    """Let the browser and the rest of the computer go first: synthesis is background work."""
-    try:
-        if sys.platform == "win32":
-            import ctypes
-
-            below_normal = 0x00004000
-            kernel = ctypes.windll.kernel32  # type: ignore[attr-defined]
-            kernel.SetPriorityClass(kernel.GetCurrentProcess(), below_normal)
-        else:
-            os.nice(5)
-    except Exception as exc:  # best effort
-        logger.info("Could not lower the speech priority: %s", exc)
+WARM_UP_LINE = "Today we'll look at the nucleus and the mitochondria, and what each one does."
 
 
 class KokoroProvider:
@@ -114,11 +101,18 @@ class KokoroProvider:
         self._engine: Any = None
         self._warming = False
         self._last_used = 0.0
+        self._rtf: float | None = None  # measured seconds of work per second of speech
         self._lock = threading.Lock()  # one line at a time
 
     @property
     def loaded(self) -> bool:
         return self._engine is not None
+
+    @property
+    def realtime_factor(self) -> float | None:
+        """How long one second of speech takes to make on this computer right now (below 1 keeps
+        up with playback). Measured on real lines, so it follows battery and load."""
+        return None if self._rtf is None else round(self._rtf, 2)
 
     def check(self) -> str | None:
         if importlib.util.find_spec("kokoro_onnx") is None:
@@ -148,7 +142,6 @@ class KokoroProvider:
             # not the speech itself, is what kept every core of the laptop busy.
             options.add_session_config_entry("session.intra_op.allow_spinning", "0")
             options.add_session_config_entry("session.inter_op.allow_spinning", "0")
-            lower_priority()
             session = ort.InferenceSession(
                 str(self._dir / KOKORO_MODEL), options, providers=["CPUExecutionProvider"]
             )
@@ -181,7 +174,9 @@ class KokoroProvider:
 
         def load() -> None:
             try:
-                self.synthesize("Ready.", "af_heart", 1.0, 0.5)
+                self.synthesize("Ready.", "af_heart", 1.0, 0.5)  # loads the model (not measured)
+                # A typical sentence, so the warm-up also measures how fast this computer is.
+                self.synthesize(WARM_UP_LINE, "af_heart", 1.0, 0.5)
             except Exception as exc:  # the first real line will report it
                 logger.info("Voice model warm-up failed: %s", exc)
             finally:
@@ -193,8 +188,10 @@ class KokoroProvider:
         if voice_id not in KOKORO_CAST:
             raise SpeechUnavailableError(f"Unknown voice '{voice_id}'.")
         with self._lock:
+            cold = self._engine is None
             engine = self._load()
             self._last_used = time.monotonic()
+            began = time.perf_counter()
             lang = "en-gb" if voice_id.startswith("b") else "en-us"
             try:
                 samples, rate = engine.create(text, voice=voice_id, speed=speed, lang=lang)
@@ -202,6 +199,10 @@ class KokoroProvider:
                 logger.warning("Kokoro could not speak a line: %s", exc)
                 raise SpeechUnavailableError("The local voice couldn't say that line.") from exc
             self._last_used = time.monotonic()
+            spoken = len(samples) / rate if rate else 0.0
+            if spoken > 0.8 and not cold:  # short or first-after-load clips mislead
+                rtf = (time.perf_counter() - began) / spoken
+                self._rtf = rtf if self._rtf is None else 0.6 * self._rtf + 0.4 * rtf
         return pcm16_wav(samples, rate)
 
 

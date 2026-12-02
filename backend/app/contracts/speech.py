@@ -39,6 +39,12 @@ class SpeechCatalog(ContractModel):
         default_factory=lambda: False,
         description="The voice model is in memory (the first line after a cold start is slower).",
     )
+    realtime_factor: float | None = Field(
+        default=None,
+        description="Measured seconds of work per second of speech on this computer right now. "
+        "Above 1 the natural voice can't keep up with a lesson (e.g. a laptop on battery), so "
+        "the classroom uses the browser's voice instead. Null until measured.",
+    )
 
 
 class SpeechRequest(ContractModel):

@@ -77,6 +77,7 @@ def get_catalog(
         voices=voices,
         defaults=defaults,
         loaded=bool(getattr(provider, "loaded", True)),
+        realtime_factor=getattr(provider, "realtime_factor", None),
     )
 
 

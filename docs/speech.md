@@ -57,7 +57,7 @@ The browser itself stayed at 59 fps: the lag came from the backend speech work s
 computer. Causes and fixes:
 
 1. **Kokoro kept about 8.6 cores busy**, mostly onnxruntime threads spin-waiting between
-   operations. Now: spinning off, 4 threads at most, below-normal process priority. Measured on
+   operations. Now: spinning off, 4 threads at most. Measured on
    4 sentences (18.6 s of audio), three alternating runs each: 2.31 -> 0.86 CPU-seconds per audio
    second (-63%), 8.6 -> 2.7 cores busy, synthesis still about 3x faster than real time
    (RTF 0.27 -> 0.32).
@@ -78,6 +78,37 @@ computer. Causes and fixes:
 Separately, "the diagrams disappeared" for the demo student was the engine skipping every
 mastered unit: a new lesson now always starts at the first concept and mastered units are a
 quick review.
+
+### Full-lesson check on the laptop, after the cloud changes (2 December 2026)
+
+Same Biology lesson, in-app browser at 1400x860, laptop **on battery** (33%, 1.9 GHz). Measured in
+the page (long tasks, frame times, when sound really starts and stops) and with a 1 s CPU/RAM
+sampler. "Backend" is every Python process together.
+
+| | `f1a7049` (smooth checkpoint, browser voice) | `3cc0db9` (Kokoro, before) | now, Natural forced | now, automatic |
+|---|---|---|---|---|
+| Start lesson -> first sound | 2.5 s | 3.0 s (on mains) | 10.3 s | 1.8 s |
+| Silent gap between lines, median / max | 0.43 / 0.45 s | - | 1.2 / 18.7 s | 0.34 / 0.61 s |
+| Browser long tasks | 0 | 1 (177 ms) | 4 (worst 717 ms) | 0 |
+| Machine CPU, mean / max | 8% / 23% | 17% / 59% | 17% / 41% | 10% / 39% |
+| Backend CPU, max | ~0% | 56% | 25% | ~0% |
+| Notes on the board after 85 s | 4 items | - | 11 items | 12 items |
+
+What this showed:
+
+* **On battery the natural voice can't keep up.** Kokoro took 1.2-1.9 s to make each second of
+  speech (0.3-0.5 s on mains), so whichever line wasn't prefetched made the student wait. The
+  backend now measures this on real lines (`realtime_factor` in the catalog, from a warm-up
+  sentence on) and the classroom picks Smooth mode for the lesson when it is above 1, saying why
+  in Your tutor -> Voice. It never switches back and forth: if the natural voice fails twice
+  during a lesson anyway, the rest of that lesson switches once to the browser voice.
+* **A slow or rate-limited language model held up every turn** (one opening took 16.9 s; the
+  client allowed 60 s plus a retry, and waited up to 20 s for the free-tier budget). The tutor's
+  in-character telling now gets 7 s and never queues for the budget; otherwise the built-in
+  personality wording is used at once (same facts, same board).
+* The "below-normal priority" call never took effect (a Windows handle bug) and is removed: the
+  CPU saving above came from no spinning and at most 4 threads. Lowering it properly could move
+  synthesis onto efficiency cores and make the voice even slower.
 
 ## Personality voices
 
