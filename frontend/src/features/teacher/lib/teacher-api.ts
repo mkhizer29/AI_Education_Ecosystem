@@ -24,6 +24,8 @@ import type {
 
 // ---- Platform / curriculum (implemented) ----
 export const getHealth = () => unwrap(api.GET("/api/v1/health"));
+/** Aggregated system status (S07): no personal data. */
+export const getOpsStatus = () => unwrap(api.GET("/api/v1/ops/status"));
 export const getIdentities = () => unwrap(api.GET("/api/v1/dev/identities"));
 export const getCatalog = () => unwrap(api.GET("/api/v1/curriculum/catalog"));
 export const getTopic = (topicId: string) =>

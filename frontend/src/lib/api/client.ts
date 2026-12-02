@@ -27,6 +27,8 @@ export class ApiError extends Error {
     readonly code: ErrorCode | "network_error",
     message: string,
     readonly details: Record<string, unknown> | null = null,
+    /** The server's `X-Request-ID`: finds this request in the backend log. */
+    readonly requestId: string | null = null,
   ) {
     super(message);
     this.name = "ApiError";
@@ -63,6 +65,7 @@ export async function unwrap<T>(call: Promise<FetchResult<T>>): Promise<T> {
     );
   }
   const { data, error, response } = result;
+  const requestId = response.headers?.get("x-request-id") ?? null;
   if (response.ok) {
     return data as T;
   }
@@ -72,7 +75,8 @@ export async function unwrap<T>(call: Promise<FetchResult<T>>): Promise<T> {
       error.error.code,
       error.error.message,
       error.error.details ?? null,
+      requestId,
     );
   }
-  throw new ApiError(response.status, "internal_error", `Request failed (${response.status}).`);
+  throw new ApiError(response.status, "internal_error", `Request failed (${response.status}).`, null, requestId);
 }

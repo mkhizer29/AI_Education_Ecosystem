@@ -10,12 +10,16 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import Settings
 from app.db.base import Base
 
+# How long a write waits for another write to finish before it gives up (default is 5).
+SQLITE_WAIT_SECONDS = 15
+
 
 def create_db_engine(settings: Settings) -> Engine:
     url = settings.resolved_database_url
     connect_args: dict = {}
     if url.startswith("sqlite"):
         connect_args["check_same_thread"] = False
+        connect_args["timeout"] = SQLITE_WAIT_SECONDS
         if url.startswith("sqlite:///") and ":memory:" not in url:
             Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
     engine = create_engine(url, connect_args=connect_args)

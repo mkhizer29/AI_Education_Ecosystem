@@ -14,6 +14,7 @@ from app.contracts import (
     instructor,
     learning,
     library,
+    ops,
     practice,
     teacher,
     tutor,
@@ -35,6 +36,7 @@ CONTRACTS: dict[str, type[BaseModel]] = {
         teacher,
         library,
         coverage,
+        ops,
         learning,
         tutor,
     )

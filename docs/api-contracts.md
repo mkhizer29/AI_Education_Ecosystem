@@ -79,7 +79,10 @@ Every non-2xx response:
 | 500 | `internal_error` | Unexpected failure (logged server-side). |
 | 501 | `not_implemented` | Placeholder endpoint. `details.issue` = Linear issue, `details.owner` = teammate. |
 | 503 | `ai_not_configured` | AI provider key missing. `details.variables` lists the env vars to set. |
-| 503 | `service_unavailable` | External provider down/timeout. |
+| 503 | `service_unavailable` | External provider down/timeout, or `details.reason: database_busy` (retry). |
+
+Every response has an `X-Request-ID` header (S07); send your own (8–64 letters, digits, `-`) to trace a
+call. JSON bodies over 5 MB get 413.
 
 Frontend: `unwrap()` in `@/lib/api/client` throws `ApiError` with `status`, `code`, `message`,
 `details`, plus `isNotImplemented`.
@@ -91,6 +94,7 @@ Frontend: `unwrap()` in `@/lib/api/client` throws `ApiError` with `status`, `cod
 | Method | Path | Response | Status |
 |---|---|---|---|
 | GET | `/health` | `HealthResponse` (DB + which AI providers are configured) | ✅ |
+| GET | `/ops/status` | `OpsStatus` — alerts, latency, AI usage, jobs (S07; in production needs `X-Ops-Token`) | ✅ |
 | GET | `/dev/identities` | `DemoIdentities` — seeded teachers, students, classes (dev/test only) | ✅ |
 
 ### Curriculum — owner Kabeer (P12)

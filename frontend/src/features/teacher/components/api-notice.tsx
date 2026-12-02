@@ -112,6 +112,11 @@ export function ApiNotice({
       <div className="min-w-0 flex-1 text-sm">
         <p className="font-semibold text-ink">{title}</p>
         <div className="mt-0.5 text-ink-muted">{body}</div>
+        {problem.requestId && (
+          <p className="mt-1 text-xs text-ink-muted">
+            If you report this, include the code <code className="rounded bg-white/80 px-1 py-0.5">{problem.requestId}</code>
+          </p>
+        )}
         {(onRetry || (allowPreview && isPending && !preview)) && (
           <div className="mt-3 flex flex-wrap gap-2">
             {allowPreview && isPending && !preview && (

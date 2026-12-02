@@ -12,6 +12,7 @@ features are delivered by the Linear issues P01–P16.
 | [docs/architecture.md](docs/architecture.md) | Structure, technology decisions, integration loop |
 | [docs/team-workflow.md](docs/team-workflow.md) | Who works where, branches, contract changes, PRs |
 | [docs/adaptive-tutor.md](docs/adaptive-tutor.md) | Adaptive AI tutor: teaching engine, personalities, tutor events contract for the classroom/avatar, learning memory, teacher signals |
+| [docs/operations.md](docs/operations.md) | Reliability, security tests, system health, alerts and the regression check (S07) |
 | [docs/teacher-library.md](docs/teacher-library.md) | Teaching content library (T01) and Q&A across it (T02): formats, search, limits, test steps |
 | [docs/teacher-coverage.md](docs/teacher-coverage.md) | Lesson coverage (T03): planned objectives compared with a recording |
 | [docs/teacher-processing.md](docs/teacher-processing.md) | Lesson transcription and summaries (P08): Groq keys, FFmpeg, limits, troubleshooting |
@@ -85,6 +86,7 @@ cd frontend && npm ci && npm run dev
 | `npm run lint:backend` / `npm run format:backend` | Ruff lint/format check / auto-fix |
 | `npm run contracts:sync` | After changing a Pydantic contract: regenerate OpenAPI + TS types |
 | `npm --prefix frontend test` | Frontend unit tests (Vitest) |
+| `npm run test:load` | Load test on its own temporary backend (no real data, no AI keys) |
 | `npm run check` | Everything CI runs (`-- --quick` skips the production build) |
 
 ## Repository layout

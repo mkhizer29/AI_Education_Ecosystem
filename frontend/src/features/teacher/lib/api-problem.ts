@@ -29,6 +29,8 @@ export type ApiProblem = {
   reason?: string;
   /** For `unavailable`: seconds to wait before retrying (free-tier rate limit). */
   retryAfterSeconds?: number;
+  /** For `server`: code that finds this failure in the backend log. */
+  requestId?: string;
 };
 
 function asString(value: unknown): string | undefined {
@@ -114,6 +116,7 @@ export function toProblem(error: unknown): ApiProblem {
         status: error.status,
         title: "Server error",
         message: error.message,
+        requestId: error.requestId ?? undefined,
       };
   }
 }

@@ -65,6 +65,14 @@ class Settings(BaseSettings):
     tts_provider: str = ""
     tts_api_key: str = ""
 
+    # --- Operations (S07) ---
+    # Required (as the X-Ops-Token header) to read /ops/status when APP_ENV=production.
+    ops_token: str = ""
+    # Prices for the cost estimate, in USD. 0 = free tier (nothing is billed).
+    ai_price_prompt_per_million: float = Field(default=0, ge=0)
+    ai_price_completion_per_million: float = Field(default=0, ge=0)
+    ai_price_audio_per_hour: float = Field(default=0, ge=0)
+
     # --- Media processing (P08) ---
     # Path to an ffmpeg executable; blank = `ffmpeg` on PATH, then the bundled imageio-ffmpeg.
     ffmpeg_binary: str = ""

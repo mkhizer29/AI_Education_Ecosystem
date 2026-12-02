@@ -278,6 +278,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [S07] System status: components, alerts, latency, AI usage and jobs */
+        get: operations["get_status_api_v1_ops_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/practice/attempts": {
         parameters: {
             query?: never;
@@ -790,6 +807,145 @@ export interface components {
             speech_to_text: components["schemas"]["ProviderStatus"];
             text_to_speech: components["schemas"]["ProviderStatus"];
         };
+        /** AiDay */
+        AiDay: {
+            /** Audio Seconds */
+            audio_seconds: number;
+            /** Calls */
+            calls: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /**
+             * Date
+             * @description UTC day.
+             */
+            date: string;
+            /**
+             * Estimated Cost Usd
+             * @description From the AI_PRICE_* settings (0 = free).
+             */
+            estimated_cost_usd: number;
+            /**
+             * Failed
+             * @description Provider errors and unusable output.
+             */
+            failed: number;
+            /**
+             * Held Back
+             * @description Not sent, to stay inside the free tier.
+             */
+            held_back: number;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+        };
+        /** AiFeature */
+        AiFeature: {
+            /** Audio Seconds */
+            audio_seconds: number;
+            /** Calls */
+            calls: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /**
+             * Estimated Cost Usd
+             * @description From the AI_PRICE_* settings (0 = free).
+             */
+            estimated_cost_usd: number;
+            /**
+             * Failed
+             * @description Provider errors and unusable output.
+             */
+            failed: number;
+            /** Feature */
+            feature: string;
+            /**
+             * Held Back
+             * @description Not sent, to stay inside the free tier.
+             */
+            held_back: number;
+            /** Median Ms */
+            median_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+        };
+        /** AiStats */
+        AiStats: {
+            /**
+             * Days
+             * @description The last 7 days, oldest first, including empty ones.
+             */
+            days: components["schemas"]["AiDay"][];
+            /**
+             * Features
+             * @description Last 7 days, most calls first.
+             */
+            features: components["schemas"]["AiFeature"][];
+            /**
+             * Outcomes
+             * @description Last 7 days: how calls ended.
+             */
+            outcomes: {
+                [key: string]: number;
+            };
+            /**
+             * Priced
+             * @description False: prices are 0, so cost is shown as free.
+             */
+            priced: boolean;
+            today: components["schemas"]["AiUsage"];
+            /** Tokens Last Minute */
+            tokens_last_minute: number;
+            /** Tokens Per Minute Limit */
+            tokens_per_minute_limit: number;
+        };
+        /** AiUsage */
+        AiUsage: {
+            /** Audio Seconds */
+            audio_seconds: number;
+            /** Calls */
+            calls: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /**
+             * Estimated Cost Usd
+             * @description From the AI_PRICE_* settings (0 = free).
+             */
+            estimated_cost_usd: number;
+            /**
+             * Failed
+             * @description Provider errors and unusable output.
+             */
+            failed: number;
+            /**
+             * Held Back
+             * @description Not sent, to stay inside the free tier.
+             */
+            held_back: number;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+        };
+        /** Alert */
+        Alert: {
+            /**
+             * Action
+             * @description What to do about it.
+             */
+            action: string;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "database_unreachable" | "storage_unavailable" | "low_disk_space" | "server_errors" | "slow_responses" | "ai_failures" | "ai_auth_failed" | "ai_budget" | "stuck_jobs" | "failed_jobs";
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "warning" | "critical";
+            /** Message */
+            message: string;
+        };
         /** Annotation */
         Annotation: {
             /**
@@ -1266,6 +1422,21 @@ export interface components {
              * @enum {string}
              */
             type: "clear_board";
+        };
+        /** ComponentStatus */
+        ComponentStatus: {
+            /** Detail */
+            detail: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "ok" | "warning" | "critical";
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "database" | "storage" | "llm" | "speech_to_text" | "ffmpeg";
         };
         /**
          * Concept
@@ -1784,6 +1955,30 @@ export interface components {
              * @enum {string}
              */
             verdict: "correct" | "partially_correct" | "incorrect" | "unclear";
+        };
+        /** JobStats */
+        JobStats: {
+            /** Active */
+            active: number;
+            /** Failed 24H */
+            failed_24h: number;
+            /**
+             * Failure Codes
+             * @description Reasons for failures in the last 24 hours.
+             */
+            failure_codes: {
+                [key: string]: number;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "recordings" | "documents" | "transcript_views" | "coverage";
+            /**
+             * Stuck
+             * @description Active without progress for over 30 minutes.
+             */
+            stuck: number;
         };
         /** LearningObjective */
         LearningObjective: {
@@ -2488,6 +2683,41 @@ export interface components {
              */
             unclear_evidence: components["schemas"]["EvidenceRef"][];
         };
+        /** OpsStatus */
+        OpsStatus: {
+            ai: components["schemas"]["AiStats"];
+            /**
+             * Alerts
+             * @description Most serious first.
+             */
+            alerts: components["schemas"]["Alert"][];
+            /** Components */
+            components: components["schemas"]["ComponentStatus"][];
+            /** Environment */
+            environment: string;
+            /**
+             * Generated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            generated_at: string;
+            /** Jobs */
+            jobs: components["schemas"]["JobStats"][];
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "ok" | "warning" | "critical";
+            requests: components["schemas"]["RequestStats"];
+            /**
+             * Started At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            started_at: string;
+            /** Version */
+            version: string;
+        };
         /** PersonalityProfile */
         PersonalityProfile: {
             /** Description */
@@ -2795,6 +3025,26 @@ export interface components {
             latex?: string | null;
         };
         /**
+         * RequestStats
+         * @description Since the server started, at most the last `window_minutes`.
+         */
+        RequestStats: {
+            /** Client Errors */
+            client_errors: number;
+            /** Median Ms */
+            median_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Requests */
+            requests: number;
+            /** Server Errors */
+            server_errors: number;
+            /** Slowest Routes */
+            slowest_routes: components["schemas"]["RouteLatency"][];
+            /** Window Minutes */
+            window_minutes: number;
+        };
+        /**
          * RevisionAssignment
          * @description One assignment per student (a class-wide request creates one row per student).
          */
@@ -2856,6 +3106,21 @@ export interface components {
         RevisionAssignmentList: {
             /** Assignments */
             assignments: components["schemas"]["RevisionAssignment"][];
+        };
+        /** RouteLatency */
+        RouteLatency: {
+            /** Median Ms */
+            median_ms: number;
+            /** Method */
+            method: string;
+            /** P95 Ms */
+            p95_ms: number;
+            /** Requests */
+            requests: number;
+            /** Route */
+            route: string;
+            /** Server Errors */
+            server_errors: number;
         };
         /** SaveAnnotationsRequest */
         SaveAnnotationsRequest: {
@@ -5018,6 +5283,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TutorCatalog"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_status_api_v1_ops_status_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-ops-token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsStatus"];
                 };
             };
             /** @description Resource not found. */

@@ -1,13 +1,13 @@
 "use client";
 
-import { CircleCheck, Construction, Database, FlaskConical, RefreshCw, Server, UserRound } from "lucide-react";
+import { Activity, CircleCheck, Construction, Database, FlaskConical, RefreshCw, Server, UserRound } from "lucide-react";
 
 import { ApiError } from "@/lib/api/client";
 import { API_BASE_URL } from "@/lib/config";
 import { DEMO } from "@/lib/demo";
 import { Avatar } from "../components/avatar";
 import { Badge } from "../components/badge";
-import { Button } from "../components/button";
+import { Button, ButtonLink } from "../components/button";
 import { Card, CardHeader } from "../components/card";
 import { PageHeader } from "../components/page-header";
 import { QueryView } from "../components/query-view";
@@ -76,7 +76,16 @@ export function SettingsView() {
 
   return (
     <div className="space-y-7">
-      <PageHeader eyebrow="Settings" title="Workspace settings" description="Your profile, preview options and connection status." />
+      <PageHeader
+        eyebrow="Settings"
+        title="Workspace settings"
+        description="Your profile, preview options and connection status."
+        actions={
+          <ButtonLink href="/teacher/settings/system" variant="secondary" icon={<Activity className="size-4" aria-hidden />}>
+            System health
+          </ButtonLink>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card className="p-6">

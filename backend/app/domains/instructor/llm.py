@@ -22,6 +22,8 @@ from typing import Any, Protocol
 from app.core.ai import require_llm
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.core.net import groq_client
+from app.core.telemetry import observe_ai_call, record_refused
 
 from .replies import REPLY_SCHEMA
 
@@ -138,6 +140,7 @@ GROQ_MAX_OUTPUT_TOKENS = 2500  # hard cap: JSON reply incl. board items + short 
 # Tokens reserved per reply when pacing. Typical replies are far below the cap; reserving the
 # whole cap would allow only ~1 student message per minute on the free tier (8K tokens/minute).
 GROQ_PACING_OUTPUT_TOKENS = 1000
+GROQ_TIMEOUT_S = 30.0
 GROQ_MAX_WAIT_S = 20.0  # interactive: fail fast with a retry hint instead of waiting a minute
 
 
@@ -198,9 +201,8 @@ class GroqTeachingModel:
         from app.domains.teacher.providers import shared_pacer
 
         self._groq = groq
-        self._client = client or groq.Groq(
-            api_key=api_key, timeout=REQUEST_TIMEOUT_S, max_retries=MAX_RETRIES
-        )
+        # A student is waiting and the tutor has built-in wording: answer quickly, don't retry.
+        self._client = client or groq_client(api_key, timeout=GROQ_TIMEOUT_S, max_retries=0)
         self.model = model
         self.tokens_per_minute = tokens_per_minute
         # Same key as the teacher module's pacer: both share one free-tier allowance.
@@ -227,6 +229,7 @@ class GroqTeachingModel:
         try:
             self._pacer.acquire(prompt_tokens + GROQ_PACING_OUTPUT_TOKENS, max_wait=max_wait)
         except PacerTimeout as exc:
+            record_refused("student_tutor", "llm", "groq", self.model)
             raise _groq_unavailable(
                 "The free AI limit for this minute is used up. Please try again in a moment.",
                 "rate_limited",
@@ -237,24 +240,26 @@ class GroqTeachingModel:
         """One provider call. Raises `_OutputRejected` when Groq refuses the generated JSON."""
         g = self._groq
         try:
-            response = self._client.chat.completions.create(
-                model=self.model,
-                messages=[{"role": "system", "content": system}, *turns],
-                # Non-strict: on gpt-oss, Groq checks the schema AFTER generation and rejects the
-                # whole reply for a harmless extra field. replies.py validates every field and
-                # board action server-side anyway (unknown fields ignored, bad items dropped).
-                response_format={
-                    "type": "json_schema",
-                    "json_schema": {
-                        "name": "instructor_reply",
-                        "strict": False,
-                        "schema": REPLY_SCHEMA,
+            with observe_ai_call("student_tutor", "llm", "groq", self.model) as call:
+                response = self._client.chat.completions.create(
+                    model=self.model,
+                    messages=[{"role": "system", "content": system}, *turns],
+                    # Non-strict: on gpt-oss, Groq checks the schema AFTER generation and rejects
+                    # the whole reply for a harmless extra field. replies.py validates every field
+                    # and board action anyway (unknown fields ignored, bad items dropped).
+                    response_format={
+                        "type": "json_schema",
+                        "json_schema": {
+                            "name": "instructor_reply",
+                            "strict": False,
+                            "schema": REPLY_SCHEMA,
+                        },
                     },
-                },
-                reasoning_effort="low",
-                include_reasoning=False,
-                max_completion_tokens=GROQ_MAX_OUTPUT_TOKENS,
-            )
+                    reasoning_effort="low",
+                    include_reasoning=False,
+                    max_completion_tokens=GROQ_MAX_OUTPUT_TOKENS,
+                )
+                call.usage(response)
         except g.AuthenticationError as exc:
             raise AppError(
                 503,

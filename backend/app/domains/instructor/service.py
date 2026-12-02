@@ -118,7 +118,8 @@ def start_session(
     )
     db.add(row)
     if body.mode == "adaptive":
-        db.flush()
+        # Not flushed yet: the opening message may wait for an AI provider, and an open write
+        # transaction would block every other write meanwhile ("database is locked").
         tutor.open_session(db, row, body.preferences, settings, model_factory)
     db.commit()
     return _session(db, row, _messages(db, row.id))

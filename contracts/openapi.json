@@ -22,6 +22,307 @@
         "title": "AIConfigurationStatus",
         "type": "object"
       },
+      "AiDay": {
+        "additionalProperties": false,
+        "properties": {
+          "audio_seconds": {
+            "minimum": 0.0,
+            "title": "Audio Seconds",
+            "type": "number"
+          },
+          "calls": {
+            "minimum": 0.0,
+            "title": "Calls",
+            "type": "integer"
+          },
+          "completion_tokens": {
+            "minimum": 0.0,
+            "title": "Completion Tokens",
+            "type": "integer"
+          },
+          "date": {
+            "description": "UTC day.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Date",
+            "type": "string"
+          },
+          "estimated_cost_usd": {
+            "description": "From the AI_PRICE_* settings (0 = free).",
+            "minimum": 0.0,
+            "title": "Estimated Cost Usd",
+            "type": "number"
+          },
+          "failed": {
+            "description": "Provider errors and unusable output.",
+            "minimum": 0.0,
+            "title": "Failed",
+            "type": "integer"
+          },
+          "held_back": {
+            "description": "Not sent, to stay inside the free tier.",
+            "minimum": 0.0,
+            "title": "Held Back",
+            "type": "integer"
+          },
+          "prompt_tokens": {
+            "minimum": 0.0,
+            "title": "Prompt Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calls",
+          "failed",
+          "held_back",
+          "prompt_tokens",
+          "completion_tokens",
+          "audio_seconds",
+          "estimated_cost_usd",
+          "date"
+        ],
+        "title": "AiDay",
+        "type": "object"
+      },
+      "AiFeature": {
+        "additionalProperties": false,
+        "properties": {
+          "audio_seconds": {
+            "minimum": 0.0,
+            "title": "Audio Seconds",
+            "type": "number"
+          },
+          "calls": {
+            "minimum": 0.0,
+            "title": "Calls",
+            "type": "integer"
+          },
+          "completion_tokens": {
+            "minimum": 0.0,
+            "title": "Completion Tokens",
+            "type": "integer"
+          },
+          "estimated_cost_usd": {
+            "description": "From the AI_PRICE_* settings (0 = free).",
+            "minimum": 0.0,
+            "title": "Estimated Cost Usd",
+            "type": "number"
+          },
+          "failed": {
+            "description": "Provider errors and unusable output.",
+            "minimum": 0.0,
+            "title": "Failed",
+            "type": "integer"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "held_back": {
+            "description": "Not sent, to stay inside the free tier.",
+            "minimum": 0.0,
+            "title": "Held Back",
+            "type": "integer"
+          },
+          "median_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Ms"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "prompt_tokens": {
+            "minimum": 0.0,
+            "title": "Prompt Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calls",
+          "failed",
+          "held_back",
+          "prompt_tokens",
+          "completion_tokens",
+          "audio_seconds",
+          "estimated_cost_usd",
+          "feature",
+          "median_ms",
+          "p95_ms"
+        ],
+        "title": "AiFeature",
+        "type": "object"
+      },
+      "AiStats": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "description": "The last 7 days, oldest first, including empty ones.",
+            "items": {
+              "$ref": "#/components/schemas/AiDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "features": {
+            "description": "Last 7 days, most calls first.",
+            "items": {
+              "$ref": "#/components/schemas/AiFeature"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Last 7 days: how calls ended.",
+            "title": "Outcomes",
+            "type": "object"
+          },
+          "priced": {
+            "description": "False: prices are 0, so cost is shown as free.",
+            "title": "Priced",
+            "type": "boolean"
+          },
+          "today": {
+            "$ref": "#/components/schemas/AiUsage"
+          },
+          "tokens_last_minute": {
+            "minimum": 0.0,
+            "title": "Tokens Last Minute",
+            "type": "integer"
+          },
+          "tokens_per_minute_limit": {
+            "title": "Tokens Per Minute Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "today",
+          "days",
+          "features",
+          "outcomes",
+          "tokens_per_minute_limit",
+          "tokens_last_minute",
+          "priced"
+        ],
+        "title": "AiStats",
+        "type": "object"
+      },
+      "AiUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "audio_seconds": {
+            "minimum": 0.0,
+            "title": "Audio Seconds",
+            "type": "number"
+          },
+          "calls": {
+            "minimum": 0.0,
+            "title": "Calls",
+            "type": "integer"
+          },
+          "completion_tokens": {
+            "minimum": 0.0,
+            "title": "Completion Tokens",
+            "type": "integer"
+          },
+          "estimated_cost_usd": {
+            "description": "From the AI_PRICE_* settings (0 = free).",
+            "minimum": 0.0,
+            "title": "Estimated Cost Usd",
+            "type": "number"
+          },
+          "failed": {
+            "description": "Provider errors and unusable output.",
+            "minimum": 0.0,
+            "title": "Failed",
+            "type": "integer"
+          },
+          "held_back": {
+            "description": "Not sent, to stay inside the free tier.",
+            "minimum": 0.0,
+            "title": "Held Back",
+            "type": "integer"
+          },
+          "prompt_tokens": {
+            "minimum": 0.0,
+            "title": "Prompt Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calls",
+          "failed",
+          "held_back",
+          "prompt_tokens",
+          "completion_tokens",
+          "audio_seconds",
+          "estimated_cost_usd"
+        ],
+        "title": "AiUsage",
+        "type": "object"
+      },
+      "Alert": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "description": "What to do about it.",
+            "title": "Action",
+            "type": "string"
+          },
+          "code": {
+            "enum": [
+              "database_unreachable",
+              "storage_unavailable",
+              "low_disk_space",
+              "server_errors",
+              "slow_responses",
+              "ai_failures",
+              "ai_auth_failed",
+              "ai_budget",
+              "stuck_jobs",
+              "failed_jobs"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "warning",
+              "critical"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "level",
+          "message",
+          "action"
+        ],
+        "title": "Alert",
+        "type": "object"
+      },
       "Annotation": {
         "additionalProperties": false,
         "properties": {
@@ -1224,6 +1525,42 @@
           "action_id"
         ],
         "title": "ClearBoardEvent",
+        "type": "object"
+      },
+      "ComponentStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "name": {
+            "enum": [
+              "database",
+              "storage",
+              "llm",
+              "speech_to_text",
+              "ffmpeg"
+            ],
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "level",
+          "detail"
+        ],
+        "title": "ComponentStatus",
         "type": "object"
       },
       "Concept": {
@@ -2546,6 +2883,54 @@
           "answered_at"
         ],
         "title": "IncorrectAnswerRecord",
+        "type": "object"
+      },
+      "JobStats": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "minimum": 0.0,
+            "title": "Active",
+            "type": "integer"
+          },
+          "failed_24h": {
+            "minimum": 0.0,
+            "title": "Failed 24H",
+            "type": "integer"
+          },
+          "failure_codes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Reasons for failures in the last 24 hours.",
+            "title": "Failure Codes",
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "recordings",
+              "documents",
+              "transcript_views",
+              "coverage"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "stuck": {
+            "description": "Active without progress for over 30 minutes.",
+            "minimum": 0.0,
+            "title": "Stuck",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "active",
+          "stuck",
+          "failed_24h",
+          "failure_codes"
+        ],
+        "title": "JobStats",
         "type": "object"
       },
       "LearningObjective": {
@@ -4421,6 +4806,82 @@
         "title": "ObjectiveCoverage",
         "type": "object"
       },
+      "OpsStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "ai": {
+            "$ref": "#/components/schemas/AiStats"
+          },
+          "alerts": {
+            "description": "Most serious first.",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentStatus"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "generated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobStats"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "level": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "requests": {
+            "$ref": "#/components/schemas/RequestStats"
+          },
+          "started_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "version",
+          "environment",
+          "started_at",
+          "generated_at",
+          "components",
+          "alerts",
+          "requests",
+          "ai",
+          "jobs"
+        ],
+        "title": "OpsStatus",
+        "type": "object"
+      },
       "PersonalityProfile": {
         "additionalProperties": false,
         "properties": {
@@ -5227,6 +5688,71 @@
         "title": "ReferenceStep",
         "type": "object"
       },
+      "RequestStats": {
+        "additionalProperties": false,
+        "description": "Since the server started, at most the last `window_minutes`.",
+        "properties": {
+          "client_errors": {
+            "minimum": 0.0,
+            "title": "Client Errors",
+            "type": "integer"
+          },
+          "median_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Ms"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "requests": {
+            "minimum": 0.0,
+            "title": "Requests",
+            "type": "integer"
+          },
+          "server_errors": {
+            "minimum": 0.0,
+            "title": "Server Errors",
+            "type": "integer"
+          },
+          "slowest_routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteLatency"
+            },
+            "title": "Slowest Routes",
+            "type": "array"
+          },
+          "window_minutes": {
+            "title": "Window Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_minutes",
+          "requests",
+          "server_errors",
+          "client_errors",
+          "median_ms",
+          "p95_ms",
+          "slowest_routes"
+        ],
+        "title": "RequestStats",
+        "type": "object"
+      },
       "RevisionAssignment": {
         "additionalProperties": false,
         "description": "One assignment per student (a class-wide request creates one row per student).",
@@ -5363,6 +5889,47 @@
           "assignments"
         ],
         "title": "RevisionAssignmentList",
+        "type": "object"
+      },
+      "RouteLatency": {
+        "additionalProperties": false,
+        "properties": {
+          "median_ms": {
+            "title": "Median Ms",
+            "type": "number"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "p95_ms": {
+            "title": "P95 Ms",
+            "type": "number"
+          },
+          "requests": {
+            "minimum": 0.0,
+            "title": "Requests",
+            "type": "integer"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          },
+          "server_errors": {
+            "minimum": 0.0,
+            "title": "Server Errors",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "method",
+          "route",
+          "requests",
+          "server_errors",
+          "median_ms",
+          "p95_ms"
+        ],
+        "title": "RouteLatency",
         "type": "object"
       },
       "SaveAnnotationsRequest": {
@@ -9750,6 +10317,75 @@
         "summary": "[Tutor] Personalities and teaching styles the student can pick",
         "tags": [
           "tutor"
+        ]
+      }
+    },
+    "/api/v1/ops/status": {
+      "get": {
+        "operationId": "get_status_api_v1_ops_status_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-ops-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Ops-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[S07] System status: components, alerts, latency, AI usage and jobs",
+        "tags": [
+          "operations"
         ]
       }
     },

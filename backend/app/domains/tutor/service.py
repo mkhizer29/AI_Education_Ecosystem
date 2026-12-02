@@ -157,8 +157,8 @@ def open_session(
     topic = curriculum_service.get_topic(db, session.topic_id)
     pack = pack_for(topic)
     student = db.get(UserRow, session.student_id)
-    profile = memory.load(db, session.student_id, session.topic_id)
-    data = memory.start_session(profile.data or {}, prefs)
+    known = memory.find(db, session.student_id, session.topic_id)
+    data = memory.start_session((known.data if known else None) or {}, prefs)
     state = engine.new_state(
         pack,
         topic_id=session.topic_id,
@@ -184,6 +184,13 @@ def open_session(
         history=[],
         memory_summary=memory.summary_for_model(data),
     )
+    # Writing starts only now that the AI call is over. The session row goes first: messages refer
+    # to it, and it takes the write lock, so the profile is then read and created by one start only.
+    db.flush()
+    profile = memory.load(db, session.student_id, session.topic_id)
+    if known is not None:
+        db.refresh(profile)  # another lesson may have updated it meanwhile
+    profile.data = memory.start_session(profile.data or {}, prefs)
     row = _instructor_row(session.id, 0, composed, now)
     db.add(row)
     db.flush()
@@ -193,7 +200,6 @@ def open_session(
         )
     )
     db.add(TutorSessionStateRow(session_id=session.id, state=state))
-    profile.data = data
 
 
 def handle_message(
@@ -248,14 +254,14 @@ def handle_message(
         input_mode=input_mode, speech_text=None, whiteboard_actions=[], created_at=student_at,
     )  # fmt: skip
     instructor_row = _instructor_row(session.id, position + 1, composed, clock())
-    db.add_all([student_row, instructor_row])
-    db.flush()
     turn = _turn_contract(plan, state, composed)
-    db.add(TutorMessageTurnRow(message_id=instructor_row.id, session_id=session.id, turn=turn))
-    state_row.state = state
-    profile.data = data
-    _sync_assignment(db, session, completed=plan.completed)
+    db.add_all([student_row, instructor_row])
     try:
+        db.flush()  # fails here when two messages took the same position
+        db.add(TutorMessageTurnRow(message_id=instructor_row.id, session_id=session.id, turn=turn))
+        state_row.state = state
+        profile.data = data
+        _sync_assignment(db, session, completed=plan.completed)
         db.commit()
     except IntegrityError as exc:
         db.rollback()

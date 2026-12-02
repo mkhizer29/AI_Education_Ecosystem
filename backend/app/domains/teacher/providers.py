@@ -28,6 +28,8 @@ from typing import Any, Literal, Protocol
 from app.core.ai import require_llm, require_speech_to_text
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.core.net import groq_client
+from app.core.telemetry import observe_ai_call, record_refused
 
 logger = logging.getLogger("app.teacher.providers")
 
@@ -41,6 +43,7 @@ DEFAULT_MODELS = {
 REQUEST_TIMEOUT_SECONDS = 120.0
 MAX_RETRIES = 3
 INTERACTIVE_MAX_WAIT_SECONDS = 12.0
+INTERACTIVE_TIMEOUT_SECONDS = 30.0
 
 ProviderErrorKind = Literal["rate_limited", "unavailable", "auth", "bad_request", "bad_response"]
 
@@ -227,10 +230,12 @@ def _translate_groq_error(exc: Exception, what: str) -> ProviderError:
     return ProviderError("unavailable", f"The {what} provider call failed.")
 
 
-def _groq_client(api_key: str):
-    import groq
-
-    return groq.Groq(api_key=api_key, timeout=REQUEST_TIMEOUT_SECONDS, max_retries=MAX_RETRIES)
+def _groq_client(api_key: str, *, interactive: bool = False):
+    """Background work waits and retries. A person waiting gets a quick answer they can repeat:
+    the SDK's own retries can wait a minute for a rate limit."""
+    if interactive:
+        return groq_client(api_key, timeout=INTERACTIVE_TIMEOUT_SECONDS, max_retries=0)
+    return groq_client(api_key, timeout=REQUEST_TIMEOUT_SECONDS, max_retries=MAX_RETRIES)
 
 
 @dataclass
@@ -268,10 +273,12 @@ class GroqSpeechToText:
         if self.pacer:
             self.pacer.acquire()
         try:
-            with path.open("rb") as audio:
-                response = self.client.audio.transcriptions.create(
-                    file=(path.name, audio, "audio/flac"), **params
-                )
+            with observe_ai_call("transcription", "stt", self.name, self.model) as call:
+                call.audio_seconds = duration_seconds
+                with path.open("rb") as audio:
+                    response = self.client.audio.transcriptions.create(
+                        file=(path.name, audio, "audio/flac"), **params
+                    )
         except groq.APIError as exc:
             raise _translate_groq_error(exc, "speech-to-text") from exc
         return parse_verbose_transcription(_to_dict(response), language)
@@ -321,7 +328,7 @@ class GroqJsonLLM:
 
     def __post_init__(self) -> None:
         if self.client is None:
-            self.client = _groq_client(self.api_key)
+            self.client = _groq_client(self.api_key, interactive=self.max_wait is not None)
 
     def complete_json(
         self,
@@ -342,6 +349,7 @@ class GroqJsonLLM:
                     max_wait=self.max_wait,
                 )
             except PacerTimeout as exc:
+                record_refused(schema_name, "llm", self.name, self.model)
                 seconds = max(1, round(exc.retry_after))
                 raise ProviderError(
                     "rate_limited",
@@ -350,18 +358,23 @@ class GroqJsonLLM:
                     retry_after=seconds,
                 ) from exc
         try:
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-                response_format={
-                    "type": "json_schema",
-                    "json_schema": {"name": schema_name, "strict": True, "schema": schema},
-                },
-                # GPT-OSS reasoning: keep it short and out of the response to save tokens/TPM.
-                reasoning_effort="low",
-                include_reasoning=False,
-                max_completion_tokens=max_output_tokens,
-            )
+            with observe_ai_call(schema_name, "llm", self.name, self.model) as call:
+                response = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=[
+                        {"role": "system", "content": system},
+                        {"role": "user", "content": user},
+                    ],
+                    response_format={
+                        "type": "json_schema",
+                        "json_schema": {"name": schema_name, "strict": True, "schema": schema},
+                    },
+                    # GPT-OSS reasoning: keep it short and out of the response to save tokens/TPM.
+                    reasoning_effort="low",
+                    include_reasoning=False,
+                    max_completion_tokens=max_output_tokens,
+                )
+                call.usage(response)
         except groq.APIError as exc:
             raise _translate_groq_error(exc, "LLM") from exc
         choice = response.choices[0]

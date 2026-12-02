@@ -97,6 +97,10 @@ export type ObjectiveCoverage = Schemas["ObjectiveCoverage"];
 export type ObjectiveStatus = ObjectiveCoverage["status"];
 export type TranscriptLimit = LessonCoverageReport["transcript"]["limits"][number];
 
+// Operations (Khizer, S07)
+export type OpsStatus = Schemas["OpsStatus"];
+export type AiUsage = Schemas["AiUsage"];
+
 // Shared learning intelligence (Kabeer)
 export type StudentAttemptHistory = Schemas["StudentAttemptHistory"];
 export type StudentTopicEvidence = Schemas["StudentTopicEvidence"];
