@@ -26,6 +26,15 @@ class Line(Protocol):
     text: str
 
 
+_REF = re.compile(r"\W*(S\d+)\b", re.IGNORECASE)
+
+
+def ref_key(value: Any) -> str:
+    """The ref a citation names. Models sometimes copy the whole label: "[S1 page 2]" -> "S1"."""
+    match = _REF.match(str(value or ""))
+    return match.group(1).upper() if match else ""
+
+
 def normalise_for_match(text: str) -> str:
     return " ".join(re.sub(r"[^\w\s']", " ", text.lower()).split())
 
@@ -56,7 +65,7 @@ def resolve_evidence(
     for item in raw or []:
         if not isinstance(item, dict):
             continue
-        line = refs.get(str(item.get("ref") or "").strip().upper())
+        line = refs.get(ref_key(item.get("ref")))
         if line is None or line.id in evidence or line.id in exclude:
             continue
         evidence[line.id] = EvidenceRef(

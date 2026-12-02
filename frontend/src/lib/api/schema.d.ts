@@ -556,6 +556,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/library/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [T02] Ask across recordings and documents (answers cite times and pages) */
+        post: operations["ask_library_api_v1_teacher_library_questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/recordings": {
         parameters: {
             query?: never;
@@ -1875,6 +1892,52 @@ export interface components {
             /** Topics Covered */
             topics_covered: components["schemas"]["CoveredTopic"][];
         };
+        /** LibraryAnswer */
+        LibraryAnswer: {
+            /** Answer */
+            answer: string;
+            /**
+             * Answerable
+             * @description False when the searched material has no answer.
+             */
+            answerable: boolean;
+            coverage: components["schemas"]["LibraryCoverage"];
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /** Question */
+            question: string;
+            /** Sources */
+            sources: components["schemas"]["LibrarySource"][];
+            /**
+             * Support
+             * @enum {string}
+             */
+            support: "explicit" | "inferred" | "none";
+        };
+        /**
+         * LibraryCoverage
+         * @description What was searched for this answer, so a 'not found' can be judged.
+         */
+        LibraryCoverage: {
+            /** Documents Searched */
+            documents_searched: number;
+            /**
+             * Not Searchable
+             * @description Items in scope without readable text (not processed or failed).
+             */
+            not_searchable: number;
+            /**
+             * Partial
+             * @description True for broad questions, which use a sample of the newest items.
+             */
+            partial: boolean;
+            /** Recordings Searched */
+            recordings_searched: number;
+        };
         /** LibraryDocument */
         LibraryDocument: {
             /**
@@ -2066,6 +2129,74 @@ export interface components {
             snippet: string;
             /** Start Ms */
             start_ms?: number | null;
+        };
+        /**
+         * LibraryQuestionRequest
+         * @description Without filters, every processed recording and document of the teacher is searched.
+         */
+        LibraryQuestionRequest: {
+            /** Class Id */
+            class_id?: string | null;
+            /**
+             * Item Ids
+             * @description Answer from these items only.
+             */
+            item_ids?: string[];
+            /** Question */
+            question: string;
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /** Topic Id */
+            topic_id?: string | null;
+        };
+        /**
+         * LibrarySource
+         * @description Evidence for an answer: a transcript line (time) or a document passage (page/slide/section).
+         *
+         *     IDs, times and numbers come from stored data, never from the model.
+         */
+        LibrarySource: {
+            /** Document Id */
+            document_id?: string | null;
+            /** End Ms */
+            end_ms?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "transcript" | "passage";
+            /** Locator Type */
+            locator_type?: ("page" | "slide" | "section") | null;
+            /** Number */
+            number?: number | null;
+            /** Passage Id */
+            passage_id?: string | null;
+            /**
+             * Quote
+             * @description Short excerpt, verified word for word in the original text.
+             */
+            quote?: string | null;
+            /** Recording Id */
+            recording_id?: string | null;
+            /** Segment Id */
+            segment_id?: string | null;
+            /** Start Ms */
+            start_ms?: number | null;
+            /**
+             * Title
+             * @description Title of the recording or document.
+             */
+            title: string;
+            /**
+             * Uncertain
+             * @description The speech was hard to recognise: check the audio.
+             * @default false
+             */
+            uncertain: boolean;
         };
         /**
          * MasteryEstimate
@@ -5750,6 +5881,75 @@ export interface operations {
             };
             /** @description Unexpected server error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ask_library_api_v1_teacher_library_questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryAnswer"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AI not configured, busy or unavailable. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

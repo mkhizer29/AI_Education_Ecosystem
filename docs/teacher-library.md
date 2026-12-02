@@ -1,6 +1,7 @@
-# Teaching content library (T01, FYP-44)
+# Teaching content library (T01, FYP-44) and library Q&A (T02, FYP-45)
 
-Owner: Khizer. One place for a teacher's recordings and documents: upload, organise, search, open.
+Owner: Khizer. One place for a teacher's recordings and documents: upload, organise, search, open,
+and ask questions with sources.
 
 | Part | Code |
 |---|---|
@@ -10,10 +11,13 @@ Owner: Khizer. One place for a teacher's recordings and documents: upload, organ
 | Text extraction | `backend/app/domains/teacher/document_text.py` |
 | Automatic category, topic, key terms | `backend/app/domains/teacher/library_labels.py` |
 | List and search | `backend/app/domains/teacher/library_search.py` |
+| Questions: retrieval, answers | `backend/app/domains/teacher/library_retrieval.py`, `library_qa.py` |
 | UI | `frontend/src/features/teacher/library/`, routes `/teacher/library`, `/teacher/library/new` |
-| Tests | `backend/tests/test_library.py`, `frontend/tests/library-state.test.mjs` |
+| Question UI | `frontend/src/features/teacher/assistant/` (`library-chat.tsx`, `chat-frame.tsx`), route `/teacher/assistant` |
+| Tests | `backend/tests/test_library.py`, `test_library_qa.py`, `frontend/tests/library-state.test.mjs`, `library-answer-state.test.mjs` |
 
-No AI provider is called and no API key is needed. The only new dependency is `pypdf`.
+Only questions call the AI provider (Groq free tier, one or two short calls per question). Upload,
+processing and search need no API key. The only new dependency is `pypdf`.
 After pulling, run `npm run setup` (or `pip install -r requirements-dev.txt` in the venv). The new
 tables are created on the next backend start; no reseed is needed.
 
@@ -62,7 +66,36 @@ document text, original transcripts and stored English / Roman Urdu views. Every
 in the item; terms match the start of a word. Each item has up to three `matches` with a page,
 slide, section or time. Snippets always quote the original text.
 
-Passage IDs are stable unless a document is read again, so T02 can cite them.
+Passage IDs are stable unless a document is read again, so answers can cite them.
+
+## Questions (T02)
+
+`POST /teacher/library/questions` answers from all processed recordings and readable documents, or
+from one class, one topic or up to 20 chosen items. It is stateless and writes nothing.
+
+1. **Find.** Word-based ranking over transcript windows (plus stored English / Roman Urdu views) and
+   document passages: rare words and matching more of the question count more, titles help, and one
+   item can't use up the context (about 5.5 KB, to fit the free tier). If nothing matches, one small
+   AI call suggests search words (other languages, synonyms). Still nothing: "not found", without
+   asking the model to guess. Broad questions use a sample of the newest items (`coverage.partial`).
+2. **Answer.** The model sees only those lines and must cite them.
+3. **Check (in code).** Unknown citations are dropped. Times, pages and IDs come from the database.
+   A quote is kept only if it is word for word in the original text. An answer without a valid
+   citation, or that claims something was *not* taught, becomes "not found".
+
+Disclosures: `support` (`explicit`, `inferred`, `none`), `sources[].uncertain` (unclear audio; an
+answer resting only on it is never `explicit`) and `coverage` (what was searched, and how many items
+could not be).
+
+Errors: 404 an item that is missing or another teacher's; 409 `nothing_to_search`; 422 invalid; 503
+AI not configured, rate-limited (`retry_after_seconds`), unavailable or invalid output (nothing is
+cached). The same question on unchanged material is answered from memory.
+
+Transcripts, documents, titles and questions are untrusted: they are flattened so they can't open or
+close a prompt section or imitate a citation, and the prompt says to ignore instructions in them.
+
+A02 (versioned curriculum retrieval) does not exist yet; `library_retrieval.find()` is the one place
+to replace.
 
 ## Permissions
 
@@ -79,7 +112,11 @@ item. As everywhere in the prototype this is a demo identifier, not a login (S01
 4. Select a page match: the passage is highlighted, and **Open** shows the PDF at that page.
 5. Search a word said in a processed recording: the match opens that transcript line.
 6. **Edit details**, change the category: the *Auto* tag goes away and the list updates.
-7. Negative cases: a `.doc` file (asks for `.docx`), a scanned PDF (fails, can still be opened), a
+7. Open **Virtual TA** → **Everything** (needs the Groq key). Ask about something in a document and in
+   a processed lesson: each source opens the exact page or transcript line.
+8. Ask something that isn't in your material: it says so and shows what was searched. Choose a class
+   or topic, or **Ask about this** on a document: only that material is used.
+9. Negative cases: a `.doc` file (asks for `.docx`), a scanned PDF (fails, can still be opened), a
    renamed `.exe` (rejected), a search with no results.
 
 Automated: `npm run check`.
@@ -87,5 +124,8 @@ Automated: `npm run check`.
 ## Limits
 
 - No OCR, no `.doc`/`.ppt`, no images. No delete yet. Recordings can't be re-categorised here.
-- Search is word-based, not semantic, and scans stored text (fine at prototype size).
+- Search and question retrieval are word-based, not semantic, and scan stored text (fine at
+  prototype size). A question worded very differently from the material may be "not found".
+- Each question is answered on its own; earlier messages are not used. About one or two questions a
+  minute fit the free tier, shared with the student instructor.
 - Files are on local disk until S02 provides storage.

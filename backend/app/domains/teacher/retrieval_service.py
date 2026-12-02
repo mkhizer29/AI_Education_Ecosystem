@@ -82,7 +82,7 @@ def terms(text: str) -> list[str]:
     return out
 
 
-def _match(q: str, t: str) -> bool:
+def words_match(q: str, t: str) -> bool:
     """Same word, a prefix of it ("array"/"arrays"), or a shared stem ("recursion"/"recursive")."""
     if q == t:
         return True
@@ -100,7 +100,7 @@ def _match(q: str, t: str) -> bool:
 def term_overlap(wanted: list[str], text_terms: list[str]) -> int:
     """How many distinct `wanted` terms match some term of a text (used by P10 objective links)."""
     pool = set(text_terms)
-    return sum(1 for w in set(wanted) if any(_match(w, t) for t in pool))
+    return sum(1 for w in set(wanted) if any(words_match(w, t) for t in pool))
 
 
 @dataclass(frozen=True)
@@ -211,7 +211,7 @@ def _document_frequency(query_terms: list[str], candidates: list[Candidate]) -> 
     for c in candidates:
         seg_terms = set(_segment_terms(c))
         for q in query_terms:
-            if any(_match(q, t) for t in seg_terms):
+            if any(words_match(q, t) for t in seg_terms):
                 freq[q] += 1
     return freq
 
@@ -223,7 +223,7 @@ def _score(query_terms: list[str], candidate: Candidate, document_freq: dict[str
     total = max(1, len(document_freq) and max(document_freq.values()) or 1)
     score, hits = 0.0, []
     for q in query_terms:
-        if any(_match(q, t) for t in seg_terms):
+        if any(words_match(q, t) for t in seg_terms):
             df = document_freq.get(q, 1) or 1
             score += 1.0 + math.log(1 + total / df)
             hits.append(q)

@@ -4,7 +4,7 @@ Owner: Khizer. Recordings keep their own contract (`teacher.py`); the library li
 both. Passages carry a page/slide/section locator so later answers (T02) can cite them.
 """
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field
 
@@ -142,3 +142,78 @@ class LibraryItemList(ContractModel):
     total: int = Field(ge=0, description="Matching items before limit/offset.")
     limit: int = Field(ge=1)
     offset: int = Field(ge=0)
+
+
+# --- Questions over the whole library (T02, FYP-45) ---
+
+LibraryItemId = Annotated[
+    str,
+    Field(
+        pattern=r"^(rec|doc)_[a-z0-9_]+$",
+        max_length=80,
+        description="A RecordingId (`rec_...`) or DocumentId (`doc_...`).",
+    ),
+]
+
+AnswerSupport = Literal["explicit", "inferred", "none"]
+"""explicit = stated in the cited sources; inferred = only implied, or the cited audio is unclear;
+none = not found."""
+
+
+class LibraryQuestionRequest(ContractModel):
+    """Without filters, every processed recording and document of the teacher is searched."""
+
+    teacher_id: TeacherId
+    question: str = Field(min_length=1, max_length=2000)
+    class_id: ClassId | None = None
+    topic_id: TopicId | None = None
+    item_ids: list[LibraryItemId] = Field(
+        default_factory=list, max_length=20, description="Answer from these items only."
+    )
+
+
+class LibrarySource(ContractModel):
+    """Evidence for an answer: a transcript line (time) or a document passage (page/slide/section).
+
+    IDs, times and numbers come from stored data, never from the model.
+    """
+
+    kind: Literal["transcript", "passage"]
+    title: str = Field(description="Title of the recording or document.")
+    recording_id: RecordingId | None = None
+    segment_id: SegmentId | None = None
+    start_ms: int | None = Field(default=None, ge=0)
+    end_ms: int | None = Field(default=None, ge=0)
+    document_id: DocumentId | None = None
+    passage_id: PassageId | None = None
+    locator_type: LocatorType | None = None
+    number: int | None = Field(default=None, ge=1)
+    quote: str | None = Field(
+        default=None, description="Short excerpt, verified word for word in the original text."
+    )
+    uncertain: bool = Field(
+        default=False, description="The speech was hard to recognise: check the audio."
+    )
+
+
+class LibraryCoverage(ContractModel):
+    """What was searched for this answer, so a 'not found' can be judged."""
+
+    recordings_searched: int = Field(ge=0)
+    documents_searched: int = Field(ge=0)
+    not_searchable: int = Field(
+        ge=0, description="Items in scope without readable text (not processed or failed)."
+    )
+    partial: bool = Field(
+        description="True for broad questions, which use a sample of the newest items."
+    )
+
+
+class LibraryAnswer(ContractModel):
+    question: str
+    answer: str
+    answerable: bool = Field(description="False when the searched material has no answer.")
+    support: AnswerSupport
+    sources: list[LibrarySource]
+    coverage: LibraryCoverage
+    created_at: UtcDateTime

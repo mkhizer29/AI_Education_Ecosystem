@@ -22,8 +22,6 @@ not sent to the model.
 
 import logging
 import re
-import threading
-from collections import OrderedDict
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -33,6 +31,7 @@ from app.core.errors import AppError, not_found
 from app.db.base import utcnow
 from app.db.models import TranscriptSegmentRow, TranscriptViewRow, TranscriptViewSegmentRow, UserRow
 from app.domains.teacher import recording_service, retrieval_service, transcription_service
+from app.domains.teacher.answer_cache import AnswerCache
 from app.domains.teacher.evidence import resolve_evidence
 from app.domains.teacher.providers import JsonLLM, ProcessingProviders, ProviderError
 from app.domains.teacher.transcript_view_service import NON_LATIN_URDU, ROMAN_URDU_MARKERS
@@ -146,35 +145,17 @@ def question_style(question: str) -> str:
 
 # --- Small in-memory answer cache (identical question, unchanged recording) ------------------
 
-_CACHE: OrderedDict[tuple, TeacherAnswer] = OrderedDict()
-_CACHE_LOCK = threading.Lock()
-
-
-def _cache_get(key: tuple) -> TeacherAnswer | None:
-    with _CACHE_LOCK:
-        answer = _CACHE.get(key)
-        if answer is not None:
-            _CACHE.move_to_end(key)
-        return answer
-
-
-def _cache_put(key: tuple, answer: TeacherAnswer) -> None:
-    with _CACHE_LOCK:
-        _CACHE[key] = answer
-        _CACHE.move_to_end(key)
-        while len(_CACHE) > CACHE_SIZE:
-            _CACHE.popitem(last=False)
+_CACHE: AnswerCache[TeacherAnswer] = AnswerCache(CACHE_SIZE)
 
 
 def clear_cache() -> None:
-    with _CACHE_LOCK:
-        _CACHE.clear()
+    _CACHE.clear()
 
 
 # --- Validation of the request ----------------------------------------------------------------
 
 
-def _question_error(message: str) -> AppError:
+def question_error(message: str) -> AppError:
     return AppError(
         422,
         "validation_error",
@@ -215,12 +196,12 @@ def _check_access(db: Session, recording_id: str, teacher_id: str):
 # --- Prompt building ----------------------------------------------------------------------------
 
 
-def _clock(ms: int) -> str:
+def clock(ms: int) -> str:
     seconds = ms // 1000
     return f"{seconds // 60:02d}:{seconds % 60:02d}"
 
 
-def _ready_views(db: Session, recording_id: str) -> dict[str, dict[str, str]]:
+def ready_views(db: Session, recording_id: str) -> dict[str, dict[str, str]]:
     """Cached bilingual views (only those already generated): mode -> {segment_id: text}."""
     ready = {
         v.mode
@@ -270,7 +251,7 @@ def _build_user_prompt(
     lines = []
     for ref, seg in refs.items():
         flag = " (uncertain)" if seg.id in uncertain else ""
-        lines.append(f"[{ref} {_clock(seg.start_ms)}-{_clock(seg.end_ms)}] {seg.text}{flag}")
+        lines.append(f"[{ref} {clock(seg.start_ms)}-{clock(seg.end_ms)}] {seg.text}{flag}")
         rendering = english.get(seg.id)
         if rendering and NON_LATIN_URDU.search(seg.text) and rendering != seg.text:
             lines.append(f"    English: {rendering}")
@@ -283,7 +264,7 @@ def _build_user_prompt(
 # --- Model output validation ------------------------------------------------------------------
 
 
-def _clean(value: Any, limit: int) -> str:
+def clean(value: Any, limit: int) -> str:
     return value.strip()[:limit] if isinstance(value, str) else ""
 
 
@@ -298,7 +279,7 @@ def build_answer(
         raise ProviderError("bad_response", "The assistant returned an unexpected response.")
     style = question_style(question)
     answerable = bool(raw.get("answerable")) and raw.get("support") != "none"
-    text = _clean(raw.get("answer"), MAX_ANSWER_CHARS)
+    text = clean(raw.get("answer"), MAX_ANSWER_CHARS)
 
     # Unknown refs (lines the model was not shown) are dropped; a quote that is not verbatim
     # original text (e.g. a translation) is never shown as a quote.
@@ -335,7 +316,7 @@ def build_answer(
 # --- Orchestration --------------------------------------------------------------------------
 
 
-def _keywords(llm: JsonLLM, question: str) -> list[str]:
+def keywords(llm: JsonLLM, question: str) -> list[str]:
     raw = llm.complete_json(
         system=KEYWORDS_SYSTEM,
         user=f"<question>\n{question}\n</question>",
@@ -347,7 +328,7 @@ def _keywords(llm: JsonLLM, question: str) -> list[str]:
     return [str(w)[:40] for w in words or [] if str(w).strip()][:10]
 
 
-def _provider_failure(exc: ProviderError) -> AppError:
+def provider_failure(exc: ProviderError) -> AppError:
     details: dict[str, Any] = {"reason": exc.kind}
     if exc.retry_after:
         details["retry_after_seconds"] = round(exc.retry_after)
@@ -365,7 +346,7 @@ def answer_question(
 ) -> TeacherAnswer:
     question = body.question.strip()
     if not question:
-        raise _question_error("Ask a question (it can't be blank).")
+        raise question_error("Ask a question (it can't be blank).")
     row = _check_access(db, recording_id, body.teacher_id)
     segments = transcription_service.load_segments(db, recording_id)
     if not segments:
@@ -377,14 +358,14 @@ def answer_question(
         )
     providers.check_llm()
 
-    views = _ready_views(db, recording_id)
+    views = ready_views(db, recording_id)
     cache_key = (
         recording_id,
         str(row.updated_at),
         tuple(sorted((m, len(v)) for m, v in views.items())),
         " ".join(question.lower().split()),
     )
-    cached = _cache_get(cache_key)
+    cached = _CACHE.get(cache_key)
     if cached is not None:  # same question, unchanged recording: no new AI call
         return cached.model_copy(update={"question": question})
 
@@ -414,7 +395,7 @@ def answer_question(
         )
         if not (retrieval.broad or retrieval.matched or retrieval.full_transcript):
             # One small call to bridge languages/synonyms, only when nothing matched directly.
-            extra = _keywords(llm, question)
+            extra = keywords(llm, question)
             if extra:
                 retry = retrieval_service.retrieve(
                     question, candidates, summary_segment_ids=summary_ids, extra_terms=extra
@@ -434,9 +415,9 @@ def answer_question(
         )
         answer = build_answer(recording_id, question, raw, refs)
     except ProviderError as exc:
-        raise _provider_failure(exc) from exc
+        raise provider_failure(exc) from exc
 
-    _cache_put(cache_key, answer)
+    _CACHE.put(cache_key, answer)
     logger.info(
         "Answered question for %s: answerable=%s, %d lines in context, %d cited",
         recording_id,

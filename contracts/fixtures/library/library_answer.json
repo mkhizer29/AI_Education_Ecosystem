@@ -1,0 +1,47 @@
+{
+  "contract": "LibraryAnswer",
+  "description": "Answer citing a lesson moment and a worksheet page.",
+  "example": {
+    "question": "Where did I explain making coefficients equal?",
+    "answer": "In \"Simultaneous equations (Week 6)\" at 01:23, and it is also on page 2 of \"Elimination worksheet\".",
+    "answerable": true,
+    "support": "explicit",
+    "sources": [
+      {
+        "kind": "transcript",
+        "title": "Simultaneous equations (Week 6)",
+        "recording_id": "rec_9e8d7c6b5a493827",
+        "segment_id": "seg_rec_9e8d7c6b5a493827_0012",
+        "start_ms": 83500,
+        "end_ms": 89000,
+        "document_id": null,
+        "passage_id": null,
+        "locator_type": null,
+        "number": null,
+        "quote": "make the coefficients equal",
+        "uncertain": false
+      },
+      {
+        "kind": "passage",
+        "title": "Elimination worksheet",
+        "recording_id": null,
+        "segment_id": null,
+        "start_ms": null,
+        "end_ms": null,
+        "document_id": "doc_6f5e4d3c2b1a0918",
+        "passage_id": "psg_doc_6f5e4d3c2b1a0918_0001",
+        "locator_type": "page",
+        "number": 2,
+        "quote": "so the coefficients match",
+        "uncertain": false
+      }
+    ],
+    "coverage": {
+      "recordings_searched": 2,
+      "documents_searched": 1,
+      "not_searchable": 1,
+      "partial": false
+    },
+    "created_at": "2026-12-01T10:00:00Z"
+  }
+}

@@ -524,10 +524,10 @@ def test_terms_normalise_and_match_by_prefix() -> None:
         "recursive",
         "function",
     ]
-    assert retrieval_service._match("recursion", "recursive") is True  # shared stem "recursi"
-    assert retrieval_service._match("case", "cast") is False
-    assert retrieval_service._match("recurs", "recursion") is True
-    assert retrieval_service._match("array", "arrays") is True
+    assert retrieval_service.words_match("recursion", "recursive") is True  # shared stem "recursi"
+    assert retrieval_service.words_match("case", "cast") is False
+    assert retrieval_service.words_match("recurs", "recursion") is True
+    assert retrieval_service.words_match("array", "arrays") is True
 
 
 @pytest.mark.parametrize(

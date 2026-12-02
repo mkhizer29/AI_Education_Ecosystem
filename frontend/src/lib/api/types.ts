@@ -82,6 +82,9 @@ export type LibraryItem = Schemas["LibraryItem"];
 export type LibraryCategory = LibraryItem["category"];
 export type LibraryStatus = LibraryItem["status"];
 export type LibraryMatch = Schemas["LibraryMatch"];
+export type LibraryQuestionRequest = Schemas["LibraryQuestionRequest"];
+export type LibraryAnswer = Schemas["LibraryAnswer"];
+export type LibrarySource = Schemas["LibrarySource"];
 
 // Shared learning intelligence (Kabeer)
 export type StudentAttemptHistory = Schemas["StudentAttemptHistory"];

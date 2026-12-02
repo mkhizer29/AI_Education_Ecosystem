@@ -1,6 +1,6 @@
-"""Teaching content library endpoints (T01, FYP-44). Owner: Khizer.
+"""Teaching content library endpoints (T01, FYP-44; questions T02, FYP-45). Owner: Khizer.
 
-Logic lives in `library_service.py` and `library_search.py`.
+Logic lives in `library_service.py`, `library_search.py` and `library_qa.py`.
 """
 
 from typing import Annotated
@@ -13,13 +13,16 @@ from app.contracts.common import ClassId, DocumentId, ErrorResponse, TeacherId, 
 from app.contracts.library import (
     DocumentCategory,
     DocumentPassageList,
+    LibraryAnswer,
     LibraryCategory,
     LibraryDocument,
     LibraryItemList,
+    LibraryQuestionRequest,
     LibraryStatus,
     UpdateDocumentRequest,
 )
-from app.domains.teacher import library_search, library_service
+from app.domains.teacher import library_qa, library_search, library_service
+from app.domains.teacher.router import Providers
 
 router = APIRouter(prefix="/teacher/library", tags=["library"])
 
@@ -176,3 +179,16 @@ def get_passages(
     document_id: DocumentId, teacher_id: TeacherId, db: DbSession
 ) -> DocumentPassageList:
     return library_service.get_passages(db, document_id, teacher_id)
+
+
+@router.post(
+    "/questions",
+    response_model=LibraryAnswer,
+    responses={
+        **CONFLICT,
+        503: {"model": ErrorResponse, "description": "AI not configured, busy or unavailable."},
+    },
+    summary="[T02] Ask across recordings and documents (answers cite times and pages)",
+)
+def ask_library(body: LibraryQuestionRequest, db: DbSession, providers: Providers) -> LibraryAnswer:
+    return library_qa.answer_question(db, providers, body)

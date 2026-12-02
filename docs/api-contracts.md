@@ -223,7 +223,7 @@ Coordinates are in units of 1/1000 of the surface width (y too), so marks stay a
 the surface is resized. Clients keep annotations with any other `format`/`kind` unchanged when
 they save, so future annotation types aren't lost.
 
-### Teaching content library — owner Khizer (T01)
+### Teaching content library and Q&A — owner Khizer (T01, T02)
 
 All need the owning `teacher_id` (query, form or body); other teachers get `404`. Behaviour, error
 codes and test steps: [teacher-library.md](teacher-library.md).
@@ -237,6 +237,7 @@ codes and test steps: [teacher-library.md](teacher-library.md).
 | PATCH | `/teacher/library/documents/{document_id}` | `UpdateDocumentRequest` | `LibraryDocument` | ✅ |
 | POST | `/teacher/library/documents/{document_id}/process?teacher_id=` | – | `LibraryDocument` (202; retry after `failed`) | ✅ |
 | GET | `/teacher/library/documents/{document_id}/passages?teacher_id=` | – | `DocumentPassageList` (409 until `ready`) | ✅ |
+| POST | `/teacher/library/questions` | `LibraryQuestionRequest` | `LibraryAnswer` (T02; cites times, pages, slides or sections) | ✅ |
 
 ### Shared learning intelligence — owner Kabeer (P15); consumers Khizer (P06/P10), Aiman
 

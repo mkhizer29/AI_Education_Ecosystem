@@ -1,0 +1,11 @@
+{
+  "contract": "LibraryQuestionRequest",
+  "description": "Ask across one class.",
+  "example": {
+    "teacher_id": "tch_demo_khan",
+    "question": "Where did I explain making coefficients equal?",
+    "class_id": "cls_demo_grade10",
+    "topic_id": null,
+    "item_ids": []
+  }
+}

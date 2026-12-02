@@ -16,7 +16,8 @@ library/      content library (T01): list, search, document detail and editing, 
               library-state.ts = labels, deep links, URL filters
 analysis/     Summary · Transcript · Feedback panels (evidence chips jump to the transcript);
               feedback-state.ts = Feedback tab rules (generate once, poll, topic mismatch)
-assistant/    Virtual TA chat (per recording)
+assistant/    Virtual TA: everything (library-chat.tsx, T02) or one lesson (ta-chat.tsx, P09),
+              both on chat-frame.tsx; library-answer-state.ts = disclosures, source links, scope
 insights/     class weaknesses, student table, student detail, teaching ↔ practice card;
               teaching-links.ts = joins lesson concepts with P15 misconceptions
 assignments/  revision form (review → confirm → P15) + list; assignment-state.ts = prefill,
@@ -48,6 +49,7 @@ never sets a status locally. See `docs/teacher-processing.md`.
 | Virtual TA (per-recording chat, evidence links) | `POST …/questions` | P09 Khizer | **live** |
 | Teaching feedback (generate once, stored) | `GET …/feedback`, `POST …/feedback/generate` | P10 Khizer | **live** |
 | Content library: search, upload, details, files | `/teacher/library/*` | T01 Khizer | **live** |
+| Virtual TA over everything | `POST /teacher/library/questions` | T02 Khizer | **live** |
 | Class roster | `GET /classes/{id}` → falls back to `/dev/identities` | P15 Kabeer | 501 (fallback is real seeded data) |
 | Class insights, student evidence, attempts | `/classes/{id}/topics/{t}/insights`, `/students/…` | P15 Kabeer | 501 |
 | Assignments list / create | `GET/POST /assignments` | P15 Kabeer | 501 |

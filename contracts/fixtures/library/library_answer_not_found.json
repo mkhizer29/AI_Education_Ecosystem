@@ -1,0 +1,18 @@
+{
+  "contract": "LibraryAnswer",
+  "description": "Unsupported question: honest result with what was searched.",
+  "example": {
+    "question": "What is the capital of Brazil?",
+    "answer": "I couldn't find that in the material I searched, so I can't answer it from your lessons and documents.",
+    "answerable": false,
+    "support": "none",
+    "sources": [],
+    "coverage": {
+      "recordings_searched": 2,
+      "documents_searched": 1,
+      "not_searchable": 1,
+      "partial": false
+    },
+    "created_at": "2026-12-01T10:00:00Z"
+  }
+}

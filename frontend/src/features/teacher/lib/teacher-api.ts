@@ -14,6 +14,7 @@ import type {
   CreateRevisionAssignmentRequest,
   DocumentCategory,
   LibraryCategory,
+  LibraryQuestionRequest,
   LibraryStatus,
   TeacherQuestionRequest,
   TranscriptViewMode,
@@ -173,6 +174,10 @@ export const updateDocument = (documentId: string, body: UpdateDocumentRequest) 
       body,
     }),
   );
+
+/** Ask across recordings and documents (T02). */
+export const askLibrary = (body: LibraryQuestionRequest) =>
+  unwrap(api.POST("/api/v1/teacher/library/questions", { body }));
 
 export type UploadDocumentInput = {
   file: File;

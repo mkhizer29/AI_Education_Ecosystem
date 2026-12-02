@@ -1,13 +1,14 @@
 "use client";
 
-import { Download, ExternalLink, LoaderCircle, Pencil, RefreshCw } from "lucide-react";
+import { Download, ExternalLink, LoaderCircle, Pencil, RefreshCw, Sparkles } from "lucide-react";
 import { type FormEvent, useEffect, useId, useState } from "react";
 
 import type { DocumentCategory, LibraryDocument, UpdateDocumentRequest } from "@/lib/api/types";
 import { API_BASE_URL } from "@/lib/config";
 import { ApiNotice } from "../components/api-notice";
 import { Badge } from "../components/badge";
-import { Button, buttonClass } from "../components/button";
+import { askItemHref } from "../assistant/library-answer-state";
+import { Button, ButtonLink, buttonClass } from "../components/button";
 import { Field, inputClass, selectClass } from "../components/field";
 import { QueryView } from "../components/query-view";
 import { formatBytes, formatDateTime } from "../lib/format";
@@ -74,6 +75,11 @@ export function DocumentDetail({
           {isPdf ? <ExternalLink className="size-4" aria-hidden /> : <Download className="size-4" aria-hidden />}
           {isPdf ? "Open PDF" : "Download"}
         </a>
+        {document.status === "ready" && (
+          <ButtonLink href={askItemHref(document.document_id)} variant="soft" size="sm" icon={<Sparkles className="size-4" aria-hidden />}>
+            Ask about this
+          </ButtonLink>
+        )}
         {!editing && (
           <Button variant="secondary" size="sm" icon={<Pencil className="size-4" aria-hidden />} onClick={() => setEditing(true)}>
             Edit details

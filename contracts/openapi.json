@@ -2964,6 +2964,95 @@
         "title": "LessonSummary",
         "type": "object"
       },
+      "LibraryAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "answerable": {
+            "description": "False when the searched material has no answer.",
+            "title": "Answerable",
+            "type": "boolean"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/LibraryCoverage"
+          },
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/LibrarySource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "support": {
+            "enum": [
+              "explicit",
+              "inferred",
+              "none"
+            ],
+            "title": "Support",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer",
+          "answerable",
+          "support",
+          "sources",
+          "coverage",
+          "created_at"
+        ],
+        "title": "LibraryAnswer",
+        "type": "object"
+      },
+      "LibraryCoverage": {
+        "additionalProperties": false,
+        "description": "What was searched for this answer, so a 'not found' can be judged.",
+        "properties": {
+          "documents_searched": {
+            "minimum": 0.0,
+            "title": "Documents Searched",
+            "type": "integer"
+          },
+          "not_searchable": {
+            "description": "Items in scope without readable text (not processed or failed).",
+            "minimum": 0.0,
+            "title": "Not Searchable",
+            "type": "integer"
+          },
+          "partial": {
+            "description": "True for broad questions, which use a sample of the newest items.",
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "recordings_searched": {
+            "minimum": 0.0,
+            "title": "Recordings Searched",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recordings_searched",
+          "documents_searched",
+          "not_searchable",
+          "partial"
+        ],
+        "title": "LibraryCoverage",
+        "type": "object"
+      },
       "LibraryDocument": {
         "additionalProperties": false,
         "properties": {
@@ -3518,6 +3607,243 @@
           "snippet"
         ],
         "title": "LibraryMatch",
+        "type": "object"
+      },
+      "LibraryQuestionRequest": {
+        "additionalProperties": false,
+        "description": "Without filters, every processed recording and document of the teacher is searched.",
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "cls_demo_grade10"
+                ],
+                "maxLength": 80,
+                "pattern": "^cls_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "item_ids": {
+            "description": "Answer from these items only.",
+            "items": {
+              "description": "A RecordingId (`rec_...`) or DocumentId (`doc_...`).",
+              "maxLength": 80,
+              "pattern": "^(rec|doc)_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Item Ids",
+            "type": "array"
+          },
+          "question": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "topic_simultaneous_linear_equations"
+                ],
+                "maxLength": 80,
+                "pattern": "^topic_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          }
+        },
+        "required": [
+          "teacher_id",
+          "question"
+        ],
+        "title": "LibraryQuestionRequest",
+        "type": "object"
+      },
+      "LibrarySource": {
+        "additionalProperties": false,
+        "description": "Evidence for an answer: a transcript line (time) or a document passage (page/slide/section).\n\nIDs, times and numbers come from stored data, never from the model.",
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `doc_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "doc_6f5e4d3c2b1a0918"
+                ],
+                "maxLength": 80,
+                "pattern": "^doc_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "end_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Ms"
+          },
+          "kind": {
+            "enum": [
+              "transcript",
+              "passage"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "locator_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "page",
+                  "slide",
+                  "section"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locator Type"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "passage_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `psg_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "psg_doc_6f5e4d3c2b1a0918_0001"
+                ],
+                "maxLength": 80,
+                "pattern": "^psg_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage Id"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Short excerpt, verified word for word in the original text.",
+            "title": "Quote"
+          },
+          "recording_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "rec_9e8d7c6b5a493827"
+                ],
+                "maxLength": 80,
+                "pattern": "^rec_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recording Id"
+          },
+          "segment_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `seg_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "seg_rec_9e8d7c6b5a493827_0001"
+                ],
+                "maxLength": 80,
+                "pattern": "^seg_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Id"
+          },
+          "start_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Ms"
+          },
+          "title": {
+            "description": "Title of the recording or document.",
+            "title": "Title",
+            "type": "string"
+          },
+          "uncertain": {
+            "default": false,
+            "description": "The speech was hard to recognise: check the audio.",
+            "title": "Uncertain",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ],
+        "title": "LibrarySource",
         "type": "object"
       },
       "MasteryEstimate": {
@@ -10612,6 +10938,87 @@
           }
         },
         "summary": "[T01] Open or download the original file of a recording or document",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/v1/teacher/library/questions": {
+      "post": {
+        "operationId": "ask_library_api_v1_teacher_library_questions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not possible in the current state."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "AI not configured, busy or unavailable."
+          }
+        },
+        "summary": "[T02] Ask across recordings and documents (answers cite times and pages)",
         "tags": [
           "library"
         ]
