@@ -533,11 +533,18 @@ function VoiceTab({
             <Chip selected={settings.engine === "browser"} onClick={() => change({ engine: "browser" })}>
               Smooth
             </Chip>
+            {narrator.catalog?.expressive && (
+              <Chip selected={settings.engine === "expressive"} onClick={() => change({ engine: "expressive" })}>
+                Expressive
+              </Chip>
+            )}
           </div>
           <p className="text-[13px] text-muted">
             Natural: a lifelike voice made on this computer (Kokoro); it needs a moment per line. Smooth: your
-            browser&apos;s own voice, instant and light. The voice stays the same for the whole lesson unless you change
-            it here.
+            browser&apos;s own voice, instant and light.
+            {narrator.catalog?.expressive &&
+              " Expressive: an acted cloud voice that whispers, gasps and laughs with the personality; it uses a free daily allowance."}{" "}
+            The voice stays the same for the whole lesson unless you change it here.
           </p>
           <VoiceLine diagnostic={narrator.diagnose(personality)} />
         </div>

@@ -10,7 +10,13 @@ import { splitForSpeech } from "./speech-synthesis";
 
 export type Line = { text: string; personality: string; tone: string; language?: "ur-PK" };
 /** `priority: "ahead"` = speculative prefetch: the server refuses it at once when it is busy. */
-export type ClipRequest = Line & { voiceId: string | null; rate: number; priority?: "now" | "ahead" };
+export type ClipRequest = Line & {
+  voiceId: string | null;
+  rate: number;
+  priority?: "now" | "ahead";
+  /** natural: the local voice. expressive: the acted cloud voice. */
+  engine?: "natural" | "expressive";
+};
 /** Resolves to a WAV, or rejects. The signal aborts a fetch nobody waits for any more. */
 export type FetchClip = (request: ClipRequest, signal: AbortSignal) => Promise<Blob>;
 
@@ -65,7 +71,7 @@ export class NaturalSpeech {
 
   private static key(r: ClipRequest) {
     // The voice is part of the key: a clip is never reused for another personality or voice.
-    return [r.voiceId ?? "", r.rate, r.personality, r.tone, r.text].join("|");
+    return [r.engine ?? "natural", r.voiceId ?? "", r.rate, r.personality, r.tone, r.text].join("|");
   }
 
   /** Clips of a line: the first sentence on its own (so it starts sooner), then longer pieces. */

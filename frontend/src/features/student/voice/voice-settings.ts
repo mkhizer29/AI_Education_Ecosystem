@@ -9,8 +9,12 @@ import { preferredVoiceURI, setPreferredVoiceURI } from "./speech-synthesis";
  * character and of the personality: `voiceId: null` means "the personality's own voice".
  */
 export type VoiceSettings = {
-  /** auto: natural voice when the server has one, else the browser's. browser: always the browser's. */
-  engine: "auto" | "browser";
+  /**
+   * auto (Natural): the local voice when the server has one and it keeps up, else the browser's.
+   * expressive: the acted cloud voice (Orpheus / Gemini) when set up. browser (Smooth): always
+   * the browser's.
+   */
+  engine: "auto" | "browser" | "expressive";
   bilingual: boolean;
   /** Natural voice ID, or null for the personality's own voice. */
   voiceId: string | null;
@@ -39,7 +43,7 @@ function parse(raw: string | null): VoiceSettings {
   const merged = { ...DEFAULTS, ...memory, ...stored };
   return {
     bilingual: merged.bilingual === true,
-    engine: merged.engine === "browser" ? "browser" : "auto",
+    engine: merged.engine === "browser" || merged.engine === "expressive" ? merged.engine : "auto",
     voiceId: typeof merged.voiceId === "string" ? merged.voiceId : null,
     browserVoice: preferredVoiceURI() ?? memory.browserVoice ?? null,
     rate: typeof merged.rate === "number" ? Math.min(MAX_RATE, Math.max(MIN_RATE, merged.rate)) : 1,

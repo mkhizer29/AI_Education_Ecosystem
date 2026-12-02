@@ -23,6 +23,8 @@ from typing import Any, Protocol
 
 from app.contracts.speech import SpeechVoice
 from app.core.config import BACKEND_DIR, Settings
+from app.domains.speech.audio import join_wavs
+from app.domains.speech.direction import Cue
 
 logger = logging.getLogger("app.speech")
 
@@ -166,6 +168,9 @@ class KokoroProvider:
                     logger.info("Kokoro voice model unloaded after %d idle seconds", self._idle)
                     return
 
+    def perform(self, cues: list[Cue], voice: str, speed: float) -> bytes:
+        return perform_by_pace(self, cues, voice, speed)
+
     def warm(self) -> None:
         """Load the model in the background, so the first line of a lesson isn't the slow one."""
         if self._engine is not None or self._warming or self.check():
@@ -204,6 +209,28 @@ class KokoroProvider:
                 rtf = (time.perf_counter() - began) / spoken
                 self._rtf = rtf if self._rtf is None else 0.6 * self._rtf + 0.4 * rtf
         return pcm16_wav(samples, rate)
+
+
+def perform_by_pace(provider: Any, cues: list[Cue], voice: str, speed: float) -> bytes:
+    """For voices without emotion control: each stretch of the line at its own pace, with real
+    silence where the delivery asks for a pause (suspense, a reveal)."""
+    groups: list[tuple[str, float, int]] = []
+    for c in cues:
+        pace = round(c.pace / 0.02) * 0.02
+        if groups and not c.pause_before_ms and abs(groups[-1][1] - pace) < 0.01:
+            groups[-1] = (f"{groups[-1][0]} {c.text}", pace, groups[-1][2])
+        else:
+            groups.append((c.text, pace, c.pause_before_ms))
+    clips = [
+        (provider.synthesize(text, voice, round(min(1.6, max(0.6, speed * pace)), 3), 0.5), pause)
+        for text, pace, pause in groups
+    ]
+    if len(clips) == 1 and not clips[0][1]:
+        return clips[0][0]
+    try:
+        return join_wavs(clips)
+    except ValueError as exc:
+        raise SpeechUnavailableError("The voice returned clips it couldn't join.") from exc
 
 
 class OpenAICompatibleProvider:
@@ -275,3 +302,32 @@ def create_provider(settings: Settings) -> KokoroProvider | OpenAICompatibleProv
 def get_speech_provider_factory() -> Any:
     """FastAPI dependency; tests override it with a fake provider."""
     return create_provider
+
+
+@lru_cache(maxsize=4)
+def _expressive(provider: str, key: str, model: str, rpm: int) -> Any:
+    from app.domains.speech.expressive import GeminiProvider, OrpheusProvider
+
+    if provider == "orpheus":
+        return OrpheusProvider(key, model, per_minute=rpm)
+    if provider == "gemini":
+        return GeminiProvider(key, model, per_minute=rpm)
+    return None
+
+
+def create_expressive_provider(settings: Settings) -> Any:
+    """The expressive cloud voice, or None when it isn't set up."""
+    name = settings.tts_expressive_provider.strip().lower()
+    key = settings.tts_expressive_api_key.strip()
+    if not key and name == "orpheus" and settings.llm_provider.strip().lower() == "groq":
+        key = settings.llm_api_key.strip()
+    if not key and name == "gemini":
+        key = settings.gemini_api_key.strip()
+    return _expressive(
+        name, key, settings.tts_expressive_model.strip(), settings.tts_expressive_rpm
+    )
+
+
+def get_expressive_provider_factory() -> Any:
+    """FastAPI dependency; tests override it with a fake provider."""
+    return create_expressive_provider

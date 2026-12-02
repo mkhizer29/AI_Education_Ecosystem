@@ -7,6 +7,8 @@
  * voice is chosen when playback starts, preferring a local English voice.
  */
 
+import { sentences, shapeSentence } from "./expression";
+
 export const DEFAULT_SPEECH_LANG = "en-GB";
 export const DEFAULT_SPEECH_RATE = 1;
 const MAX_CHUNK = 220;
@@ -210,10 +212,13 @@ export class SpeechPlayer {
     id: string,
     text: string,
     onDone?: (succeeded: boolean) => void,
-    tone?: { rate?: number; pitch?: number; personality?: string },
+    tone?: { rate?: number; pitch?: number; personality?: string; tone?: string },
     events: { language?: "ur-PK"; onStart?: () => void; onProgress?: (share: number) => void } = {},
   ): boolean {
-    const chunks = splitForSpeech(text);
+    // Lesson lines (a personality is given) are said sentence by sentence, each with its own
+    // delivery (voice/expression.ts); other text keeps the long, reliable chunks.
+    const acted = Boolean(tone?.personality) && !events.language;
+    const chunks = acted ? sentences(text).flatMap((s) => splitForSpeech(s)) : splitForSpeech(text);
     this.stopInternal();
     if (chunks.length === 0) return false;
 
@@ -235,8 +240,10 @@ export class SpeechPlayer {
       const u = new this.Utterance(chunk);
       u.lang = voice?.lang ?? lang;
       if (voice) u.voice = voice;
-      u.rate = tone?.rate ?? this.options.rate ?? DEFAULT_SPEECH_RATE;
-      if (tone?.pitch !== undefined) u.pitch = tone.pitch;
+      const shape = acted ? shapeSentence(chunk, tone?.personality ?? "", tone?.tone) : null;
+      u.rate = (tone?.rate ?? this.options.rate ?? DEFAULT_SPEECH_RATE) * (shape?.rate ?? 1);
+      if (tone?.pitch !== undefined || shape) u.pitch = Math.min(2, Math.max(0, (tone?.pitch ?? 1) + (shape?.pitch ?? 0)));
+      if (shape && shape.volume !== 1) u.volume = shape.volume;
       u.onstart = () => {
         if (token !== this.token) return;
         if (index === 0) events.onStart?.();

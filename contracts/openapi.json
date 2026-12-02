@@ -4305,6 +4305,17 @@
             "title": "Defaults",
             "type": "array"
           },
+          "expressive": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpeechCatalog"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The expressive (acted) cloud voice, when one is set up (Expressive mode)."
+          },
           "loaded": {
             "description": "The voice model is in memory (the first line after a cold start is slower).",
             "title": "Loaded",
@@ -4396,6 +4407,29 @@
       "SpeechRequest": {
         "additionalProperties": false,
         "properties": {
+          "engine": {
+            "description": "natural: the local voice (Kokoro). expressive: the acted cloud voice.",
+            "enum": [
+              "natural",
+              "expressive"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The personality's intensity: how much to act.",
+            "title": "Intensity"
+          },
           "language": {
             "const": "en",
             "title": "Language",

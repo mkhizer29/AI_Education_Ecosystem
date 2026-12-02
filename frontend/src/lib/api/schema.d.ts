@@ -2383,6 +2383,8 @@ export interface components {
             available: boolean;
             /** Defaults */
             defaults?: components["schemas"]["SpeechDefault"][];
+            /** @description The expressive (acted) cloud voice, when one is set up (Expressive mode). */
+            expressive?: components["schemas"]["SpeechCatalog"] | null;
             /**
              * Loaded
              * @description The voice model is in memory (the first line after a cold start is slower).
@@ -2420,6 +2422,17 @@ export interface components {
         };
         /** SpeechRequest */
         SpeechRequest: {
+            /**
+             * Engine
+             * @description natural: the local voice (Kokoro). expressive: the acted cloud voice.
+             * @enum {string}
+             */
+            engine?: "natural" | "expressive";
+            /**
+             * Intensity
+             * @description The personality's intensity: how much to act.
+             */
+            intensity?: number | null;
             /**
              * Language
              * @constant

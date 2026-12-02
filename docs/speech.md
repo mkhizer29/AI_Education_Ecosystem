@@ -110,6 +110,32 @@ What this showed:
   CPU saving above came from no spinning and at most 4 threads. Lowering it properly could move
   synthesis onto efficiency cores and make the voice even slower.
 
+## Expressive delivery (2 December 2026)
+
+Different wording per personality was not enough: every engine read each line in one flat
+delivery. Lines are now *directed* before they are spoken (`backend/app/domains/speech/direction.py`):
+each sentence gets an emotion (warm, excited, curious, conspiratorial, dramatic, disbelief,
+sarcastic, cheeky, gentle, confident, energetic, celebrating), how strongly to play it (from the
+personality's intensity), a pace, a pause before it (a beat of silence before a reveal) and, rarely,
+a laugh, chuckle, gasp or sigh. The words never change. Each engine gets only what it can perform:
+
+| Engine | What it receives |
+|---|---|
+| Orpheus (Groq), Expressive mode | inline directions it documents: `[whisper]`, `[excited]`, `[building suspense]`, `[dramatic]`, `[sarcastic]`, `[casual]`, `[warm]`, `[confidently]`, `[cheerful]`, `[giggling]`, `[dramatic gasp]`; real silence for pauses; 200 characters per request |
+| Gemini Flash TTS, Expressive mode | a natural-language style for the line ("in a hushed, conspiratorial gossiping voice, then with dramatic suspense...") and `<laugh>`, `<gasp>`, `<sigh>`, `<short pause>` |
+| Kokoro (Natural) | no emotion control: each stretch at its own pace, with real silence before reveals |
+| Browser (Smooth) | each sentence its own utterance with its own pitch, rate and loudness |
+
+Expressive mode appears in Your tutor -> Voice when `TTS_EXPRESSIVE_PROVIDER` is set. If the cloud
+voice fails twice in a lesson (free limit used up, no connection), that lesson switches once to
+Smooth mode and the voice status says why. Orpheus's free plan is small (about 10 requests a minute
+and 100 a day, $22 per million characters beyond it), so it is metered locally and cached.
+
+**Not yet evaluated by listening:** Groq returns `model_terms_required` until an org admin accepts the
+Orpheus terms in the Groq console, and no Gemini key was available. Kokoro before/after samples are
+in `voice-samples/` (not committed); `python -m app.scripts.voice_samples` regenerates the same seven
+lines for any engine once it is reachable.
+
 ## Personality voices
 
 Picked by measuring the same line: median pitch and pitch range (5th-95th percentile).

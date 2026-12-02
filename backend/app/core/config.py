@@ -70,6 +70,13 @@ class Settings(BaseSettings):
     tts_threads: int = Field(default=0, ge=0, le=64)  # CPU threads for kokoro; 0 = automatic
     # Free the local voice model's memory (about 0.4-0.65 GB) after this many idle seconds.
     tts_idle_unload_seconds: int = Field(default=300, ge=0, le=86400)  # 0 = keep it loaded
+    # Expressive (acted) narration from a cloud voice: "orpheus" (Groq; uses LLM_API_KEY when the
+    # LLM provider is Groq) or "gemini" (GEMINI_API_KEY). Blank = no Expressive mode.
+    tts_expressive_provider: str = ""
+    tts_expressive_model: str = ""
+    tts_expressive_api_key: str = ""
+    tts_expressive_rpm: int = Field(default=10, ge=1, le=1000)  # stay inside the free plan
+    gemini_api_key: str = ""
 
     # --- Media processing (P08) ---
     # Path to an ffmpeg executable; blank = `ffmpeg` on PATH, then the bundled imageio-ffmpeg.

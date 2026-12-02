@@ -39,6 +39,10 @@ class SpeechCatalog(ContractModel):
         default_factory=lambda: False,
         description="The voice model is in memory (the first line after a cold start is slower).",
     )
+    expressive: "SpeechCatalog | None" = Field(
+        default=None,
+        description="The expressive (acted) cloud voice, when one is set up (Expressive mode).",
+    )
     realtime_factor: float | None = Field(
         default=None,
         description="Measured seconds of work per second of speech on this computer right now. "
@@ -58,6 +62,13 @@ class SpeechRequest(ContractModel):
         default=None, ge=0.6, le=1.5, description="Speed multiplier on top of the personality's."
     )
     language: SpeechLanguage = Field(default_factory=lambda: "en")
+    engine: Literal["natural", "expressive"] = Field(
+        default_factory=lambda: "natural",
+        description="natural: the local voice (Kokoro). expressive: the acted cloud voice.",
+    )
+    intensity: int | None = Field(
+        default=None, ge=1, le=3, description="The personality's intensity: how much to act."
+    )
     priority: Literal["now", "ahead"] = Field(
         default_factory=lambda: "now",
         description="now: the line about to be said (waits briefly for the voice). ahead: a "

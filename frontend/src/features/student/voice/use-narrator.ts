@@ -68,6 +68,7 @@ async function fetchClip(request: ClipRequest, signal: AbortSignal): Promise<Blo
       voice_id: request.voiceId,
       rate: request.rate,
       priority: request.priority ?? "now",
+      engine: request.engine ?? "natural",
     }),
     signal,
   });
@@ -138,14 +139,16 @@ export function useSpeechCatalog(): SpeechCatalog | null {
 
 /** What the student is told about the voice: never a voice that isn't the one producing audio. */
 export type VoiceDiagnostic = {
-  mode: "natural" | "smooth" | "none";
+  mode: "natural" | "expressive" | "smooth" | "none";
   voice: string;
   provider: string;
   status: string;
   reason: string | null;
 };
 
-type Locked = { mode: "natural" | "browser"; reason: string | null };
+type Locked = { mode: "natural" | "expressive" | "browser"; reason: string | null };
+
+const CLOUD_NAMES: Record<string, string> = { orpheus: "Orpheus (Groq, cloud)", gemini: "Gemini (Google, cloud)" };
 
 /** Rough reading pace for a line said without sound (ms per character). */
 const SILENT_MS_PER_CHAR = 62;
@@ -169,20 +172,24 @@ export function useNarrator() {
   const available = Boolean(catalog?.available);
   const unavailable = catalog?.reason ?? null;
   const rtf = catalog?.realtime_factor ?? null;
-  const wanted = useMemo<Locked>(
-    () =>
-      settings.engine === "browser"
-        ? { mode: "browser", reason: "Smooth mode chosen" }
-        : !available
-          ? { mode: "browser", reason: known ? (unavailable ?? "local synthesis unavailable") : "local synthesis not reachable" }
-          : rtf !== null && rtf > MAX_REALTIME_FACTOR
-            ? {
-                mode: "browser",
-                reason: `the natural voice takes ${rtf.toFixed(1)} s to make each second of speech on this computer right now (e.g. on battery), so this lesson uses Smooth mode`,
-              }
-            : { mode: "natural", reason: null },
-    [available, known, rtf, settings.engine, unavailable],
-  );
+  const expressiveReady = Boolean(catalog?.expressive?.available);
+  const expressiveReason = catalog?.expressive?.reason ?? "no expressive voice is set up";
+  const wanted = useMemo<Locked>(() => {
+    if (settings.engine === "browser") return { mode: "browser", reason: "Smooth mode chosen" };
+    if (settings.engine === "expressive" && expressiveReady) return { mode: "expressive", reason: null };
+    const local: Locked = !available
+      ? { mode: "browser", reason: known ? (unavailable ?? "local synthesis unavailable") : "local synthesis not reachable" }
+      : rtf !== null && rtf > MAX_REALTIME_FACTOR
+        ? {
+            mode: "browser",
+            reason: `the natural voice takes ${rtf.toFixed(1)} s to make each second of speech on this computer right now (e.g. on battery), so this lesson uses Smooth mode`,
+          }
+        : { mode: "natural", reason: null };
+    // Expressive was chosen but can't be used: say that first, then what is used instead.
+    if (settings.engine !== "expressive") return local;
+    const instead = local.mode === "natural" ? "the Natural voice is used" : "Smooth mode is used";
+    return { mode: local.mode, reason: `Expressive voice unavailable (${expressiveReason}), so ${instead}` };
+  }, [available, expressiveReady, expressiveReason, known, rtf, settings.engine, unavailable]);
   const lockRef = useRef<Locked | null>(null);
   const [locked, setLocked] = useState<Locked | null>(null);
   // Only the student's own choice re-opens it (a late catalog never switches a running lesson).
@@ -200,7 +207,9 @@ export function useNarrator() {
   }, [settings.engine]);
   const current = locked ?? wanted;
   const natural = current.mode === "natural";
-  const supported = natural || synthesis.supported;
+  const expressive = current.mode === "expressive";
+  const server = natural || expressive; // the line is made by the backend (local or cloud voice)
+  const supported = server || synthesis.supported;
   useEffect(() => {
     if (natural) warmNaturalVoice();
   }, [natural]);
@@ -227,9 +236,10 @@ export function useNarrator() {
     [],
   );
 
-  const toRequest = (line: Line): ClipRequest => {
+  const toRequest = (line: Line, mode: Locked["mode"] = "natural"): ClipRequest => {
     const { voiceId, rate } = readVoiceSettings();
-    return { ...line, voiceId, rate };
+    // A voice picked for the local voice means nothing to the cloud one (and the other way round).
+    return mode === "expressive" ? { ...line, voiceId: null, rate, engine: "expressive" } : { ...line, voiceId, rate };
   };
 
   const { speak: browserSpeak, stop: browserStop, clearError } = synthesis;
@@ -239,7 +249,7 @@ export function useNarrator() {
         id,
         text,
         (succeeded) => cb.onDone?.(succeeded ?? true),
-        { ...browserVoiceFor(line.personality, line.tone, readVoiceSettings().rate), personality: line.personality },
+        { ...browserVoiceFor(line.personality, line.tone, readVoiceSettings().rate), personality: line.personality, tone: line.tone },
         {
           language: line.language,
           onStart: () => base === 0 && cb.onStart?.(),
@@ -262,7 +272,7 @@ export function useNarrator() {
     (id: string, line: Line, cb: NarrationCallbacks = {}): boolean => {
       stop();
       const mode = lock().mode;
-      if (mode !== "natural" || line.language) return speakWithBrowser(id, line, line.text, cb, 0);
+      if (mode === "browser" || line.language) return speakWithBrowser(id, line, line.text, cb, 0);
       const token = run.current;
       const mine = () => token === run.current;
       setNaturalId(id);
@@ -283,7 +293,7 @@ export function useNarrator() {
         };
         window.setTimeout(tick, 200);
       };
-      const ok = engine().speak(toRequest({ ...line, text: clean }), {
+      const ok = engine().speak(toRequest({ ...line, text: clean }, mode), {
         onStart: () => {
           if (!mine()) return;
           failures.current = 0;
@@ -304,9 +314,10 @@ export function useNarrator() {
           setNaturalId(null);
           setPreparing(false);
           if (failures.current >= MAX_FAILURES && synthesis.supported) {
-            // The natural voice can't keep up on this computer: switch ONCE to the browser's voice
-            // for the rest of the lesson (never back and forth), and say so in the voice status.
-            const switched: Locked = { mode: "browser", reason: "the natural voice wasn't keeping up, so this lesson switched to Smooth mode" };
+            // The voice can't keep up (or the cloud voice's free limit is used up): switch ONCE to
+            // the browser's voice for the rest of the lesson (never back and forth), and say so.
+            const which = mode === "expressive" ? "the expressive voice wasn't available (free limit or connection)" : "the natural voice wasn't keeping up";
+            const switched: Locked = { mode: "browser", reason: `${which}, so this lesson switched to Smooth mode` };
             lockRef.current = switched;
             setLocked(switched);
             const base = from / Math.max(1, clean.length);
@@ -328,9 +339,10 @@ export function useNarrator() {
   /** Get the next lines ready while the current one is being said. */
   const prefetch = useCallback(
     (lines: Line[]) => {
-      if (natural) engine().prefetch(lines.filter((l) => !l.language).map((l) => toRequest({ ...l, text: l.text.replace(/\s+/g, " ").trim() })));
+      const mode = lockRef.current?.mode ?? current.mode;
+      if (mode !== "browser") engine().prefetch(lines.filter((l) => !l.language).map((l) => toRequest({ ...l, text: l.text.replace(/\s+/g, " ").trim() }, mode)));
     },
-    [engine, natural],
+    [current.mode, engine],
   );
 
   const naturalVoiceName = (personality: string): string => {
@@ -341,6 +353,17 @@ export function useNarrator() {
 
   /** The real voice, provider and status for this personality's lines. */
   const diagnose = (personality: string): VoiceDiagnostic => {
+    if (expressive) {
+      const cloud = catalog?.expressive;
+      const id = cloud?.defaults?.find((d) => d.personality === personality)?.voice_id ?? null;
+      return {
+        mode: "expressive",
+        voice: cloud?.voices?.find((v) => v.voice_id === id)?.name ?? id ?? "the personality's voice",
+        provider: CLOUD_NAMES[cloud?.provider ?? ""] ?? "Cloud voice",
+        status: failing ? "Not responding, lines shown as text" : preparing ? "Preparing" : heard ? "Active" : "Ready",
+        reason: null,
+      };
+    }
     if (natural) {
       const provider = catalog?.provider ? catalog.provider.charAt(0).toUpperCase() + catalog.provider.slice(1) : "Natural voice";
       return {
@@ -348,7 +371,7 @@ export function useNarrator() {
         voice: naturalVoiceName(personality),
         provider,
         status: failing ? "Not responding, lines shown as text" : preparing ? "Preparing" : heard ? "Active" : catalog?.loaded ? "Ready" : "Ready (loads on the first line)",
-        reason: failing ? "switch to Smooth mode to hear the browser's voice" : null,
+        reason: failing ? "switch to Smooth mode to hear the browser's voice" : current.reason,
       };
     }
     if (!synthesis.supported) {
@@ -367,7 +390,13 @@ export function useNarrator() {
   return {
     supported,
     /** "natural" (server), "browser", or "none" (text only). */
-    mode: natural ? ("natural" as const) : synthesis.supported ? ("browser" as const) : ("none" as const),
+    mode: expressive
+      ? ("expressive" as const)
+      : natural
+        ? ("natural" as const)
+        : synthesis.supported
+          ? ("browser" as const)
+          : ("none" as const),
     catalog,
     /** The natural voice keeps failing: lines are shown as text until the student switches. */
     failing,
