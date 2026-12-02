@@ -69,6 +69,7 @@ PLAN_SCHEMA: dict[str, Any] = {
                     "title": {"type": "string"},
                     "concept_id": {"type": "string"},
                     "goal": {"type": "string"},
+                    "key_points": {"type": "array", "items": {"type": "string"}},
                     "explain": _BLOCK,
                     "alternative": _BLOCK,
                     "examples": {"type": "array", "items": _BLOCK},
@@ -92,6 +93,9 @@ Structure (JSON matching the schema):
   the topic matter (2-3 sentences).
 - concepts: 2 or 3 concepts, in teaching order, each ONE idea:
   - explain: 2-4 short sentences, with board items that write the key words or formula.
+  - key_points: 2-4 revision-note bullets written on the board as the idea is explained, each
+    under 100 characters: a definition, key term, comparison or exam point, in the exact
+    curriculum terms (never an analogy), with no filler words.
   - alternative: the same idea explained a different way (an analogy or a picture).
   - examples: 1-2 worked examples, each written step by step on the board.
   - checks: 1-2 check questions. kind "choice" (3-4 options; answer = the exact correct option
@@ -147,6 +151,11 @@ def _clean(data: dict[str, Any], topic: TopicDetail, lesson_id: str | None) -> d
             unit_id += "_b"
         seen.add(unit_id)
         concept["unit_id"] = unit_id[:80]
+        points = concept.get("key_points")
+        concept["key_points"] = [
+            " ".join(str(x).split()) for x in (points if isinstance(points, list) else [])
+            if 2 <= len(" ".join(str(x).split())) <= 110
+        ][:5]  # fmt: skip
         if concept.get("concept_id") not in known_concepts:
             concept["concept_id"] = None
         for check in [*(concept.get("checks") or []), *(data.get("practice") or [])]:

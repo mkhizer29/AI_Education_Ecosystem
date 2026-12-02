@@ -102,8 +102,20 @@ def test_preview_and_lesson_use_the_same_request_and_the_same_audio(
 def test_voice_is_independent_of_personality(client: TestClient, fake: FakeProvider) -> None:
     say(client, personality="juicy_gossip", voice_id="bm_george")
     say(client, personality="juicy_gossip")
-    assert [c["voice"] for c in fake.calls] == ["bm_george", "af_sarah"]
+    assert [c["voice"] for c in fake.calls] == ["bm_george", "af_nicole"]
     assert fake.calls[0]["speed"] == fake.calls[1]["speed"], "pace still comes from the personality"
+
+
+def test_every_personality_has_a_clearly_different_speaker() -> None:
+    from app.domains.speech import delivery
+    from app.domains.speech.providers import KOKORO_CAST
+
+    voices = [p.voice_id for p in delivery.PROFILES.values()]
+    assert len(set(voices)) == len(voices) == 5
+    # gender + accent (af/am/bf/bm) or a different speaking style tells every pair apart
+    kinds = {v: (v[:2], KOKORO_CAST[v][1]) for v in voices}
+    assert len(set(kinds.values())) == 5
+    assert "af_sarah" not in voices, "measured within 20 Hz of af_heart and bf_emma"
 
 
 def test_tone_and_pace_change_the_delivery(client: TestClient, fake: FakeProvider) -> None:
@@ -152,11 +164,51 @@ def test_kokoro_explains_what_is_missing(tmp_path: Path, monkeypatch) -> None:
     assert "download_voice_model" in provider.check()
 
 
-def test_opening_the_classroom_warms_the_voice_up(client: TestClient, fake: FakeProvider) -> None:
+def test_the_voice_is_warmed_only_when_the_natural_voice_is_wanted(
+    client: TestClient, fake: FakeProvider
+) -> None:
     warmed: list[bool] = []
     fake.warm = lambda: warmed.append(True)  # type: ignore[attr-defined]
     client.get(f"{API}/catalog")
+    assert warmed == []  # a browser-voice lesson never loads the model
+    client.get(f"{API}/catalog", params={"warm": "true"})
     assert warmed == [True]
+
+
+def test_a_prefetch_never_waits_behind_the_current_line(
+    client: TestClient, fake: FakeProvider
+) -> None:
+    from app.domains.speech import router as speech_router
+
+    asyncio_lock = speech_router._voice.lock
+    import asyncio
+
+    loop = asyncio.new_event_loop()
+    loop.run_until_complete(asyncio_lock.acquire())  # the voice is busy with another line
+    try:
+        r = say(client, priority="ahead")
+        assert r.status_code == 503 and r.json()["error"]["details"]["reason"] == "speech_busy"
+        assert fake.calls == []
+    finally:
+        asyncio_lock.release()
+        loop.close()
+    assert say(client, priority="ahead").status_code == 200  # free again: prefetch works
+
+
+def test_too_many_waiting_lines_are_refused_not_queued(
+    client: TestClient, fake: FakeProvider, monkeypatch
+) -> None:
+    from app.domains.speech import router as speech_router
+
+    monkeypatch.setattr(speech_router._voice, "waiting", speech_router.MAX_WAITING)
+    r = say(client)
+    assert r.status_code == 503 and r.json()["error"]["details"]["reason"] == "speech_busy"
+
+
+def test_kokoro_runs_politely() -> None:
+    from app.domains.speech.providers import default_threads
+
+    assert default_threads(20) == 4 and default_threads(8) == 2 and default_threads(2) == 2
 
 
 def test_a_missing_model_is_not_warmed(tmp_path: Path) -> None:
@@ -197,3 +249,13 @@ def test_a_broken_speech_server_is_unavailable_not_audio(http: FakeHttp) -> None
     provider = OpenAICompatibleProvider("http://localhost:1", "", [], "", http)
     with pytest.raises(SpeechUnavailableError):
         provider.synthesize("Hi.", "x", 1.0, 0.5)
+
+
+def test_the_catalog_reports_how_fast_the_voice_is(client: TestClient, fake: FakeProvider) -> None:
+    fake.realtime_factor = 1.7  # type: ignore[attr-defined]  # e.g. a laptop on battery
+    assert client.get(f"{API}/catalog").json()["realtime_factor"] == 1.7
+
+
+def test_kokoro_measures_its_speed_on_real_lines() -> None:
+    provider = KokoroProvider(Path("missing"))
+    assert provider.realtime_factor is None  # unknown until a line has been made

@@ -7,6 +7,7 @@ import type { ChatMessage } from "@/lib/api/types";
 import { MathText } from "../ui/math";
 import { ErrorNotice } from "../ui/states";
 import { SpeakerIcon, VoiceStatus } from "../voice/voice-controls";
+import { IconButton, MicIcon } from "./subtitle-bar";
 import { beatsOf } from "./turn-player";
 import { VerdictLine } from "./tutor-turn";
 import type { Classroom } from "./use-classroom";
@@ -107,7 +108,8 @@ function Message({
       </li>
     );
   }
-  const beats = beatsOf(message).flatMap((b, i) => (b.speak ? [{ index: i, text: b.speak.text }] : []));
+  const beats = beatsOf(message, playing ? playback?.bilingual : classroom.bilingual)
+    .flatMap((b, i) => (b.speak ? [{ index: i, text: b.speak.text, language: b.language }] : []));
   // While a turn plays, only what has been said so far.
   const said = playing ? beats.filter((b) => b.index <= (playback?.beat ?? 0)) : beats;
   const steps = message.whiteboard_actions?.length ?? 0;
@@ -121,7 +123,7 @@ function Message({
             {said.map((b) => {
               const live = playing && b.index === playback?.beat;
               return (
-                <p key={b.index} aria-current={live ? "true" : undefined} className={live ? "rounded bg-accent/10 px-1.5 py-0.5" : ""}>
+                <p key={b.index} lang={b.language} dir={b.language ? "rtl" : undefined} aria-current={live ? "true" : undefined} className={live ? "rounded bg-accent/10 px-1.5 py-0.5" : ""}>
                   <button
                     type="button"
                     onClick={() => classroom.toggleMessage(message, b.index)}
@@ -161,11 +163,14 @@ function Message({
 }
 
 /** Ask the tutor anything, typed or spoken. Answers to the question go on the board instead. */
-export function AskBox({ classroom }: { classroom: Classroom }) {
+export function AskBox({ classroom, compact = false }: { classroom: Classroom; compact?: boolean }) {
   const { session, recognition, narrator } = classroom;
   const { active, draft, listening } = classroom;
   const listeningHere = listening && classroom.micTarget === "chat";
   const send = () => void classroom.submitText(draft, classroom.draftMode);
+  // While the microphone is open, the words appear in the box as they are heard; the student
+  // reviews (and can edit) them before sending.
+  const shown = listeningHere && recognition.interim ? [draft.trim(), recognition.interim].filter(Boolean).join(" ") : draft;
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -180,20 +185,21 @@ export function AskBox({ classroom }: { classroom: Classroom }) {
 
   const voice = listeningHere || (classroom.micTarget === "chat" && (classroom.autoSending || recognition.error)) || narrator.error;
   return (
-    <form onSubmit={onSubmit} className="shrink-0 space-y-2 border-t border-border p-3">
+    <form onSubmit={onSubmit} className={compact ? "space-y-1" : "shrink-0 space-y-2 border-t border-border p-3"}>
       {session.sendError && !classroom.question && <ErrorNotice error={session.sendError} compact />}
-      <label htmlFor="student-message" className="sr-only">
+      <label htmlFor={compact ? "student-message-compact" : "student-message"} className="sr-only">
         Message the AI instructor
       </label>
-      <div className="flex items-end gap-2">
+      <div className={`flex gap-2 ${compact ? "items-center" : "items-end"}`}>
         <textarea
-          id="student-message"
-          rows={2}
-          value={draft}
+          id={compact ? "student-message-compact" : "student-message"}
+          rows={compact ? 1 : 2}
+          value={shown}
           onChange={(e) => classroom.setDraft(e.target.value)}
           onKeyDown={onKeyDown}
           maxLength={4000}
-          disabled={!active || listening}
+          readOnly={listening}
+          disabled={!active}
           placeholder={
             listeningHere
               ? "Listening…"
@@ -201,8 +207,20 @@ export function AskBox({ classroom }: { classroom: Classroom }) {
                 ? "Ask anything: why? slower? another way?"
                 : "Start the lesson to ask questions"
           }
-          className="min-w-0 flex-1 resize-none rounded-lg border border-border bg-surface px-3 py-2 text-[15px] outline-none placeholder:text-muted focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"
+          className={`min-w-0 flex-1 resize-none rounded-lg border border-border bg-surface px-3 text-[15px] outline-none placeholder:text-muted focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60 ${
+            compact ? "py-1.5" : "py-2"
+          } ${listeningHere ? "border-red-400 italic" : ""}`}
         />
+        {compact && (
+          <IconButton
+            label={listeningHere ? "Stop listening" : "Ask by voice"}
+            pressed={listeningHere}
+            disabled={!active || !recognition.supported || session.sending}
+            onClick={() => classroom.pressMic("chat")}
+          >
+            <MicIcon />
+          </IconButton>
+        )}
         <button
           type="submit"
           disabled={!active || session.sending || listening || draft.trim() === ""}
@@ -215,7 +233,7 @@ export function AskBox({ classroom }: { classroom: Classroom }) {
         <VoiceStatus
           recognitionSupported={recognition.supported}
           recognitionStatus={listeningHere ? recognition.status : "idle"}
-          interim={recognition.interim}
+          interim={compact ? "" : recognition.interim}
           recognitionError={classroom.micTarget === "chat" ? recognition.error : null}
           onCancelListening={recognition.cancel}
           onDismissRecognitionError={recognition.clearError}

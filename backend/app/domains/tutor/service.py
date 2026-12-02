@@ -399,7 +399,7 @@ def update_preferences(
     changes = body.model_dump(exclude_unset=True, exclude={"student_id"})
     if "personality" in changes and changes["personality"] is None:
         changes.pop("personality")
-    for field in ("intensity", "pace"):
+    for field in ("intensity", "pace", "mild_language"):
         if field in changes and changes[field] is None:
             changes.pop(field)
     if "custom_instructions" in changes:

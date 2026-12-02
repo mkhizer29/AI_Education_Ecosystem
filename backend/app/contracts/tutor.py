@@ -118,6 +118,12 @@ class TutorPreferences(ContractModel):
         default_factory=lambda: 2, ge=1, le=3, description="How strongly the personality shows."
     )
     pace: PacePreference = Field(default_factory=lambda: "auto")
+    mild_language: bool = Field(
+        default_factory=lambda: False,
+        description="18+ opt-in, off by default (school-safe). Lets playful personalities use "
+        "occasional mild swearing ('damn', 'hell', 'crap') aimed at the situation or the mistake, "
+        "never at the student. Strong profanity, slurs and put-downs stay blocked.",
+    )
 
 
 class UpdateTutorPreferencesRequest(ContractModel):
@@ -129,6 +135,7 @@ class UpdateTutorPreferencesRequest(ContractModel):
     custom_instructions: str | None = Field(default=None, max_length=500)
     intensity: int | None = Field(default=None, ge=1, le=3)
     pace: PacePreference | None = None
+    mild_language: bool | None = None
 
 
 class VoiceHints(ContractModel):

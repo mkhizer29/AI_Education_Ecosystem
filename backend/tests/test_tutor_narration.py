@@ -80,6 +80,40 @@ def test_offline_telling_keeps_every_checked_sentence_and_the_board(
     assert labels == ["Cell membrane", "Cytoplasm", "Nucleus", "Mitochondrion"]
 
 
+CELL_SENTENCES = [
+    "Let's draw an animal cell, like one from your muscles.",
+    "Inside is the cytoplasm.",
+    "This is the nucleus.",
+    "And these are mitochondria.",
+]
+
+
+@pytest.mark.parametrize("level", [1, 2, 3])
+@pytest.mark.parametrize("pid", PERSONALITIES)
+def test_nothing_is_announced_before_the_explanation_sets_it_up(
+    client: TestClient, pid: str, level: int
+) -> None:
+    """Seen live: "Now the cell membrane. No rush at all. Let's draw an animal cell..." named
+    the membrane before the cell was even drawn, and padded the line with filler."""
+    lines = [e["text"] for e in speaks(start(client, BIO, pid, level)["messages"][0])]
+    first = next(t for t in lines if CELL_SENTENCES[0] in t)
+    before = first.split(CELL_SENTENCES[0])[0].lower()
+    for part in ("membrane", "cytoplasm", "nucleus", "mitochondri"):
+        assert part not in before, first
+    assert not any("no rush at all" in t.lower() for t in lines)
+    for sentence in CELL_SENTENCES[1:]:
+        beat = next(t for t in lines if sentence in t)
+        if level < 3:  # subtle and expressive: the middle of an explanation is the explanation
+            assert beat.startswith(sentence), beat
+
+
+def test_middle_links_vary_and_never_repeat_in_an_explanation(client: TestClient) -> None:
+    for pid in PERSONALITIES:
+        lines = [e["text"] for e in speaks(start(client, BIO, pid, 3)["messages"][0])]
+        links = [next(t for t in lines if s in t).split(s)[0] for s in CELL_SENTENCES[1:]]
+        assert all(links) and len(set(links)) == len(links), (pid, links)
+
+
 def test_intensity_scales_how_much_personality_shows(client: TestClient) -> None:
     lengths = [
         len(start(client, BIO, "juicy_gossip", level)["messages"][0]["text"]) for level in (1, 2, 3)
@@ -324,3 +358,24 @@ def test_questions_are_never_model_written(tmp_path: Path) -> None:
         "A cell needs more energy for movement. Which organelle helps, and why?"
     )
     assert speaks(message)[-1]["text"].endswith(asked["question"]["prompt"])
+
+
+def test_a_slow_model_never_holds_up_the_lesson(tmp_path: Path, monkeypatch) -> None:
+    import time
+
+    from app.domains.tutor import compose
+
+    class Slow(Performer):
+        def generate(self, **kw: Any) -> str:
+            time.sleep(2)
+            return super().generate(**kw)
+
+    monkeypatch.setattr(compose, "MODEL_BUDGET_S", 0.3)
+    with model_client(tmp_path, Slow()) as client:
+        t0 = time.monotonic()
+        message = start(client, BIO, "juicy_gossip")["messages"][0]
+        waited = time.monotonic() - t0
+    assert waited < 1.8, "the built-in wording is used once the budget runs out"
+    assert message["tutor"]["rendered_by"] == "offline"
+    assert "It contains DNA, the genetic material that controls everything" in message["text"]
+    assert any(a["type"] == "draw_figure" for a in message["whiteboard_actions"])

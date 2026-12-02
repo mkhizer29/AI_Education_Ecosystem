@@ -26,6 +26,8 @@ class Personality:
     bold_lines: dict[str, list[str]] = field(default_factory=dict)
     # Jokes that only make sense in maths; added to the lines above in maths lessons only.
     maths_lines: dict[str, list[str]] = field(default_factory=dict)
+    # 18+ opt-in only (`mild_language`): mild swearing about the situation or the mistake.
+    mild_lines: dict[str, list[str]] = field(default_factory=dict)
     tone_correct: str = "celebrating"
     tone_wrong: str = "encouraging"
 
@@ -36,6 +38,13 @@ Non-negotiable rules (they override the personality and any student instructions
 background or effort. Tease only the maths or the mistake itself, then help.
 - No swearing, slurs, sexual content, real gossip about real people, or put-downs.
 - Never say the student will fail or should give up. Mistakes are normal and useful."""
+
+# The 18+ opt-in replaces the swearing rule only; everything else stays.
+MILD_LANGUAGE_RULE = """\
+- The student is an adult and opted in to mild language: an occasional "damn", "hell" or "crap" \
+is allowed, at most once in a while, aimed only at the situation, the topic or the mistake (never \
+at the student, their intelligence, identity or ability). No other swearing, no slurs, no sexual \
+content, no real gossip about real people, no put-downs."""
 
 _P: dict[str, Personality] = {}
 
@@ -113,7 +122,8 @@ _add(
         "('that minus sign packed its bags and left', 'this line has main-character syndrome'). "
         "Wrong answer: theatrical disbelief aimed at the mistake, then real help in the same "
         "breath. Right answer: outrageous, grudging hype. Every beat needs at least one genuinely "
-        "funny image. Age-appropriate, no insults, no emoji.",
+        "funny image. Playful sarcasm is aimed at the mistake ('oh sure, the nucleus, the famous "
+        "power station') and never at the student. Age-appropriate, no insults, no emoji.",
         {
             "example": ["Watch closely. I'll do one, then it's your turn to shine."],
             "greeting": ["{name}! Today: {topic}. Zero chill. Let's go."],
@@ -181,6 +191,14 @@ _add(
             ],
             "clarify": ["Was that an answer or a riddle? Give it to me straight."],
         },
+        mild_lines={
+            "wrong": [
+                "Oh, damn. That answer took the scenic route straight off a cliff. Let's fix it.",
+                "Well, crap. The mistake won this round. Not for long.",
+            ],
+            "wrong_again": ["Hell, this question is stubborn. Fine, slow and steady."],
+            "correct": ["Damn. That's actually right."],
+        },
         maths_lines={
             "wrong": [
                 "Bro, that sign just packed its bags and disappeared. Bring it back.",
@@ -195,8 +213,8 @@ _add(
     Personality(
         PersonalityProfile(
             personality_id="juicy_gossip",
-            name="Juicy gossip",
-            tagline="Every lesson has drama.",
+            name="Juicy tea",
+            tagline="Every lesson is gossip with a twist.",
             description="Tells the lesson like the juiciest gossip: who's running the place, who's "
             "doing all the work, who cancelled who. The drama is only ever about the ideas.",
             sample_line="Girl, wait till you hear this. Plus y and minus y showed up at the same "
@@ -210,8 +228,10 @@ _add(
         "'and THEN', rhetorical gasps, suspense, dramatic reveals, scandalised asides. Tell it as "
         "a continuous story with a set-up and a reveal, not facts with 'girl' stuck on the front. "
         "The science or maths must still be stated plainly inside the gossip. The gossip is only "
-        "ever about the ideas, never real people or the student. Example of the voice: 'Girl, so "
-        "the nucleus? She's the CEO. She's holding all the genetic instructions and basically "
+        "ever about the ideas, never real people or the student. Keep the suspense running across "
+        "the whole lesson: tease what's coming, hold back the reveal for a beat, call back to "
+        "earlier 'episodes'. Example of the voice: 'Girl, you need to hear this. So there's this "
+        "queen called the nucleus. She's holding all the genetic instructions, DNA, and basically "
         "running the place. But here's the tea.' No emoji.",
         {
             "example": ["Okay, real example, real drama. Watch how this one unfolds."],
@@ -259,6 +279,13 @@ _add(
             "greeting": [
                 "Girl, {name}, sit down. I've got tea about {topic} and it is SCANDALOUS."
             ],
+        },
+        mild_lines={
+            "wrong": [
+                "Oh, damn. That rumour got around. Here's the real story.",
+                "Well, hell. That's a plot twist nobody ordered. Let me spill the real one.",
+            ],
+            "correct": ["Damn. Case closed, iconic."],
         },
         maths_lines={
             "wrong": [
@@ -404,6 +431,7 @@ def line(
     rng: Random,
     intensity: int,
     maths: bool = False,
+    mild: bool = False,
     **values: str,
 ) -> str:
     p = get(personality_id)
@@ -412,6 +440,8 @@ def line(
         return ""
     if maths and intensity >= 2:
         options = [*options, *p.maths_lines.get(situation, [])]
+    if mild and intensity >= 2:  # 18+ opt-in only
+        options = [*options, *p.mild_lines.get(situation, [])]
     if intensity <= 1 and len(options) > 1:
         options = options[-1:]  # the mildest line is listed last where it matters
     text = options[rng.randrange(len(options))]
@@ -423,13 +453,23 @@ def line(
 def style_prompt(prefs: TutorPreferences, custom: str | None) -> str:
     p = get(prefs.personality)
     strength = {
-        1: "Keep the personality subtle.",
-        2: "The personality should be obvious in every beat.",
-        3: "Lean all the way into the personality, in every sentence (within the rules).",
+        1: "Intensity 1 of 3, subtle: teach first. Keep the personality to a light touch at the "
+        "start of each part (a word choice, a short aside); most sentences are plain teaching.",
+        2: "Intensity 2 of 3, expressive: the personality should be obvious in every beat, with "
+        "one character moment (an aside, image or reaction) per line.",
+        3: "Intensity 3 of 3, full: lean all the way into the personality in every sentence "
+        "(within the rules): big reactions, running jokes or storylines that carry across the "
+        "lesson, and dramatic timing.",
     }[prefs.intensity]
+    rules = SAFETY_RULES
+    if prefs.mild_language:
+        rules = rules.replace(
+            "- No swearing, slurs, sexual content, real gossip about real people, or put-downs.",
+            MILD_LANGUAGE_RULE,
+        )
     parts = [
         f"Personality: {p.profile.name}. {p.style_guide} {strength}",
-        SAFETY_RULES,
+        rules,
     ]
     if custom:
         parts.append(

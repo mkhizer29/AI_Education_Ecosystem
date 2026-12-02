@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 /**
  * Full-screen classroom. Uses the browser's Fullscreen API on the classroom element; where that is
@@ -11,14 +11,20 @@ export type Immersive = "off" | "fullscreen" | "expanded";
 
 export function useImmersive(ref: RefObject<HTMLElement | null>) {
   const [mode, setMode] = useState<Immersive>("off");
+  const enteredAt = useRef(0);
 
   const enter = useCallback(async () => {
     const el = ref.current;
     if (!el) return;
     if (document.fullscreenEnabled !== false && typeof el.requestFullscreen === "function") {
       try {
-        await el.requestFullscreen({ navigationUI: "hide" });
-        setMode("fullscreen");
+        enteredAt.current = Date.now();
+        // Some embedded browsers never answer the request: don't wait for them.
+        await Promise.race([
+          el.requestFullscreen({ navigationUI: "hide" }),
+          new Promise((_, reject) => window.setTimeout(() => reject(new Error("no answer")), 1500)),
+        ]);
+        setMode(document.fullscreenElement ? "fullscreen" : "expanded");
         return;
       } catch {
         // Refused (embedded page, permissions): expand instead.
@@ -41,7 +47,11 @@ export function useImmersive(ref: RefObject<HTMLElement | null>) {
   // Escape (or the browser's own control) leaves real full screen.
   useEffect(() => {
     const onChange = () => {
-      if (!document.fullscreenElement) setMode((m) => (m === "fullscreen" ? "off" : m));
+      if (document.fullscreenElement) return;
+      // Some embedded browsers accept full screen and drop it at once: expand instead of
+      // silently doing nothing.
+      const refused = Date.now() - enteredAt.current < 1000;
+      setMode((m) => (m === "fullscreen" ? (refused ? "expanded" : "off") : m));
     };
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);

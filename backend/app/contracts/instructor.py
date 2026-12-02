@@ -60,6 +60,10 @@ class WriteTextAction(ContractModel):
     type: Literal["write_text"] = "write_text"
     action_id: WhiteboardActionId
     text: str
+    style: Literal["heading", "bullet"] | None = Field(
+        default=None,
+        description="Revision-note layout: a section heading or a bullet point. Null = a line.",
+    )
 
 
 class HighlightAction(ContractModel):

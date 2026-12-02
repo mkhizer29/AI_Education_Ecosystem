@@ -77,13 +77,41 @@ Personalities tell the **whole turn**, not just the opening (`narration.py`, `de
   negations and opposites unchanged; no invented mark allocations; not a copy; asks nothing. A beat
   that fails is told with the checked sentence plus the personality's own lines, on its own.
 * With no model, every beat is told that second way, so personalities still differ offline.
+  The added lines are transitions, not padding: an opener leads into a block (never naming the
+  part about to be drawn), a short link carries a long explanation from one drawing to the next
+  (intensity 3 only), and a tail lands the block (intensity 2 and 3). A lesson opens greeting →
+  hook → "here's the plan" → first idea → example → question; nothing is asked before it is taught.
+* The model is told its lines are one continuous telling: lines marked `continues` carry on with a
+  transition instead of restarting, re-greeting or repeating a catchphrase.
 * Tone, gesture and pauses (`SpeakEvent.pause_after_ms`) also come from the personality.
 
 These are strict word checks, not proof of meaning: a fluent but slightly loose comparison can
 pass. The board always shows the checked content.
 
 Personality is independent of the avatar, the voice and the teaching style (`step_by_step`, `visual`, `analogy`,
-`socratic`, `exam_technique`). `intensity` 1–3 scales how strongly the character shows.
+`socratic`, `exam_technique`).
+
+`intensity` 1–3 changes behaviour, not only wording:
+
+| | 1 subtle | 2 expressive | 3 full |
+|---|---|---|---|
+| Character lines | opener per block, plainest lead-ins | + tails | + links inside long explanations, boldest reactions |
+| Voice tone | neutral on teaching beats | personality tones | personality tones |
+| Gestures | calm only (no celebrate/think) | personality gestures, hand stays on the board while drawing | personality gestures even while drawing |
+| Pauses | ×0.4 | ×1 | ×1.6, plus a beat of suspense inside explanations |
+| Model prompt | "teach first, light touch" | "one character moment per line" | "big reactions, running storylines, dramatic timing" |
+
+Juicy tea (`juicy_gossip`) tells the lesson as a running gossip story ("Girl, you need to hear
+this. So there's this queen called the nucleus..."); Playful savage reacts dramatically with playful
+sarcasm aimed at the mistake; Supportive best friend stays warm. Spoken analogies are allowed, but
+the board is never model-written, so it always keeps the curriculum terms.
+
+**Mild language (18+ opt-in).** `TutorPreferences.mild_language` is `false` by default, which is
+school-safe: any swearing is rejected. When a student turns on "Allow mild language (18+)",
+Playful savage and Juicy tea may use an occasional "damn", "hell" or "crap" (intensity 2+ in
+reactions, intensity 3 in tails), and model retellings may too. It is only ever about the
+situation or the mistake: `safety.is_unsafe_output(text, mild_language=True)` still rejects strong
+profanity, slurs, put-downs, and any mild swear word within a few words of "you"/"your".
 
 Safety (`safety.py`) is enforced in code, not just in the prompt: model text with put-downs,
 profanity or the pending answer is rejected and replaced with built-in wording; custom
@@ -148,7 +176,24 @@ answer (requests such as "I don't know" still work), and answers `409 conflict` 
 is never marked twice. Re-read the session and carry on.
 
 The classroom (`frontend/src/features/student/classroom/`) shows board, tutor, subtitles, question
-and transcript in one viewport from one `useClassroom`. Full screen re-arranges the same elements.
+and transcript in one viewport from one `useClassroom`. Full screen and the question split
+re-arrange the same elements; nothing is re-mounted (same session, question id, board and
+playback).
+
+* **Subtitles** (`subtitle-bar.tsx` `Captions`): over the bottom centre of the live board, clear of
+  the tutor, on a plain semi-transparent white strip (no blur) with dark text. Fixed height, one or
+  two lines: the turn player splits long sentences into cues of at most ~96 characters
+  (`captionsOf`) and shows the cue being said. Only while the tutor talks; the full transcript is
+  in its own panel.
+* **Controls** (`ControlBar`) under the board: status, say again, wait / continue, next, skip,
+  voice on/off, microphone. In full screen the ask box joins them (text, microphone, Send); the
+  transcript opens over the board on request.
+* **Microphone**: what is heard appears in the ask box as it is heard; a spoken question is never
+  sent automatically in the classroom, the student reviews it and presses Send.
+* **Split screen**: while a question waits (after the tutor finishes presenting), the board and
+  tutor take the left and the question takes the right (`AnswerDock layout="panel"`) with large
+  options and inputs. On phones the question goes under the board. Answered, the board takes the
+  full width again. Works the same in full screen.
 
 ## Speech
 
@@ -218,10 +263,51 @@ and nucleus in that order, and points to the movement and respiration rule. Use 
 include this misconception even when practice attempts are zero. `tutor_occurrences` counts the
 observations made during tutor answers and is already included in `occurrences`.
 
+## Revision notes on the board
+
+Blueprint lessons (authored, planned by the model, or built from the curriculum) write organised
+notes while the tutor talks. A `write_text` action may carry `style: "heading" | "bullet"`.
+
+* Intro: the hook, then "Here's the plan" is said while the board writes **Today's lesson** with
+  the numbered parts (concept titles).
+* Each concept, on its fresh board: its title as a heading, then one bullet per `key_points` entry
+  (`Concept.key_points`, up to 5, at most 110 characters each). Bullet *i* is written in the same
+  beat as the *i*-th drawing or line, so "Nucleus: contains DNA..." appears while the nucleus is
+  drawn and explained. Re-explanations add nothing to the notes, so they are never duplicated.
+* End: the board is cleared and gets **Recap** with short bullets (the recap's own lines, else
+  each concept's first key point).
+
+Key points are curriculum wording only (definitions, key terms, comparisons, exam points): the
+tutor may speak an analogy, but the board keeps the correct terms. The language model never
+rewrites board items; retellings only change spoken words. The curriculum fallback takes its
+points from the concept descriptions; the planner asks for 2-4 and drops any that are too long.
+The maths pack keeps its worked steps.
+
 ## Known limits
 
 * Coverage varies by topic. Simultaneous equations has a dedicated pack and several lessons have
   authored blueprints, including the cell lesson. Other lessons can use generated blueprints or
   curriculum-based explanations and checks.
 * Without a language model, side questions draw on the unit's teaching notes.
-* Speech is English only so far. Urdu and mixed English–Urdu narration are not implemented.
+* English–Urdu mode adds authored Urdu concept explanations in the five supported lessons. Questions and grading stay in English. Urdu audio availability depends on the browser.
+
+## Reproducing classroom acceptance checks
+
+Use the student classroom with a seeded development database. The settings are under **Your tutor**.
+
+| Check | Steps | Expected result |
+|---|---|---|
+| Diagram replay | Start the nucleus and mitochondria lesson. Let the opening finish. Replay it, then pause while a label is drawn. | Membrane, cytoplasm, nucleus and mitochondria appear in the same order. Pausing holds the drawing and question. |
+| Graph and equation replay | Start simultaneous equations with Visual selected. Replay the opening graph. Continue to elimination by addition, replay the worked equations, then reload at the question. | The plotted lines and equations reappear with their spoken beats. Reload restores the board and pending question. |
+| Pace and style | At a Biology checkpoint choose Slower, pause, continue and ask “explain it differently”. Switch to Faster and repeat. Choose Visual or Exam technique for the next unit. | Slower includes a worked example with the re-explanation. Faster returns to the question after the concept explanation. The pending question survives both changes. |
+| Optional character | While speaking, use Hide tutor character in the header. At a question, choose an answer and show the character again before submitting. | Speech and the board continue while hidden. The choice remains selected and the tutor grades it once on submission. |
+| Bilingual maths | Under Voice choose English + اردو. Start or replay a simultaneous-equations explanation. Switch back to English and replay it. | The Urdu concept explanation appears before the original question. English replay omits the Urdu line. Board operations, question ID and grading stay the same. |
+| Language fallback | Try bilingual playback with no Urdu voice available, then try a unit without an Urdu explanation. | A supported unit displays its Urdu line for reading. A unit without an authored translation continues in English. |
+
+The 2D characters use local SVG assets. The 3D renderer uses a same-origin iframe and WebGL.
+Animation comes from lesson events and approximate speech timing or audio level. It does not use
+a camera, face tracking, or a recording of the learner. Visibility is a browser preference.
+Hiding the character also removes its board renderer. Browser speech can use a device or network
+voice. Voice input and backend narration are separate, optional features. For distribution,
+track rights to any replacement character or voice assets and the optional speech dependencies
+listed in `docs/speech.md`.

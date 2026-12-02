@@ -4,6 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 
 import type { ChatMessage, TutorEvent } from "@/lib/api/types";
 
+import { urduExplanations } from "./urdu-explanations";
 import { withoutOptions } from "./answer-format";
 import type { Line } from "../voice/natural-speech";
 import type { NarrationCallbacks } from "../voice/use-narrator";
@@ -24,10 +25,12 @@ export type AvatarGesture = "idle" | "write" | "point" | "nod";
 
 type BoardEvent = Extract<TutorEvent, { action_id: string }>;
 type SpeakEvent = Extract<TutorEvent, { type: "speak" }>;
-export type Beat = { speak: SpeakEvent | null; board: BoardEvent[] };
+export type Beat = { language?: "ur-PK"; speak: SpeakEvent | null; board: BoardEvent[] };
 
 export type Playback = {
   messageId: string;
+  bilingual: boolean;
+  language?: "ur-PK";
   beat: number;
   beats: number;
   /** Action IDs revealed so far; null once the whole turn is shown. */
@@ -41,7 +44,8 @@ export type Playback = {
   /** Waiting for the voice to start this beat. */
   preparing: boolean;
   paused: boolean;
-  /** Sentences of the current beat, and the one being said. Kept after the turn ends. */
+  /** Subtitle cues of the current beat (sentences, long ones split; see `captionsOf`) and the one
+   * being said. Kept after the turn ends. */
   sentences: string[];
   sentence: number;
 };
@@ -51,8 +55,10 @@ type Speak = (id: string, line: Line, callbacks: NarrationCallbacks) => boolean;
 const READ_MS_PER_WORD = 300;
 const MIN_BEAT_MS = 1300;
 const BEAT_GAP_MS = 200;
+/** The board starts writing when the voice starts, or after this long if the voice is late. */
+export const WRITE_GRACE_MS = 1200;
 
-export function beatsOf(message: ChatMessage): Beat[] {
+export function beatsOf(message: ChatMessage, bilingual = false): Beat[] {
   const beats: Beat[] = [];
   const ask = message.tutor?.events.find((e) => e.type === "ask_question");
   const choices = ask?.type === "ask_question" ? (ask.question.choices ?? []) : [];
@@ -62,7 +68,20 @@ export function beatsOf(message: ChatMessage): Beat[] {
     if (e.type === "speak") beats[e.beat].speak = { ...e, text: withoutOptions(e.text, choices) };
     else if ("action_id" in e) beats[e.beat].board.push(e as BoardEvent);
   }
-  return beats.filter((b) => b.speak || b.board.length > 0);
+  const ordered = beats.filter((b) => b.speak || b.board.length > 0);
+  const turn = message.tutor;
+  const urdu = bilingual && turn?.unit_id && turn.lesson_states?.includes("EXPLAIN")
+    ? urduExplanations[turn.unit_id] : undefined;
+  if (urdu) {
+    // The question is the last spoken beat. Insert a concept explanation without changing board or answer events.
+    const index = ask ? Math.max(0, ordered.length - 1) : ordered.length;
+    const model = ordered.find((beat) => beat.speak)?.speak;
+    if (model) ordered.splice(index, 0, {
+      language: "ur-PK", board: [],
+      speak: { ...model, text: urdu, speech_text: urdu, tone: "neutral", gesture: "explain", pause_after_ms: 0 },
+    });
+  }
+  return ordered;
 }
 
 /** Sentences for subtitles. Never splits inside `$...$`. */
@@ -83,6 +102,43 @@ export function sentencesOf(text: string): string[] {
   }
   if (current.trim()) out.push(current.trim());
   return out;
+}
+
+/** At most about two lines of subtitle text. */
+export const CAPTION_CHARS = 96;
+
+/**
+ * Subtitle cues: the sentences of a beat, with any sentence longer than two lines split at a
+ * comma, semicolon or dash (else between words) into pieces of at most `max` characters. Never
+ * splits inside `$...$`. Each cue is shown on its own, in step with the voice.
+ */
+export function captionsOf(text: string, max = CAPTION_CHARS): string[] {
+  const out: string[] = [];
+  for (const sentence of sentencesOf(text)) {
+    let rest = sentence;
+    while (rest.length > max) {
+      const cut = cutAt(rest, max);
+      if (cut <= 0) break;
+      out.push(rest.slice(0, cut).trim());
+      rest = rest.slice(cut).trim();
+    }
+    if (rest) out.push(rest);
+  }
+  return out;
+}
+
+function cutAt(text: string, max: number): number {
+  let math = false;
+  let clause = -1;
+  let space = -1;
+  for (let i = 0; i < Math.min(text.length, max); i++) {
+    const ch = text[i];
+    if (ch === "$") math = !math;
+    if (math || text[i + 1] !== " ") continue;
+    if (/[,;:\u2014]/.test(ch) && i > max * 0.4) clause = i + 1;
+    space = i + 1;
+  }
+  return clause > 0 ? clause : space;
 }
 
 /** Which sentence is being said when `share` (0-1) of the beat has been said. */
@@ -130,11 +186,13 @@ export function useTurnPlayer({
   stopSpeech,
   prefetch,
   voiceOn,
+  bilingual = false,
 }: {
   speak: Speak;
   stopSpeech: () => void;
   prefetch?: (lines: Line[]) => void;
   voiceOn: boolean;
+  bilingual?: boolean;
 }) {
   const [playback, setPlayback] = useState<Playback | null>(null);
   const run = useRef(0);
@@ -171,7 +229,7 @@ export function useTurnPlayer({
       const personality = message.tutor?.personality ?? "supportive_friend";
       clearTimers();
       const line = (b: Beat): Line | null =>
-        b.speak ? { text: b.speak.speech_text, personality, tone: b.speak.tone ?? "neutral" } : null;
+        b.speak ? { text: b.speak.speech_text, language: b.language, personality, tone: b.speak.tone ?? "neutral" } : null;
 
       const step = (i: number) => {
         if (token !== run.current) return;
@@ -184,12 +242,14 @@ export function useTurnPlayer({
         share.current = 0;
         const beat = beats[i];
         const spoken = line(beat);
-        const sentences = sentencesOf(beat.speak?.text ?? "");
+        const sentences = captionsOf(beat.speak?.text ?? "");
         const est = estimateMs(spoken?.text ?? "");
         const cue = cueOf(beat.speak);
         const withVoice = voiceOnRef.current && spoken !== null;
         setPlayback({
           messageId: id,
+          bilingual: beats.some((item) => item.language === "ur-PK"),
+          language: beat.language,
           beat: i,
           beats: beats.length,
           revealed: [...shown],
@@ -246,9 +306,10 @@ export function useTurnPlayer({
           spoken !== null &&
           speak(`${id}#${i}`, spoken, { onStart: begin, onProgress: at, onDone: next });
         if (said) {
-          prefetch?.(beats.slice(i + 1, i + 4).flatMap((b) => line(b) ?? []));
-          // Safety nets: an engine that never reports its start or its end can't stall the lesson.
-          later(14000, begin);
+          prefetch?.(beats.slice(i + 1, i + 2).flatMap((b) => line(b) ?? []));
+          // The board never waits long for the voice, and an engine that never reports its end
+          // can't stall the lesson.
+          later(WRITE_GRACE_MS, begin);
           later(est * 3 + 30000, next);
         } else {
           begin();
@@ -264,7 +325,7 @@ export function useTurnPlayer({
 
   const play = useCallback(
     (message: ChatMessage, fromBeat = 0) => {
-      const beats = beatsOf(message);
+      const beats = beatsOf(message, bilingual);
       stopSpeech();
       if (beats.length === 0) {
         run.current += 1;
@@ -276,7 +337,7 @@ export function useTurnPlayer({
       const start = Math.max(0, Math.min(fromBeat, beats.length - 1));
       runFrom(message, beats, start, shownBefore(beats, start));
     },
-    [runFrom, stopSpeech],
+    [bilingual, runFrom, stopSpeech],
   );
 
   /** Pause mid-turn ("Wait"): stop talking and writing, keep the place. */

@@ -6,9 +6,9 @@ the pauses and the body language. Subject-neutral, so it works for any topic pac
 leading into a hint). Nothing here states a fact about the subject: the facts are the checked
 sentences from the topic pack, which these lines wrap.
 
-Roles: hook, explain, example, worked, remediate, hint, recap, skipped, ask, reask.
-`{focus}` is the thing being drawn in that beat ("the nucleus"); lines that need it are skipped
-when a beat draws nothing with a name.
+Roles: hook, agenda, explain, example, worked, remediate, hint, recap, skipped, ask, reask.
+`{focus}` is the thing being drawn in that beat ("the nucleus"); it is only used in links, inside
+a block, and lines that need it are skipped when a beat draws nothing with a name.
 """
 
 from dataclasses import dataclass, field
@@ -16,24 +16,34 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True)
 class Delivery:
-    leads: dict[str, list[str]]
-    tails: dict[str, list[str]]
+    leads: dict[str, list[str]]  # opens a block (its first beat); never names the part drawn
+    tails: dict[str, list[str]]  # lands a block (its last beat)
     tones: dict[str, str]
     gestures: dict[str, str]
     pauses: dict[str, int] = field(default_factory=dict)  # ms after a beat of this role
+    # Short transitions between the beats of one long block (intensity 3); `{focus}` lines name
+    # the part drawn in that beat.
+    links: dict[str, list[str]] = field(default_factory=dict)
+    # 18+ opt-in only (`mild_language`), at full intensity: mild swearing about the situation.
+    mild_tails: dict[str, list[str]] = field(default_factory=dict)
 
 
 DELIVERY: dict[str, Delivery] = {
     "supportive_friend": Delivery(
         leads={
-            "hook": ["Let me start with a little picture.", "Here's something to think about."],
+            "hook": [
+                "Let me start with a little picture.",
+                "Here's something to think about first.",
+            ],
+            "agenda": [
+                "Here's our plan, one small step at a time.",
+                "So you know where we're going, here's the plan.",
+            ],
             "explain": [
                 "Okay, let's take this gently.",
-                "So here's the next little piece.",
                 "This bit is nicer than it looks, I promise.",
-                "Stay with me here, you're doing fine.",
-                "Alright, {focus}. Let's get to know it together.",
-                "Now {focus}. No rush at all.",
+                "Let's build this up together, one piece at a time.",
+                "Here's the idea, nice and slowly.",
             ],
             "example": [
                 "Let's do one side by side.",
@@ -60,16 +70,26 @@ DELIVERY: dict[str, Delivery] = {
                 "Back to our question, whenever you're ready.",
             ],
         },
+        links={
+            "explain": [
+                "Next little piece.",
+                "You're doing fine, keep going with me.",
+                "Now, {focus}.",
+                "Here's the next bit.",
+                "Nearly there.",
+            ],
+            "remediate": ["Here's the key difference.", "Stay with me, this is the important bit."],
+            "recap": ["And next."],
+        },
         tails={
             "explain": [
-                "That's it. That's the whole idea.",
+                "That's the whole idea, and you've got it.",
                 "If that feels new, that's completely okay.",
                 "See? Not so scary.",
-                "We'll use that in a second.",
                 "Nice and steady.",
             ],
             "example": ["And that's really all there is to it."],
-            "remediate": ["Does that sit a bit better now? I think you've got this."],
+            "remediate": ["I think that sits a lot better now."],
             "recap": ["I'm really proud of how you stuck with it."],
         },
         tones={
@@ -97,15 +117,14 @@ DELIVERY: dict[str, Delivery] = {
         leads={
             "hook": [
                 "Right, dramatic opening. Cue the music.",
-                "Gather round, this is a good one.",
+                "Gather round, this one's a good one.",
             ],
+            "agenda": ["Tonight's line-up, in order of drama.", "Here's the card for today."],
             "explain": [
                 "Eyes on the board, this one thinks it's clever.",
-                "Oh, here we go. Watch this.",
                 "Right, don't blink.",
-                "And now, because things clearly weren't dramatic enough:",
-                "Ladies and gentlemen, {focus}. Try to contain yourselves.",
-                "Well, well. Look who finally showed up: {focus}.",
+                "Okay, buckle up.",
+                "Brace yourself, this is the good bit.",
             ],
             "example": [
                 "Stand back, I'm about to show off.",
@@ -120,7 +139,6 @@ DELIVERY: dict[str, Delivery] = {
                 "Okay, rewind the tape, we need to talk about what that answer just did.",
                 "That mistake had confidence, I'll give it that. Now let's escort it out.",
                 "Exhibit A, ladies and gentlemen.",
-                "And now for the plot hole.",
                 "Brace yourself, the truth is coming.",
             ],
             "hint": [
@@ -140,13 +158,24 @@ DELIVERY: dict[str, Delivery] = {
                 "Same question, and this time we make it cry.",
             ],
         },
+        links={
+            "explain": [
+                "Next contestant.",
+                "Oh, it gets better.",
+                "Enter {focus}, absolutely uninvited.",
+                "And making a dramatic entrance: {focus}.",
+                "Plot twist incoming.",
+                "Keep up, it's getting spicy.",
+            ],
+            "remediate": ["And now for the plot hole.", "Here's the bit that answer skipped."],
+            "recap": ["Next trophy."],
+        },
         tails={
             "explain": [
                 "Shocking, I know.",
                 "Yes, it really is that simple. Act surprised.",
                 "Write that down before it escapes.",
                 "Somebody frame that.",
-                "Mic drop. Anyway.",
             ],
             "example": [
                 "Too easy. I almost felt bad for it.",
@@ -178,21 +207,28 @@ DELIVERY: dict[str, Delivery] = {
             "ask": "point",
             "reask": "point",
         },
-        pauses={"hook": 350, "explain": 300, "remediate": 450},
+        pauses={"opening": 400, "hook": 350, "explain": 300, "remediate": 450},
+        mild_tails={
+            "explain": ["Damn, that's neat."],
+            "remediate": ["Hell of a comeback for the right answer."],
+            "example": ["Damn, too easy."],
+        },
     ),
     "juicy_gossip": Delivery(
         leads={
             "hook": [
-                "Girl, sit down. I have been waiting ALL day to tell you this.",
+                "Okay, you need to hear this.",
                 "Okay, come closer, because you are not ready for this story.",
+            ],
+            "agenda": [
+                "So here's everything I'm about to spill, in order.",
+                "Okay, here are tonight's episodes.",
             ],
             "explain": [
                 "Okay, so you did not hear this from me.",
-                "Wait, wait, it gets better.",
-                "And then? Oh, you're going to love this.",
                 "Lean in, because this is the part nobody tells you.",
-                "Girl, {focus}. Let me tell you about {focus}.",
-                "So everyone keeps whispering about {focus}, and here's what's really going on.",
+                "Girl, you need to hear this.",
+                "Okay, so here's the story.",
             ],
             "example": [
                 "And I've got receipts. Look at this.",
@@ -208,7 +244,6 @@ DELIVERY: dict[str, Delivery] = {
                 "Plot twist! That's the version they want you to believe. Let me set it straight.",
                 "Okay, and here's the part they left out.",
                 "Now listen, because this is the real tea.",
-                "I'm only telling you this because I like you.",
             ],
             "hint": [
                 "Psst. You didn't get this from me.",
@@ -219,13 +254,25 @@ DELIVERY: dict[str, Delivery] = {
             "skipped": ["You can't leave before the ending! Here's what went down."],
             "ask": [
                 "So now I need your theory. Spill.",
-                "Okay, detective, what do you think really happened here?",
+                "Okay, detective, your turn.",
                 "Your turn to dish.",
             ],
             "reask": [
-                "So, back to the scandal. What's your theory now?",
+                "So, back to the scandal. Give me your theory now.",
                 "Okay, knowing all that, tell me again.",
             ],
+        },
+        links={
+            "explain": [
+                "Wait, it gets better.",
+                "And then? Oh, you're going to love this.",
+                "So there's this one called {focus}, and honey, wait till you hear.",
+                "Okay, now {focus}. This is where it gets juicy.",
+                "Okay, and get this.",
+                "And it does NOT stop there.",
+            ],
+            "remediate": ["And here's the twist.", "Now the real story."],
+            "recap": ["And don't forget this part."],
         },
         tails={
             "explain": [
@@ -262,16 +309,21 @@ DELIVERY: dict[str, Delivery] = {
             "ask": "listen",
             "reask": "listen",
         },
-        pauses={"hook": 600, "explain": 450, "remediate": 600, "ask": 300},
+        pauses={"opening": 550, "hook": 600, "explain": 450, "remediate": 600, "ask": 300},
+        mild_tails={
+            "explain": ["Damn. The drama."],
+            "remediate": ["Hell of a plot twist, honestly."],
+            "example": ["Damn, iconic."],
+        },
     ),
     "professional_teacher": Delivery(
         leads={
             "hook": ["Let us begin with the context."],
+            "agenda": ["The lesson has the following parts."],
             "explain": [
                 "First, note the following.",
                 "Let us consider the next point.",
                 "The next point is important.",
-                "Observe {focus} on the board.",
             ],
             "example": ["Consider this worked example.", "Here is the method applied."],
             "worked": ["Here is the full method, line by line."],
@@ -286,6 +338,15 @@ DELIVERY: dict[str, Delivery] = {
             "ask": ["Please answer the following question.", "Now apply this."],
             "reask": ["Please attempt the question again.", "Let us return to the question."],
         },
+        links={
+            "explain": [
+                "Next.",
+                "Observe {focus} on the board.",
+                "Note the following.",
+                "We continue.",
+            ],
+            "remediate": ["Now the distinction."],
+        },
         tails={
             "explain": ["Keep that in mind.", "This will be needed shortly."],
             "example": ["Note how each step follows from the last."],
@@ -298,12 +359,12 @@ DELIVERY: dict[str, Delivery] = {
     "exam_focused": Delivery(
         leads={
             "hook": ["This comes up in papers, so here's why it matters."],
+            "agenda": ["Today's syllabus points, in order."],
             "explain": [
                 "Learn this phrase the way I say it.",
                 "Examiners look for this wording.",
                 "Mark scheme point.",
                 "Here's where marks get picked up.",
-                "Key term: {focus}. Use the exact name.",
             ],
             "example": [
                 "Model answer. Watch the structure.",
@@ -324,6 +385,15 @@ DELIVERY: dict[str, Delivery] = {
                 "Second attempt. Get the mark.",
                 "Back to the question. Tighten the wording.",
             ],
+        },
+        links={
+            "explain": [
+                "Next point.",
+                "Key term: {focus}. Use the exact name.",
+                "Also examinable.",
+                "Keep going, this scores too.",
+            ],
+            "remediate": ["The distinction examiners want."],
         },
         tails={
             "explain": [

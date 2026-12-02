@@ -9,11 +9,13 @@
 To add one: a class with `check()`, `voices()` and `synthesize()`, and a branch in `_cached`.
 """
 
+import gc
 import importlib.util
 import io
 import logging
 import os
 import threading
+import time
 import wave
 from functools import lru_cache
 from pathlib import Path
@@ -21,6 +23,8 @@ from typing import Any, Protocol
 
 from app.contracts.speech import SpeechVoice
 from app.core.config import BACKEND_DIR, Settings
+from app.domains.speech.audio import join_wavs
+from app.domains.speech.direction import Cue
 
 logger = logging.getLogger("app.speech")
 
@@ -77,15 +81,40 @@ KOKORO_CAST: dict[str, tuple[str, str]] = {
 }
 
 
+def default_threads(cpus: int | None = None) -> int:
+    """Threads for the voice model. More than 4 barely helps on a laptop (measured: synthesis is
+    already about real time at 4) but keeps the whole machine busy, which is what made lessons lag.
+    """
+    return min(4, max(2, (cpus or os.cpu_count() or 4) // 4))
+
+
+WARM_UP_LINE = "Today we'll look at the nucleus and the mitochondria, and what each one does."
+
+
 class KokoroProvider:
     name = "kokoro"
 
-    def __init__(self, model_dir: Path = MODEL_DIR, threads: int = 0) -> None:
+    def __init__(
+        self, model_dir: Path = MODEL_DIR, threads: int = 0, idle_unload_seconds: int = 300
+    ) -> None:
         self._dir = model_dir
         self._threads = threads
+        self._idle = idle_unload_seconds
         self._engine: Any = None
         self._warming = False
-        self._lock = threading.Lock()  # one line at a time: the model uses every core it gets
+        self._last_used = 0.0
+        self._rtf: float | None = None  # measured seconds of work per second of speech
+        self._lock = threading.Lock()  # one line at a time
+
+    @property
+    def loaded(self) -> bool:
+        return self._engine is not None
+
+    @property
+    def realtime_factor(self) -> float | None:
+        """How long one second of speech takes to make on this computer right now (below 1 keeps
+        up with playback). Measured on real lines, so it follows battery and load."""
+        return None if self._rtf is None else round(self._rtf, 2)
 
     def check(self) -> str | None:
         if importlib.util.find_spec("kokoro_onnx") is None:
@@ -109,14 +138,38 @@ class KokoroProvider:
             from kokoro_onnx import Kokoro
 
             options = ort.SessionOptions()
-            options.intra_op_num_threads = self._threads or min(8, max(2, os.cpu_count() or 4))
+            options.intra_op_num_threads = self._threads or default_threads()
             options.inter_op_num_threads = 1
+            # Idle worker threads otherwise spin at 100% between operations: that busy-waiting,
+            # not the speech itself, is what kept every core of the laptop busy.
+            options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+            options.add_session_config_entry("session.inter_op.allow_spinning", "0")
             session = ort.InferenceSession(
                 str(self._dir / KOKORO_MODEL), options, providers=["CPUExecutionProvider"]
             )
             self._engine = Kokoro.from_session(session, str(self._dir / KOKORO_VOICES))
-            logger.info("Kokoro voice model loaded")
+            logger.info("Kokoro voice model loaded (%d threads)", options.intra_op_num_threads)
+            if self._idle:
+                threading.Thread(
+                    target=self._unload_when_idle, name="voice-idle", daemon=True
+                ).start()
         return self._engine
+
+    def _unload_when_idle(self) -> None:
+        """Give the model's memory back when nobody has needed a voice for a while."""
+        while True:
+            time.sleep(min(30, self._idle))
+            with self._lock:
+                if self._engine is None:
+                    return
+                if time.monotonic() - self._last_used >= self._idle:
+                    self._engine = None
+                    gc.collect()
+                    logger.info("Kokoro voice model unloaded after %d idle seconds", self._idle)
+                    return
+
+    def perform(self, cues: list[Cue], voice: str, speed: float) -> bytes:
+        return perform_by_pace(self, cues, voice, speed)
 
     def warm(self) -> None:
         """Load the model in the background, so the first line of a lesson isn't the slow one."""
@@ -126,7 +179,9 @@ class KokoroProvider:
 
         def load() -> None:
             try:
-                self.synthesize("Ready.", "af_heart", 1.0, 0.5)
+                self.synthesize("Ready.", "af_heart", 1.0, 0.5)  # loads the model (not measured)
+                # A typical sentence, so the warm-up also measures how fast this computer is.
+                self.synthesize(WARM_UP_LINE, "af_heart", 1.0, 0.5)
             except Exception as exc:  # the first real line will report it
                 logger.info("Voice model warm-up failed: %s", exc)
             finally:
@@ -138,14 +193,44 @@ class KokoroProvider:
         if voice_id not in KOKORO_CAST:
             raise SpeechUnavailableError(f"Unknown voice '{voice_id}'.")
         with self._lock:
+            cold = self._engine is None
             engine = self._load()
+            self._last_used = time.monotonic()
+            began = time.perf_counter()
             lang = "en-gb" if voice_id.startswith("b") else "en-us"
             try:
                 samples, rate = engine.create(text, voice=voice_id, speed=speed, lang=lang)
             except Exception as exc:  # phonemiser or runtime failure: the browser voice takes over
                 logger.warning("Kokoro could not speak a line: %s", exc)
                 raise SpeechUnavailableError("The local voice couldn't say that line.") from exc
+            self._last_used = time.monotonic()
+            spoken = len(samples) / rate if rate else 0.0
+            if spoken > 0.8 and not cold:  # short or first-after-load clips mislead
+                rtf = (time.perf_counter() - began) / spoken
+                self._rtf = rtf if self._rtf is None else 0.6 * self._rtf + 0.4 * rtf
         return pcm16_wav(samples, rate)
+
+
+def perform_by_pace(provider: Any, cues: list[Cue], voice: str, speed: float) -> bytes:
+    """For voices without emotion control: each stretch of the line at its own pace, with real
+    silence where the delivery asks for a pause (suspense, a reveal)."""
+    groups: list[tuple[str, float, int]] = []
+    for c in cues:
+        pace = round(c.pace / 0.02) * 0.02
+        if groups and not c.pause_before_ms and abs(groups[-1][1] - pace) < 0.01:
+            groups[-1] = (f"{groups[-1][0]} {c.text}", pace, groups[-1][2])
+        else:
+            groups.append((c.text, pace, c.pause_before_ms))
+    clips = [
+        (provider.synthesize(text, voice, round(min(1.6, max(0.6, speed * pace)), 3), 0.5), pause)
+        for text, pace, pause in groups
+    ]
+    if len(clips) == 1 and not clips[0][1]:
+        return clips[0][0]
+    try:
+        return join_wavs(clips)
+    except ValueError as exc:
+        raise SpeechUnavailableError("The voice returned clips it couldn't join.") from exc
 
 
 class OpenAICompatibleProvider:
@@ -191,10 +276,10 @@ class OpenAICompatibleProvider:
 
 @lru_cache(maxsize=4)
 def _cached(
-    provider: str, base_url: str, model: str, voices: str, key: str, threads: int
+    provider: str, base_url: str, model: str, voices: str, key: str, threads: int, idle: int = 300
 ) -> KokoroProvider | OpenAICompatibleProvider | None:
     if provider == "kokoro":
-        return KokoroProvider(threads=threads)
+        return KokoroProvider(threads=threads, idle_unload_seconds=idle)
     if provider == "openai_compatible":
         names = [v.strip() for v in voices.split(",") if v.strip()]
         return OpenAICompatibleProvider(base_url, model, names, key)
@@ -210,9 +295,39 @@ def create_provider(settings: Settings) -> KokoroProvider | OpenAICompatibleProv
         settings.tts_voices.strip(),
         settings.tts_api_key,
         settings.tts_threads,
+        settings.tts_idle_unload_seconds,
     )
 
 
 def get_speech_provider_factory() -> Any:
     """FastAPI dependency; tests override it with a fake provider."""
     return create_provider
+
+
+@lru_cache(maxsize=4)
+def _expressive(provider: str, key: str, model: str, rpm: int) -> Any:
+    from app.domains.speech.expressive import GeminiProvider, OrpheusProvider
+
+    if provider == "orpheus":
+        return OrpheusProvider(key, model, per_minute=rpm)
+    if provider == "gemini":
+        return GeminiProvider(key, model, per_minute=rpm)
+    return None
+
+
+def create_expressive_provider(settings: Settings) -> Any:
+    """The expressive cloud voice, or None when it isn't set up."""
+    name = settings.tts_expressive_provider.strip().lower()
+    key = settings.tts_expressive_api_key.strip()
+    if not key and name == "orpheus" and settings.llm_provider.strip().lower() == "groq":
+        key = settings.llm_api_key.strip()
+    if not key and name == "gemini":
+        key = settings.gemini_api_key.strip()
+    return _expressive(
+        name, key, settings.tts_expressive_model.strip(), settings.tts_expressive_rpm
+    )
+
+
+def get_expressive_provider_factory() -> Any:
+    """FastAPI dependency; tests override it with a fake provider."""
+    return create_expressive_provider

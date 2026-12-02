@@ -16,6 +16,13 @@
       "title": "Inside an animal cell",
       "concept_id": "concept_cell_mitochondria",
       "goal": "Label the membrane, cytoplasm, nucleus and mitochondria, and say what the nucleus and mitochondria do.",
+      "key_points": [
+        "Cell membrane: controls what enters and leaves the cell",
+        "Cytoplasm: jelly where most chemical reactions happen",
+        "Nucleus: contains DNA (genetic material) and controls the cell",
+        "Mitochondria: site of aerobic respiration, releasing energy from glucose",
+        "Exam point: nucleus = control, mitochondria = energy"
+      ],
       "explain": {
         "text": "Let's draw an animal cell, like one from your muscles. The outer line is the cell membrane, which controls what goes in and out. Inside is the cytoplasm. It's a jelly where most of the cell's chemical reactions happen. This is the nucleus. It contains DNA, the genetic material that controls everything the cell does. And these are mitochondria. They're where aerobic respiration happens, releasing energy from glucose for the cell to use.",
         "speech": "Let's draw an animal cell, like one from your muscles. The outer line is the cell membrane, which controls what goes in and out. Inside is the cytoplasm. It's a jelly where most of the cell's chemical reactions happen. This is the nucleus. It contains D N A, the genetic material that controls everything the cell does. And these are mitochondria. They're where aerobic respiration happens, releasing energy from glucose for the cell to use.",
@@ -47,8 +54,8 @@
       },
       "examples": [
         {
-          "text": "Watch how I'd answer one. A cell needs to make a new protein, so which part tells it how? The nucleus, because its DNA holds the instructions for making proteins. Notice that I named the part and gave the reason.",
-          "speech": "Watch how I'd answer one. A cell needs to make a new protein, so which part tells it how? The nucleus, because its D N A holds the instructions for making proteins. Notice that I named the part and gave the reason.",
+          "text": "A cell needs to make a new protein, so which part tells it how? The nucleus, because its DNA holds the instructions for making proteins. Notice that I named the part and gave the reason.",
+          "speech": "A cell needs to make a new protein, so which part tells it how? The nucleus, because its D N A holds the instructions for making proteins. Notice that I named the part and gave the reason.",
           "board": [
             {"type": "write_text", "text": "Q: Which part has the instructions for a protein?"},
             {"type": "write_text", "text": "A: Nucleus, because its DNA holds the instructions", "ref": "ans"},
@@ -171,12 +178,15 @@
       "title": "More energy, more mitochondria",
       "concept_id": "concept_cell_energy_demand",
       "goal": "Explain why cells that need lots of energy have many mitochondria.",
+      "key_points": [
+        "Exam point: more activity → more energy needed → more respiration → more mitochondria"
+      ],
       "explain": {
         "text": "Not every cell needs the same amount of energy. A muscle cell contracts again and again, so it's packed with mitochondria. A sperm cell has a ring of mitochondria in its middle section to power its tail. A fat storage cell isn't very active, so it has far fewer.",
         "board": [
-          {"type": "write_text", "text": "Muscle cell → contracts → many mitochondria"},
-          {"type": "write_text", "text": "Sperm cell → swims → mitochondria in the midpiece"},
-          {"type": "write_text", "text": "Fat storage cell → not very active → few", "ref": "fat"},
+          {"type": "write_text", "text": "Muscle cell → contracts → many mitochondria", "style": "bullet"},
+          {"type": "write_text", "text": "Sperm cell → swims → mitochondria in the midpiece", "style": "bullet"},
+          {"type": "write_text", "text": "Fat storage cell → not very active → few mitochondria", "style": "bullet", "ref": "fat"},
           {"type": "highlight", "target_ref": "fat", "color": "blue", "note": "less energy needed"}
         ]
       },

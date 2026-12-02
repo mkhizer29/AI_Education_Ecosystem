@@ -16,6 +16,10 @@
       "title": "The speed equation",
       "concept_id": "concept_sdt_speed",
       "goal": "Calculate speed from distance and time.",
+      "key_points": [
+        "Speed: distance covered per second",
+        "Exam point: always give the unit, e.g. m/s"
+      ],
       "explain": {
         "text": "Speed tells you how much distance is covered each second. Speed = distance ÷ time. With distance in metres and time in seconds, speed is in metres per second, m/s.",
         "speech": "Speed tells you how much distance is covered each second. Speed equals distance divided by time. With distance in metres and time in seconds, speed is in metres per second.",
@@ -93,6 +97,10 @@
       "title": "Rearranging the equation",
       "concept_id": "concept_sdt_rearrange",
       "goal": "Find distance or time from the other two quantities.",
+      "key_points": [
+        "Exam point: convert units first (km → m, minutes → s)",
+        "Formula triangle: cover the quantity you want"
+      ],
       "explain": {
         "text": "The same equation can be rearranged. Distance = speed × time, and time = distance ÷ speed. A formula triangle helps: cover the quantity you want, and the other two show you what to do.",
         "speech": "The same equation can be rearranged. Distance equals speed times time, and time equals distance divided by speed. A formula triangle helps: cover the one you want, and the other two show you what to do.",
@@ -173,6 +181,10 @@
       "title": "Distance-time graphs",
       "concept_id": "concept_sdt_graph",
       "goal": "Find speed from the gradient of a distance-time graph.",
+      "key_points": [
+        "Steeper line → higher speed; flat line → stationary",
+        "Speed = gradient of a distance-time graph (rise ÷ run)"
+      ],
       "explain": {
         "text": "On a distance-time graph, a steeper line means a higher speed. The speed is the gradient: the rise (distance) divided by the run (time). A flat line means the object isn't moving.",
         "speech": "On a distance time graph, a steeper line means a higher speed. The speed is the gradient: the rise, which is distance, divided by the run, which is time. A flat line means the object isn't moving.",

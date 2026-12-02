@@ -285,7 +285,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** [Speech] Natural voices the tutor can use */
+        /**
+         * [Speech] Natural voices the tutor can use
+         * @description `warm=true` loads the voice model in the background. Only asked for when the student uses
+         *     the natural voice, so a browser-voice lesson never pays for the model's memory.
+         */
         get: operations["get_catalog_api_v1_instructor_speech_catalog_get"];
         put?: never;
         post?: never;
@@ -2379,8 +2383,20 @@ export interface components {
             available: boolean;
             /** Defaults */
             defaults?: components["schemas"]["SpeechDefault"][];
+            /** @description The expressive (acted) cloud voice, when one is set up (Expressive mode). */
+            expressive?: components["schemas"]["SpeechCatalog"] | null;
+            /**
+             * Loaded
+             * @description The voice model is in memory (the first line after a cold start is slower).
+             */
+            loaded?: boolean;
             /** Provider */
             provider?: string | null;
+            /**
+             * Realtime Factor
+             * @description Measured seconds of work per second of speech on this computer right now. Above 1 the natural voice can't keep up with a lesson (e.g. a laptop on battery), so the classroom uses the browser's voice instead. Null until measured.
+             */
+            realtime_factor?: number | null;
             /**
              * Reason
              * @description Why it isn't available, for the UI.
@@ -2407,6 +2423,17 @@ export interface components {
         /** SpeechRequest */
         SpeechRequest: {
             /**
+             * Engine
+             * @description natural: the local voice (Kokoro). expressive: the acted cloud voice.
+             * @enum {string}
+             */
+            engine?: "natural" | "expressive";
+            /**
+             * Intensity
+             * @description The personality's intensity: how much to act.
+             */
+            intensity?: number | null;
+            /**
              * Language
              * @constant
              */
@@ -2416,6 +2443,12 @@ export interface components {
              * @enum {string}
              */
             personality?: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /**
+             * Priority
+             * @description now: the line about to be said (waits briefly for the voice). ahead: a speculative prefetch, refused at once with 503 'speech_busy' while the voice is working, so background work never queues up.
+             * @enum {string}
+             */
+            priority?: "now" | "ahead";
             /**
              * Rate
              * @description Speed multiplier on top of the personality's.
@@ -3155,6 +3188,11 @@ export interface components {
              */
             intensity?: number;
             /**
+             * Mild Language
+             * @description 18+ opt-in, off by default (school-safe). Lets playful personalities use occasional mild swearing ('damn', 'hell', 'crap') aimed at the situation or the mistake, never at the student. Strong profanity, slurs and put-downs stay blocked.
+             */
+            mild_language?: boolean;
+            /**
              * Pace
              * @enum {string}
              */
@@ -3396,6 +3434,8 @@ export interface components {
             custom_instructions?: string | null;
             /** Intensity */
             intensity?: number | null;
+            /** Mild Language */
+            mild_language?: boolean | null;
             /** Pace */
             pace?: ("auto" | "slower" | "faster") | null;
             /** Personality */
@@ -3505,6 +3545,11 @@ export interface components {
              * @example wb_001
              */
             action_id: string;
+            /**
+             * Style
+             * @description Revision-note layout: a section heading or a bullet point. Null = a line.
+             */
+            style?: ("heading" | "bullet") | null;
             /** Text */
             text: string;
             /**
@@ -4577,7 +4622,9 @@ export interface operations {
     };
     get_catalog_api_v1_instructor_speech_catalog_get: {
         parameters: {
-            query?: never;
+            query?: {
+                warm?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

@@ -4305,6 +4305,22 @@
             "title": "Defaults",
             "type": "array"
           },
+          "expressive": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpeechCatalog"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The expressive (acted) cloud voice, when one is set up (Expressive mode)."
+          },
+          "loaded": {
+            "description": "The voice model is in memory (the first line after a cold start is slower).",
+            "title": "Loaded",
+            "type": "boolean"
+          },
           "provider": {
             "anyOf": [
               {
@@ -4315,6 +4331,18 @@
               }
             ],
             "title": "Provider"
+          },
+          "realtime_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Measured seconds of work per second of speech on this computer right now. Above 1 the natural voice can't keep up with a lesson (e.g. a laptop on battery), so the classroom uses the browser's voice instead. Null until measured.",
+            "title": "Realtime Factor"
           },
           "reason": {
             "anyOf": [
@@ -4379,6 +4407,29 @@
       "SpeechRequest": {
         "additionalProperties": false,
         "properties": {
+          "engine": {
+            "description": "natural: the local voice (Kokoro). expressive: the acted cloud voice.",
+            "enum": [
+              "natural",
+              "expressive"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The personality's intensity: how much to act.",
+            "title": "Intensity"
+          },
           "language": {
             "const": "en",
             "title": "Language",
@@ -4393,6 +4444,15 @@
               "exam_focused"
             ],
             "title": "Personality",
+            "type": "string"
+          },
+          "priority": {
+            "description": "now: the line about to be said (waits briefly for the voice). ahead: a speculative prefetch, refused at once with 503 'speech_busy' while the voice is working, so background work never queues up.",
+            "enum": [
+              "now",
+              "ahead"
+            ],
+            "title": "Priority",
             "type": "string"
           },
           "rate": {
@@ -6304,6 +6364,11 @@
             "title": "Intensity",
             "type": "integer"
           },
+          "mild_language": {
+            "description": "18+ opt-in, off by default (school-safe). Lets playful personalities use occasional mild swearing ('damn', 'hell', 'crap') aimed at the situation or the mistake, never at the student. Strong profanity, slurs and put-downs stay blocked.",
+            "title": "Mild Language",
+            "type": "boolean"
+          },
           "pace": {
             "enum": [
               "auto",
@@ -6994,6 +7059,17 @@
             ],
             "title": "Intensity"
           },
+          "mild_language": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mild Language"
+          },
           "pace": {
             "anyOf": [
               {
@@ -7269,6 +7345,22 @@
             "pattern": "^wb_[a-z0-9_]+$",
             "title": "Action Id",
             "type": "string"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "enum": [
+                  "heading",
+                  "bullet"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Revision-note layout: a section heading or a bullet point. Null = a line.",
+            "title": "Style"
           },
           "text": {
             "title": "Text",
@@ -8711,7 +8803,20 @@
     },
     "/api/v1/instructor/speech/catalog": {
       "get": {
+        "description": "`warm=true` loads the voice model in the background. Only asked for when the student uses\nthe natural voice, so a browser-voice lesson never pays for the model's memory.",
         "operationId": "get_catalog_api_v1_instructor_speech_catalog_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "warm",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Warm",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

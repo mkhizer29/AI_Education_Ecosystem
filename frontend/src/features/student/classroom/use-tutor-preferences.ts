@@ -18,7 +18,7 @@ const KEY = "classroom-tutor-preferences";
 export const PERSONALITIES = [
   ["supportive_friend", "Supportive best friend"],
   ["playful_savage", "Playful savage"],
-  ["juicy_gossip", "Juicy gossip"],
+  ["juicy_gossip", "Juicy tea"],
   ["professional_teacher", "Professional teacher"],
   ["exam_focused", "Exam-focused tutor"],
 ] as const;
@@ -30,6 +30,8 @@ export type TutorPrefs = {
   pace: NonNullable<TutorPreferences["pace"]>;
   teaching_style: TutorPreferences["teaching_style"] | null;
   custom_instructions: string | null;
+  /** 18+ opt-in: occasional mild swearing about the situation or mistake. Off = school-safe. */
+  mild_language: boolean;
 };
 
 const DEFAULTS: TutorPrefs = {
@@ -38,6 +40,7 @@ const DEFAULTS: TutorPrefs = {
   pace: "auto",
   teaching_style: null,
   custom_instructions: null,
+  mild_language: false,
 };
 
 function read(): TutorPrefs {
@@ -82,6 +85,7 @@ export function useTutorPreferences(session: SessionState) {
           pace: running.pace ?? DEFAULTS.pace,
           teaching_style: running.teaching_style ?? null,
           custom_instructions: running.custom_instructions ?? null,
+          mild_language: running.mild_language ?? false,
         }
       : read();
     // Deferred so server and first client render agree (storage is client-only).

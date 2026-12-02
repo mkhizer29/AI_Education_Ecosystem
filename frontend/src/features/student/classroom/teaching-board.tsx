@@ -37,6 +37,7 @@ export function TeachingBoard({
   presenter = null,
   dock = null,
   overlay = null,
+  caption = null,
   live = false,
   fill = false,
 }: {
@@ -57,6 +58,8 @@ export function TeachingBoard({
   dock?: ReactNode;
   /** Shown over the middle of the board (before the lesson starts). */
   overlay?: ReactNode;
+  /** Subtitles, over the bottom centre of the live board (clear of the tutor in the corner). */
+  caption?: ReactNode;
   /** The tutor is presenting right now. */
   live?: boolean;
   /** Fill the classroom instead of being a card of its own. */
@@ -195,6 +198,11 @@ export function TeachingBoard({
 
       <div className={`relative flex-1 ${fill ? "min-h-[8.5rem] shrink-0 basis-0 sm:min-h-[11rem]" : "min-h-0"}`} data-board-root>
       {overlay && <div className="absolute inset-0 z-20 grid place-items-center overflow-y-auto p-4">{overlay}</div>}
+      {caption && current === "live" && (
+        <div className={`pointer-events-none absolute inset-x-0 bottom-2 z-[15] flex justify-center px-3 ${presenter ? "pr-24 sm:pr-44" : ""}`}>
+          {caption}
+        </div>
+      )}
       {presenter && (
         // Phones get a smaller tutor in the same corner; its hand still follows the board.
         <div className="pointer-events-none absolute right-1 bottom-0 z-10 origin-bottom-right scale-[0.62] sm:right-2 sm:scale-100 [@media(max-height:820px)]:scale-[0.72] max-sm:[@media(max-height:900px)]:scale-[0.55]">
@@ -202,11 +210,13 @@ export function TeachingBoard({
         </div>
       )}
       <div
-        className={`board-surface h-full overflow-y-auto ${presenter ? "[--write-margin:150px] sm:[--write-margin:56px]" : ""}`}
+        className={`board-surface h-full overflow-y-auto ${
+          caption ? "[--write-margin:170px] sm:[--write-margin:104px]" : presenter ? "[--write-margin:150px] sm:[--write-margin:56px]" : ""
+        }`}
       >
         {current === "live" ? (
           <AnnotationLayer annotations={liveNotes} tool={tool} color={color} label="Live board notes">
-            <div className={`min-h-[24rem] px-5 py-6 sm:px-8 ${presenter ? "pb-36 sm:pr-48 sm:pb-6" : ""}`}>
+            <div className={`min-h-[24rem] px-5 py-6 sm:px-8 ${presenter ? "pb-36 sm:pr-48" : ""} ${caption ? "sm:pb-24" : presenter ? "sm:pb-6" : ""}`}>
               {timeline.length > 0 ? (
                 <AIBoard
                   hasPresenter={Boolean(presenter)}
