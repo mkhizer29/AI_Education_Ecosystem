@@ -33,16 +33,20 @@ ExpressiveFactory = Annotated[Any, Depends(get_expressive_provider_factory)]
 
 
 class _Voice:
-    """One line is synthesised at a time. The line the student is about to hear waits its turn
-    (briefly, and only if its browser is still there); speculative prefetches never wait."""
+    """At most `capacity` lines are made at once. The line the student is about to hear waits its
+    turn (briefly, and only if its browser is still there); speculative prefetches never wait."""
 
-    def __init__(self) -> None:
-        self.lock = asyncio.Lock()
+    def __init__(self, capacity: int = 1) -> None:
+        self.lock: asyncio.Lock | asyncio.Semaphore = (
+            asyncio.Lock() if capacity == 1 else asyncio.Semaphore(capacity)
+        )
         self.waiting = 0
 
 
-_voice = _Voice()  # the local voice: one line at a time
-_cloud = _Voice()  # the expressive cloud voice: its own queue, so it never blocks the local one
+_voice = _Voice()  # the local voice: one line at a time (it uses the computer's CPU)
+# The cloud voice: its own queue, and two at once, so the next line can be made while this one is
+# said (it costs this computer nothing; the provider's free limits are paced separately).
+_cloud = _Voice(capacity=2)
 
 
 def _provider(settings: Settings, factory: Any) -> tuple[Any, str | None]:

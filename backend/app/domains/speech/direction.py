@@ -38,7 +38,7 @@ class Cue:
 _BASE = {
     "supportive_friend": "warm",
     "playful_savage": "cheeky",
-    "juicy_gossip": "conspiratorial",
+    "juicy_gossip": "excited",  # an animated friend spilling the tea
     "professional_teacher": "confident",
     "exam_focused": "energetic",
 }

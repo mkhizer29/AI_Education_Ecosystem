@@ -88,15 +88,16 @@ def test_orpheus_gets_directions_it_knows_and_never_brackets_from_the_lesson() -
     cues = direct("Girl... [psst] WAIT. The mitochondria! The DRAMA.", "juicy_gossip", "playful", 3)
     units = orpheus_script(cues)
     joined = " ".join(t for t, _ in units)
-    assert "[whisper]" in joined and "[giggling]" in joined
+    assert "[whisper]" not in joined  # an animated gossip, never a whisper (it sounded wrong)
+    assert "[dramatic]" in joined and "[giggling]" in joined
     assert "[psst]" not in joined and "psst" in joined  # the tutor's own brackets are removed
     for tag in __import__("re").findall(r"\[([^\]]+)\]", joined):
-        assert tag in {"whisper", "excited", "giggling", "building suspense", "dramatic gasp"}
+        assert tag in {"dramatic", "excited", "giggling", "building suspense", "dramatic gasp"}
 
 
 def test_gemini_gets_a_style_and_inline_sounds() -> None:
     transcript, style = gemini_script(direct(GOSSIP, "juicy_gossip", "playful", 3))
-    assert style.startswith("Read this ") and "conspiratorial" in style
+    assert style.startswith("Read this ") and "gossip" in style and "hushed" not in style
     assert "<laugh>" in transcript and "<short pause>" in transcript
     assert "[" not in transcript
 
@@ -253,3 +254,56 @@ def test_the_engine_gets_the_words_without_lesson_markup(
     client.post("/api/v1/instructor/speech", json=body)
     cues, _ = cloud.performed[0]
     assert all("[" not in c.text and "<" not in c.text for c in cues)
+
+
+def test_orpheus_stays_inside_the_free_characters_per_minute() -> None:
+    from app.domains.speech.expressive import _Pacer
+
+    pacer = _Pacer(per_minute=100, chars_per_minute=300)
+    pacer.take(200)
+    with pytest.raises(SpeechUnavailableError, match="limit"):
+        pacer.take(200)  # would need most of a minute: refused, never queued
+    pacer.take(90)  # still fits
+
+
+def test_gemini_gets_one_retry_when_it_returns_no_audio() -> None:
+    pcm = b"\x00\x01" * 2400
+    inline = {"mimeType": "audio/L16;codec=pcm;rate=24000", "data": base64.b64encode(pcm).decode()}
+    empty = {"candidates": [{"finishReason": "OTHER"}]}
+    good = {"candidates": [{"content": {"parts": [{"inlineData": inline}]}}]}
+    http = FakeHttp([R(200, b"", empty), R(200, b"", good)])
+    audio = GeminiProvider("key", client=http).perform([Cue("Hi.")], "Leda", 1.0)
+    assert read_wav(audio)[0] == pcm and len(http.sent) == 2
+    assert "Say exactly these words" in http.sent[0][1]["contents"][0]["parts"][0]["text"]
+
+
+def test_a_short_groq_rate_limit_is_waited_out_once() -> None:
+    class Limited(R):
+        headers = {"retry-after": "0.1"}
+
+    limited = Limited(
+        429, b"", {"error": {"message": "Rate limit reached. Please try again in 100ms."}}
+    )
+    http = FakeHttp([limited, R(200, wav(0.2))])
+    audio = OrpheusProvider("key", client=http).perform([Cue("Hi.")], "troy", 1.0)
+    assert audio.startswith(b"RIFF") and len(http.sent) == 2
+
+    class Long(R):
+        headers: dict = {}
+
+    long = Long(429, b"", {"error": {"message": "Rate limit reached. Please try again in 41s."}})
+    with pytest.raises(SpeechUnavailableError, match="limit"):
+        OrpheusProvider("key", client=FakeHttp([long])).perform([Cue("Hi.")], "troy", 1.0)
+
+
+def test_a_used_up_daily_allowance_is_reported_until_it_comes_back() -> None:
+    class Daily(R):
+        headers: dict = {}
+
+    message = "Rate limit reached ... tokens per day (TPD): Limit 3600. Please try again in 24m0s."
+    provider = OrpheusProvider(
+        "key", client=FakeHttp([Daily(429, b"", {"error": {"message": message}})])
+    )
+    with pytest.raises(SpeechUnavailableError, match="limit"):
+        provider.perform([Cue("Hi.")], "troy", 1.0)
+    assert "daily allowance is used up (back in about 24 min)" in (provider.check() or "")

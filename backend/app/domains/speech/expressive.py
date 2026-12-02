@@ -32,23 +32,64 @@ logger = logging.getLogger("app.speech")
 
 
 class _Pacer:
-    """Stay inside a free plan's requests-per-minute: refuse (don't queue) when it is used up."""
+    """Stay inside a free plan's per-minute limits (requests and characters). A short wait is
+    fine (narration is spoken in real time, so it rarely needs more); a long one is refused, never
+    queued, so the lesson moves on."""
 
-    def __init__(self, per_minute: int) -> None:
+    MAX_WAIT_S = 2.5
+
+    def __init__(self, per_minute: int, chars_per_minute: int = 0) -> None:
         self.per_minute = per_minute
-        self._times: deque[float] = deque()
+        self.chars_per_minute = chars_per_minute
+        self._sent: deque[tuple[float, int]] = deque()
         self._lock = threading.Lock()
 
-    def take(self) -> None:
+    def take(self, chars: int = 0) -> None:
         with self._lock:
             now = time.monotonic()
-            while self._times and now - self._times[0] > 60:
-                self._times.popleft()
-            if len(self._times) >= self.per_minute:
+            while self._sent and now - self._sent[0][0] > 60:
+                self._sent.popleft()
+            wait = 60 - (now - self._sent[0][0]) if len(self._sent) >= self.per_minute else 0.0
+            used = sum(c for _, c in self._sent)
+            if self.chars_per_minute and used + chars > self.chars_per_minute:
+                freed, until = 0, 61.0
+                for t, c in self._sent:  # how long until enough of this minute frees up
+                    freed += c
+                    if used - freed + chars <= self.chars_per_minute:
+                        until = 60 - (now - t)
+                        break
+                wait = max(wait, until)
+            if wait > self.MAX_WAIT_S:
                 raise SpeechUnavailableError(
                     "The expressive voice's free limit for this minute is used up."
                 )
-            self._times.append(now)
+            if wait > 0:
+                time.sleep(wait)
+                now = time.monotonic()
+            self._sent.append((now, chars))
+
+
+def _retry_after(response: Any) -> float | None:
+    """Seconds Groq asks us to wait (header, or "Please try again in 1.5s" in the message)."""
+    try:
+        header = response.headers.get("retry-after")
+        if header:
+            return float(header)
+    except (AttributeError, ValueError, TypeError):
+        pass
+    found = re.search(r"try again in ([\dhms.]+)", _error_text(response))  # e.g. 24m0s, 1.5s, 90ms
+    if not found:
+        return None
+    scale = {"h": 3600.0, "m": 60.0, "s": 1.0, "ms": 0.001}
+    parts = re.findall(r"([\d.]+)(ms|h|m|s)", found.group(1))
+    return sum(float(n) * scale[unit] for n, unit in parts) if parts else None
+
+
+def _error_text(response: Any) -> str:
+    try:
+        return str(response.json().get("error", {}).get("message", ""))[:300]
+    except (ValueError, AttributeError, TypeError):
+        return ""
 
 
 def _clean(text: str) -> str:
@@ -95,7 +136,7 @@ ORPHEUS_DEFAULTS = {
 ORPHEUS_DIRECTION = {
     "warm": "warm",
     "excited": "excited",
-    "conspiratorial": "whisper",
+    "conspiratorial": "dramatic",  # a gossip hook ("Girl..."), never a whisper
     "dramatic": "building suspense",
     "disbelief": "dramatic",
     "sarcastic": "sarcastic",
@@ -131,19 +172,33 @@ class OrpheusProvider:
     name = "orpheus"
     expressive = True
 
-    def __init__(self, api_key: str, model: str = "", client: Any = None, per_minute: int = 10):
+    def __init__(
+        self,
+        api_key: str,
+        model: str = "",
+        client: Any = None,
+        per_minute: int = 10,
+        chars_per_minute: int = 1150,  # Groq's free plan: 1,200 a minute (rate-limit headers)
+    ):
         import httpx
 
         self._httpx = httpx
         self._key = api_key
         self.model = model or ORPHEUS_MODEL
         self._client = client or httpx.Client(timeout=30)
-        self._pacer = _Pacer(per_minute)
+        self._pacer = _Pacer(per_minute, chars_per_minute)
         self._blocked: str | None = None  # e.g. terms not accepted yet: no point trying again
+        self._resting_until = 0.0  # the free daily allowance is used up until then
 
     def check(self) -> str | None:
         if not self._key:
             return "Set LLM_API_KEY (Groq) to use the Orpheus voice."
+        left = self._resting_until - time.monotonic()
+        if left > 0:
+            return (
+                "The expressive voice's free daily allowance is used up "
+                f"(back in about {max(1, round(left / 60))} min)."
+            )
         return self._blocked
 
     def voices(self) -> list[SpeechVoice]:
@@ -154,10 +209,9 @@ class OrpheusProvider:
     def default_voice(self, personality: str) -> str:
         return ORPHEUS_DEFAULTS.get(personality, "autumn")
 
-    def _say(self, text: str, voice: str) -> bytes:
-        self._pacer.take()
+    def _post(self, text: str, voice: str) -> Any:
         try:
-            r = self._client.post(
+            return self._client.post(
                 "https://api.groq.com/openai/v1/audio/speech",
                 headers={
                     "Authorization": f"Bearer {self._key}",
@@ -167,6 +221,21 @@ class OrpheusProvider:
             )
         except self._httpx.HTTPError as exc:
             raise SpeechUnavailableError("Couldn't reach the expressive voice (Groq).") from exc
+
+    def _say(self, text: str, voice: str) -> bytes:
+        self._pacer.take(len(text))
+        r = self._post(text, voice)
+        if r.status_code == 429:
+            # Groq says how long to wait: a short wait is worth it, a long one isn't.
+            wait = _retry_after(r)
+            logger.info("Orpheus rate limit (retry after %s s)", wait)
+            if wait is not None and wait <= 3:
+                time.sleep(wait)
+                r = self._post(text, voice)
+            elif wait is not None and wait > 60:
+                # The free daily allowance (3,600 characters) is used up: don't keep asking, and
+                # let the catalog say so, so new lessons start with another voice straight away.
+                self._resting_until = time.monotonic() + wait
         if r.status_code == 429:
             raise SpeechUnavailableError("The expressive voice's free limit is used up for now.")
         if r.status_code >= 400 or not r.content.startswith(b"RIFF"):
@@ -213,7 +282,7 @@ GEMINI_DEFAULTS = {
 GEMINI_STYLE = {
     "warm": "warmly, like a close friend",
     "excited": "with real excitement",
-    "conspiratorial": "in a hushed, conspiratorial gossiping voice",
+    "conspiratorial": "like an animated friend about to spill juicy gossip",
     "dramatic": "with dramatic suspense, slowing down",
     "disbelief": "with playful, exaggerated disbelief",
     "sarcastic": "with dry, playful sarcasm",
@@ -225,6 +294,13 @@ GEMINI_STYLE = {
     "cheeky": "with cheeky, playful confidence",
 }
 GEMINI_SOUND = {"laugh": "<laugh>", "chuckle": "<laugh>", "gasp": "<gasp>", "sigh": "<sigh>"}
+
+
+def _has_audio(response: Any) -> bool:
+    try:
+        return bool(response.json()["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
+    except (KeyError, IndexError, ValueError, TypeError):
+        return False
 
 
 def gemini_script(cues: list[Cue]) -> tuple[str, str]:
@@ -268,8 +344,10 @@ class GeminiProvider:
     def perform(self, cues: list[Cue], voice: str, speed: float) -> bytes:
         transcript, style = gemini_script(cues)
         self._pacer.take()
+        # It once added words of its own ("You'll nail it."): ask for exactly these words.
+        prompt = f"{style} Say exactly these words and nothing else:\n\n{transcript}"
         body = {
-            "contents": [{"parts": [{"text": f"{style}\n\n{transcript}"}]}],
+            "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {
                 "responseModalities": ["AUDIO"],
                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
@@ -278,10 +356,15 @@ class GeminiProvider:
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
         )
-        try:
-            r = self._client.post(url, headers={"x-goog-api-key": self._key}, json=body)
-        except self._httpx.HTTPError as exc:
-            raise SpeechUnavailableError("Couldn't reach the expressive voice (Gemini).") from exc
+        for attempt in range(2):  # it sometimes answers with no audio at all: one retry
+            try:
+                r = self._client.post(url, headers={"x-goog-api-key": self._key}, json=body)
+            except self._httpx.HTTPError as exc:
+                raise SpeechUnavailableError(
+                    "Couldn't reach the expressive voice (Gemini)."
+                ) from exc
+            if r.status_code != 200 or attempt or _has_audio(r):
+                break
         if r.status_code == 429:
             raise SpeechUnavailableError("The expressive voice's free limit is used up for now.")
         if r.status_code >= 400:

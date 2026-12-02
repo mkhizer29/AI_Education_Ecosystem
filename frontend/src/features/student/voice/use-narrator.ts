@@ -73,7 +73,14 @@ async function fetchClip(request: ClipRequest, signal: AbortSignal): Promise<Blo
     signal,
   });
   if (response.status === 204) throw new Error("speech cancelled");
-  if (!response.ok) throw new Error(`speech ${response.status}`);
+  if (!response.ok) {
+    // The reason matters: a used-up free allowance won't come back during this lesson.
+    const reason = await response
+      .json()
+      .then((body: { error?: { details?: { reason?: string } } }) => body?.error?.details?.reason ?? "")
+      .catch(() => "");
+    throw new Error(`speech ${response.status} ${reason}`.trim());
+  }
   return response.blob();
 }
 
@@ -311,6 +318,10 @@ export function useNarrator() {
         onFail: (from) => {
           if (!mine()) return;
           failures.current += 1;
+          // A used-up free allowance won't recover mid-lesson: switch now, no silent line first.
+          if (mode === "expressive" && /speech_quota|speech_unavailable/.test(engine().lastError ?? "")) {
+            failures.current = MAX_FAILURES;
+          }
           setNaturalId(null);
           setPreparing(false);
           if (failures.current >= MAX_FAILURES && synthesis.supported) {

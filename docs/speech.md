@@ -121,7 +121,7 @@ a laugh, chuckle, gasp or sigh. The words never change. Each engine gets only wh
 
 | Engine | What it receives |
 |---|---|
-| Orpheus (Groq), Expressive mode | inline directions it documents: `[whisper]`, `[excited]`, `[building suspense]`, `[dramatic]`, `[sarcastic]`, `[casual]`, `[warm]`, `[confidently]`, `[cheerful]`, `[giggling]`, `[dramatic gasp]`; real silence for pauses; 200 characters per request |
+| Orpheus (Groq), Expressive mode | inline directions it documents: `[excited]`, `[dramatic]`, `[building suspense]`, `[sarcastic]`, `[casual]`, `[warm]`, `[confidently]`, `[cheerful]`, `[giggling]`, `[dramatic gasp]`; real silence for pauses; 200 characters per request |
 | Gemini Flash TTS, Expressive mode | a natural-language style for the line ("in a hushed, conspiratorial gossiping voice, then with dramatic suspense...") and `<laugh>`, `<gasp>`, `<sigh>`, `<short pause>` |
 | Kokoro (Natural) | no emotion control: each stretch at its own pace, with real silence before reveals |
 | Browser (Smooth) | each sentence its own utterance with its own pitch, rate and loudness |
@@ -131,10 +131,35 @@ voice fails twice in a lesson (free limit used up, no connection), that lesson s
 Smooth mode and the voice status says why. Orpheus's free plan is small (about 10 requests a minute
 and 100 a day, $22 per million characters beyond it), so it is metered locally and cached.
 
-**Not yet evaluated by listening:** Groq returns `model_terms_required` until an org admin accepts the
-Orpheus terms in the Groq console, and no Gemini key was available. Kokoro before/after samples are
-in `voice-samples/` (not committed); `python -m app.scripts.voice_samples` regenerates the same seven
-lines for any engine once it is reachable.
+### Orpheus vs Gemini, measured on this project's free accounts (2 December 2026)
+
+Same Biology lines (Juicy Tea gossip, Playful Savage sarcasm, wrong-answer reaction, celebration,
+explanation), each transcribed back with Groq Whisper to check the words and that no direction
+was read aloud. Both engines run in the cloud: the backend used at most 3% of the laptop's CPU and
+about 180 MB of RAM during an Expressive lesson.
+
+| | Orpheus (`canopylabs/orpheus-v1-english`, Groq) | Gemini (`gemini-2.5-flash-preview-tts`) |
+|---|---|---|
+| Time to make a line | 1.1-3.3 s for 6.5-20.6 s of audio | 5.0-10.2 s for 7.6-15.7 s (once 20 s) |
+| Words spoken | exactly the script, every clip; directions never read aloud | **added words of its own**: "I see the path to success. You'll nail it." and, after asking for exact words, the false "The nucleus controls the cell, and it does release energy"; "drama" came out as "drums" |
+| Reliability | steady | sometimes returned no audio (now retried once) |
+| Free limits seen | 100 requests and **3,600 characters per day** (about 4 minutes of speech), 1,200 per minute | hit its per-minute limit after 2 requests |
+| In a lesson (Juicy Tea, Expressive) | first sound 1.8-2.5 s, gaps between lines median 57 ms, worst 1.3 s; no browser freezes | not used |
+
+**Selected: Orpheus**, the only one that keeps the tutor's words exactly, and fast. Gemini is kept
+as an option but is not recommended for teaching until it can be held to the script.
+
+Limits to know: the free daily allowance covers one or two lesson openings. When it is used up the
+voice reports it ("back in about N min"), a running lesson switches once to Smooth mode straight
+away (no silent line), and new lessons start in another mode. More acted speech per day needs
+Groq's paid Developer tier ($22 per million characters, about 3 cents a lesson), which is a
+decision for the account owner.
+
+The first version whispered Juicy Tea's ordinary sentences (`[whisper]` for a "conspiratorial"
+delivery), which sounded wrong; she is now an animated, excited storyteller with dramatic hooks.
+
+Samples are in `voice-samples/` (not committed). `python -m app.scripts.voice_samples` regenerates
+them for any engine.
 
 ## Personality voices
 

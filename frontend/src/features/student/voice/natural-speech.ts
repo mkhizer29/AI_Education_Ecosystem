@@ -60,6 +60,8 @@ export class NaturalSpeech {
   private unfollow: () => void = () => {};
   /** The line being said: aborted when it is stopped, so the server drops work nobody needs. */
   private abort = new AbortController();
+  /** Why the last clip failed (e.g. "speech 503 speech_quota"), for the caller's fallback. */
+  lastError: string | null = null;
   /** Prefetches: replaced (and aborted) by every new plan. */
   private ahead = new AbortController();
 
@@ -93,7 +95,10 @@ export class NaturalSpeech {
       return url;
     });
     this.clips.set(key, clip);
-    clip.catch(() => this.clips.delete(key)); // a failed clip may be tried again later
+    clip.catch((error: unknown) => {
+      this.clips.delete(key); // a failed clip may be tried again later
+      this.lastError = error instanceof Error ? error.message : String(error);
+    });
     while (this.clips.size > KEEP_CLIPS) {
       const oldest = this.clips.keys().next().value as string;
       this.clips.delete(oldest);

@@ -1,7 +1,7 @@
 /**
  * Sentence-by-sentence delivery for the browser's voice (Smooth mode). The browser can't act, but
  * it can change pitch, speed and loudness per utterance, which is enough to stop a line sounding
- * like one flat reading: questions rise, exclamations lift, a gossip's secret drops to a hush,
+ * like one flat reading: questions rise, exclamations lift, a gossip's hook is drawn out,
  * disbelief jumps up, a reveal after a "..." slows down. Mirrors the backend's speech direction
  * (backend/app/domains/speech/direction.py) for the engines that can really perform.
  */
@@ -23,7 +23,7 @@ export function shapeSentence(sentence: string, personality: string, tone = "neu
   const s = sentence.trim();
   const acted = personality === "juicy_gossip" || personality === "playful_savage";
   if (acted && DISBELIEF.test(s)) return { rate: 1.06, pitch: 0.22, volume: 1 };
-  if (personality === "juicy_gossip" && SECRET.test(s)) return { rate: 0.92, pitch: -0.08, volume: 0.75 };
+  if (personality === "juicy_gossip" && SECRET.test(s)) return { rate: 0.94, pitch: 0.08, volume: 1 }; // a drawn-out hook, not a whisper
   if (acted && SUSPENSE.test(s)) return { rate: 0.9, pitch: 0.04, volume: 0.9 };
   if (shouted(s) || s.endsWith("!")) {
     const lift = tone === "celebrating" ? 0.18 : 0.12;
