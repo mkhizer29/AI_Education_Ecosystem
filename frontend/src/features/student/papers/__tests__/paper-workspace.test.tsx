@@ -5,7 +5,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Paper, PaperSession } from "@/lib/api/types";
+import type { Paper, PaperAnalysis, PaperSession } from "@/lib/api/types";
 
 import { PaperWorkspace } from "../paper-workspace";
 
@@ -237,5 +237,115 @@ describe("Annotation layer", () => {
     fireEvent.click(screen.getByLabelText("Notes"));
     expect(screen.queryByText("check sign")).toBeNull();
     expect(mocks.PUT).not.toHaveBeenCalled();
+  });
+});
+
+describe("Step-aware checking", () => {
+  const Q1 = "pq_sle_exam_style_b_01";
+  const base: PaperAnalysis = {
+    analysis_id: "pan_0000000000000001",
+    session_id: "psn_0123456789abcdef",
+    paper_id: PAPER.paper_id,
+    student_id: STUDENT,
+    paper_question_id: Q1,
+    question_number: "1",
+    source: "typed",
+    snapshot_id: null,
+    status: "analysed",
+    recognized_lines: [],
+    steps: [],
+    first_divergence: null,
+    final_answer_reached: false,
+    summary: "",
+    created_at: "2026-12-18T09:10:00Z",
+  };
+  const wrong: PaperAnalysis = {
+    ...base,
+    steps: [
+      {
+        index: 0,
+        text: "2x = 20",
+        location: { line: 1, page: 1, region: null },
+        verdict: "incorrect",
+        confidence: 1,
+        recognition_confidence: null,
+        feedback: "This step doesn't follow from the equations.",
+        misconception: { misconception_id: "misc_sle_inconsistent_operation", label: "Inconsistent operation", confidence: 0.8 },
+      },
+    ],
+    first_divergence: 0,
+    summary: "Line 1 is where your working first goes wrong.",
+  };
+
+  function mockApi(analyses: PaperAnalysis[], next: (body: Record<string, unknown>) => PaperAnalysis) {
+    mocks.GET.mockImplementation((path: string) => {
+      if (path.endsWith("/ink")) return ok({ session_id: "psn_0123456789abcdef", pages: [] });
+      if (path.endsWith("/analyses")) return ok({ analyses });
+      return ok(PAPER);
+    });
+    mocks.POST.mockImplementation((path: string, init: { body: Record<string, unknown> }) =>
+      path.endsWith("/analyses") ? ok(next(init.body), 201) : ok(session({ answers: [{ paper_question_id: Q1, text: "2x = 20", updated_at: "2026-12-18T09:05:00Z" }] }), 201),
+    );
+    mocks.PUT.mockImplementation(() => ok(session()));
+  }
+
+  it("checks typed working and points at the first wrong line", async () => {
+    mockApi([], () => wrong);
+    render(<PaperWorkspace paperId={PAPER.paper_id} studentId={STUDENT} />);
+    const buttons = await screen.findAllByRole("button", { name: "Check my working" });
+    fireEvent.click(buttons[0]);
+
+    expect(await screen.findByText("Line 1 is where your working first goes wrong.")).toBeTruthy();
+    expect(screen.getByText("Goes wrong here")).toBeTruthy();
+    expect(screen.getByText("Common slip: Inconsistent operation")).toBeTruthy();
+    expect(screen.getByText(/Line 1 · page 1/)).toBeTruthy();
+    const call = mocks.POST.mock.calls.find(([p]) => String(p).endsWith("/analyses"))!;
+    expect(call[1].body).toEqual({ student_id: STUDENT, paper_question_id: Q1, source: "typed" });
+  });
+
+  it("asks the student to confirm uncertain handwriting before marking it", async () => {
+    const unsure: PaperAnalysis = {
+      ...base,
+      source: "handwriting",
+      snapshot_id: "snap_0000000000000001",
+      status: "needs_confirmation",
+      summary: "I couldn't read 1 line(s) with confidence.",
+      recognized_lines: [
+        { line: 1, text: "2x = 4", confidence: 0.96, region: { top: 0.2, bottom: 0.24 }, origin: "handwriting", needs_confirmation: false },
+        { line: 2, text: "x = 7", confidence: 0.5, region: { top: 0.26, bottom: 0.3 }, origin: "handwriting", needs_confirmation: true },
+      ],
+    };
+    const checked: PaperAnalysis = {
+      ...unsure,
+      analysis_id: "pan_0000000000000002",
+      status: "analysed",
+      recognized_lines: [],
+      summary: "No mistakes so far.",
+      steps: [
+        { index: 0, text: "2x = 4", location: { line: 1, page: 1, region: null }, verdict: "correct", confidence: 1, recognition_confidence: null, feedback: null, misconception: null },
+        { index: 1, text: "x = 2", location: { line: 2, page: 1, region: null }, verdict: "correct", confidence: 1, recognition_confidence: null, feedback: null, misconception: null },
+      ],
+    };
+    mockApi([unsure], () => checked);
+    render(<PaperWorkspace paperId={PAPER.paper_id} studentId={STUDENT} />);
+
+    expect(await screen.findByText("check this")).toBeTruthy();
+    expect(screen.queryByText("Goes wrong here")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Line 2"), { target: { value: "x = 2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check these lines" }));
+
+    expect(await screen.findByText("No mistakes so far.")).toBeTruthy();
+    expect(screen.getAllByText("Correct")).toHaveLength(2);
+    const call = mocks.POST.mock.calls.find(([p]) => String(p).endsWith("/analyses"))!;
+    expect(call[1].body).toEqual({
+      student_id: STUDENT,
+      paper_question_id: Q1,
+      source: "handwriting",
+      snapshot_id: "snap_0000000000000001",
+      confirmed_lines: [
+        { text: "2x = 4", region: { top: 0.2, bottom: 0.24 } },
+        { text: "x = 2", region: { top: 0.26, bottom: 0.3 } },
+      ],
+    });
   });
 });

@@ -13,8 +13,11 @@ from pydantic import Field, model_validator
 
 from app.contracts.common import (
     BoardId,
+    Confidence,
     ContractModel,
     MarkId,
+    MisconceptionId,
+    PaperAnalysisId,
     PaperId,
     PaperQuestionId,
     PaperSessionId,
@@ -291,11 +294,129 @@ class InkSnapshot(ContractModel):
     page_height: float
     marks: list[PaperMark]
     has_image: bool
-    status: Literal["submitted"] = Field(
-        description="E03 adds `analysed`; the snapshot itself never changes."
+    status: Literal["submitted", "analysed"] = Field(
+        description="`analysed` once an E03 analysis read it; the marks never change."
     )
     created_at: UtcDateTime
 
 
 class InkSnapshotList(ContractModel):
     snapshots: list[InkSnapshot]
+
+
+# --- Step-aware analysis (E03, FYP-30) ---
+AnalysisSource = Literal["typed", "handwriting"]
+"""`typed`: the answer box text. `handwriting`: a submitted ink snapshot (pen strokes read by
+the handwriting recogniser, typed notes on the page read as they are)."""
+
+AnalysisStatus = Literal["analysed", "needs_confirmation", "recognition_unavailable", "empty"]
+"""
+* analysed                 – every line was checked; `steps` holds the verdicts.
+* needs_confirmation       – some recognised handwriting is uncertain or unreadable. Nothing is
+  marked; the student confirms or corrects `recognized_lines` and asks again.
+* recognition_unavailable  – the page has handwriting but no recogniser is configured.
+* empty                    – there is no working to analyse.
+"""
+
+AnalysisStepVerdict = Literal["correct", "incorrect", "uncertain", "unsupported"]
+
+RECOGNITION_CONFIDENCE_GATE = 0.85
+"""Recognised lines below this confidence are never marked; the student confirms them first."""
+MAX_ANALYSIS_LINES = 30
+MAX_ANALYSIS_LINE_CHARS = 300
+
+
+class StepLocation(ContractModel):
+    """Where a step is: its line in the working and, for handwriting, its band on the page."""
+
+    line: int = Field(ge=1, description="1-based line in the typed answer or recognised working.")
+    page: int | None = Field(default=None, ge=1)
+    region: QuestionRegion | None = Field(
+        default=None, description="Vertical band on the page, as fractions of the page height."
+    )
+
+
+class RecognizedLine(ContractModel):
+    line: int = Field(ge=1)
+    text: str = Field(max_length=MAX_ANALYSIS_LINE_CHARS)
+    confidence: Confidence = Field(description="1.0 for typed notes and confirmed lines.")
+    region: QuestionRegion | None = None
+    origin: Literal["handwriting", "note", "confirmed"]
+    needs_confirmation: bool = Field(
+        description="Below the confidence gate, or not readable as a step."
+    )
+
+
+class AnalysisMisconception(ContractModel):
+    misconception_id: MisconceptionId
+    label: str
+    confidence: Confidence
+
+
+class AnalysedStep(ContractModel):
+    index: int = Field(ge=0)
+    text: str
+    location: StepLocation
+    verdict: AnalysisStepVerdict
+    confidence: Confidence | None = Field(default=None, description="Checker confidence.")
+    recognition_confidence: Confidence | None = Field(
+        default=None, description="Handwriting only; null for typed and confirmed lines."
+    )
+    feedback: str | None = None
+    misconception: AnalysisMisconception | None = None
+
+
+class PaperAnalysis(ContractModel):
+    analysis_id: PaperAnalysisId
+    session_id: PaperSessionId
+    paper_id: PaperId
+    student_id: StudentId
+    paper_question_id: PaperQuestionId
+    question_number: str
+    source: AnalysisSource
+    snapshot_id: SnapshotId | None = None
+    status: AnalysisStatus
+    recognized_lines: list[RecognizedLine] = Field(
+        description="Handwriting only: what was read, for the student to confirm."
+    )
+    steps: list[AnalysedStep] = Field(description="Empty unless `status` is `analysed`.")
+    first_divergence: int | None = Field(
+        default=None, description="Index of the first incorrect step, if any."
+    )
+    final_answer_reached: bool = Field(
+        description="The correct steps solve for every unknown of the question."
+    )
+    summary: str
+    created_at: UtcDateTime
+
+
+class ConfirmedLine(ContractModel):
+    text: str = Field(min_length=1, max_length=MAX_ANALYSIS_LINE_CHARS)
+    region: QuestionRegion | None = None
+
+
+class RequestPaperAnalysis(ContractModel):
+    student_id: StudentId
+    paper_question_id: PaperQuestionId
+    source: AnalysisSource
+    snapshot_id: SnapshotId | None = Field(
+        default=None, description="Required for `handwriting`: the snapshot to read."
+    )
+    confirmed_lines: list[ConfirmedLine] | None = Field(
+        default=None,
+        max_length=MAX_ANALYSIS_LINES,
+        description="Handwriting only: the student's confirmed or corrected reading. When set, "
+        "the recogniser is not called again.",
+    )
+
+    @model_validator(mode="after")
+    def _shape(self) -> "RequestPaperAnalysis":
+        if self.source == "handwriting" and self.snapshot_id is None:
+            raise ValueError("handwriting analysis needs a snapshot_id")
+        if self.source == "typed" and (self.snapshot_id or self.confirmed_lines is not None):
+            raise ValueError("typed analysis reads the saved answer; no snapshot or lines")
+        return self
+
+
+class PaperAnalysisList(ContractModel):
+    analyses: list[PaperAnalysis]

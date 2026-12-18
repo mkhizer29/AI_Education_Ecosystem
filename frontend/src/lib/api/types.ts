@@ -125,3 +125,7 @@ export type PaperMark = Schemas["PaperMark"];
 export type PaperPageInk = Schemas["PaperPageInk"];
 export type PaperInk = Schemas["PaperInk"];
 export type InkSnapshot = Schemas["InkSnapshot"];
+export type PaperAnalysis = Schemas["PaperAnalysis"];
+export type AnalysedStep = Schemas["AnalysedStep"];
+export type RecognizedLine = Schemas["RecognizedLine"];
+export type ConfirmedLine = Schemas["ConfirmedLine"];

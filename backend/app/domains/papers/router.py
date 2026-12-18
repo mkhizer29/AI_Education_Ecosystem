@@ -2,13 +2,14 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, Path, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Path, Response, UploadFile
 from fastapi.responses import FileResponse
 
 from app.api.deps import AppSettings, DbSession
 from app.contracts.common import (
     ErrorResponse,
     PaperId,
+    PaperQuestionId,
     PaperSessionId,
     SnapshotId,
     StudentId,
@@ -20,23 +21,35 @@ from app.contracts.papers import (
     InkSnapshot,
     InkSnapshotList,
     Paper,
+    PaperAnalysis,
+    PaperAnalysisList,
     PaperInk,
     PaperList,
     PaperPageInk,
     PaperSession,
     PublishPaperRequest,
+    RequestPaperAnalysis,
     SavePageInkRequest,
     SavePaperSessionRequest,
     StartPaperSessionRequest,
     SubmitInkSnapshotRequest,
 )
-from app.domains.papers import ink_service, service
+from app.domains.papers import analysis_service, ink_service, service
+from app.domains.papers.recognition import HandwritingRecognizer, build_recognizer
 
 router = APIRouter(prefix="/papers", tags=["papers"])
 
 FORBIDDEN = {
     403: {"model": ErrorResponse, "description": "Paper not published with permission (S08)."}
 }
+
+
+def get_handwriting_recognizer(settings: AppSettings) -> HandwritingRecognizer | None:
+    """None when handwriting recognition is off. Overridden in tests (no remote calls in CI)."""
+    return build_recognizer(settings)
+
+
+Recognizer = Annotated[HandwritingRecognizer | None, Depends(get_handwriting_recognizer)]
 CONFLICT = {409: {"model": ErrorResponse, "description": "Not possible in the current state."}}
 
 
@@ -225,3 +238,41 @@ def snapshot_image(
         media_type="image/png",
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
     )
+
+
+# --- Step-aware analysis (E03) ---
+
+
+@router.post(
+    "/sessions/{session_id}/analyses",
+    response_model=PaperAnalysis,
+    status_code=201,
+    responses={
+        **FORBIDDEN,
+        **CONFLICT,
+        503: {"model": ErrorResponse, "description": "The handwriting reader failed."},
+    },
+    summary="[E03] Check one question's typed or handwritten working step by step",
+)
+def request_analysis(
+    session_id: PaperSessionId,
+    body: RequestPaperAnalysis,
+    db: DbSession,
+    settings: AppSettings,
+    recognizer: Recognizer,
+) -> PaperAnalysis:
+    return analysis_service.request_analysis(db, settings, recognizer, session_id, body)
+
+
+@router.get(
+    "/sessions/{session_id}/analyses",
+    response_model=PaperAnalysisList,
+    summary="[E03] Analyses of the session's working, oldest first",
+)
+def list_analyses(
+    session_id: PaperSessionId,
+    student_id: StudentId,
+    db: DbSession,
+    paper_question_id: PaperQuestionId | None = None,
+) -> PaperAnalysisList:
+    return analysis_service.list_analyses(db, session_id, student_id, paper_question_id)

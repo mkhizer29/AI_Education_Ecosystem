@@ -18,6 +18,7 @@ from app.db.models.instructor import LessonMessageRow, LessonSessionRow
 from app.db.models.library import LibraryDocumentRow, LibraryPassageRow
 from app.db.models.ops import AiCallRow
 from app.db.models.papers import (
+    PaperAnalysisRow,
     PaperInkPageRow,
     PaperInkSnapshotRow,
     PaperQuestionRow,
@@ -57,6 +58,7 @@ __all__ = [
     "LibraryDocumentRow",
     "LibraryPassageRow",
     "MisconceptionRow",
+    "PaperAnalysisRow",
     "PaperInkPageRow",
     "PaperInkSnapshotRow",
     "PaperQuestionRow",

@@ -1,4 +1,4 @@
-# Past-paper studio: exam-paper workspace (E01, FYP-28) and annotation layer (E02, FYP-29)
+# Past-paper studio: workspace (E01, FYP-28), annotation layer (E02, FYP-29), step-aware analysis (E03, FYP-30)
 
 Owner: Khizer. Milestone M3 (E01–E07 share the branch `feat/m3-past-paper-studio`).
 
@@ -184,7 +184,68 @@ and the annotation cases in `paper-workspace.test.tsx`.
 6. Exception case: on page 3 (no marks) the button is disabled; through the API the same request
    returns `409 no_marks`.
 
+## Step-aware analysis (E03, FYP-30)
+
+A student asks for one question's working to be checked. Each line of working is a step,
+checked by the practice step checker (P13, symbolic, linear systems in `plain` format) against
+the linked curriculum question's reference solution. The known-mistake matcher (A05) names a
+misconception when a wrong step is a familiar slip. The result gives each step a verdict and a
+location, the first step where the working diverges, and whether the answer was reached.
+
+`POST /api/v1/papers/sessions/{session_id}/analyses` with `RequestPaperAnalysis`:
+
+| `source` | Reads | Notes |
+| --- | --- | --- |
+| `typed` | the saved answer box for `paper_question_id`, one step per line | location = line, plus the question's page and region |
+| `handwriting` | an ink snapshot (`snapshot_id`, E02) | typed notes on the page are read as written; pen strokes go to the handwriting reader; only marks inside the question's region (on its page) count |
+
+Statuses: `analysed`, `needs_confirmation`, `recognition_unavailable`, `empty`.
+
+**Confidence gates (never invent an error).**
+
+* A recognised handwritten line below `RECOGNITION_CONFIDENCE_GATE` (0.85), or one that can't be
+  read as a step, puts the whole analysis in `needs_confirmation`: nothing is marked, and
+  `recognized_lines` shows what was read, flagged per line. The student corrects the lines in
+  the panel and asks again with `confirmed_lines`. The reader isn't called again; confirmed
+  lines are checked like typed ones and keep their place on the page.
+* A step the checker can't decide (non-linear, prose such as "add the equations") is
+  `uncertain` or `unsupported`, never `incorrect`.
+* Pen working with no reader configured (or no page image) answers `recognition_unavailable`
+  with advice to type the steps, rather than a guess.
+
+**Handwriting reader.** `backend/app/domains/papers/recognition.py`. One adapter: a Groq
+vision model set by `VISION_MODEL` (uses `LLM_API_KEY`, `LLM_PROVIDER=groq`). Blank = off. It
+returns lines with a self-reported confidence and a vertical band, which are clamped and
+validated; malformed output counts as unreadable. Reader failures are `503 service_unavailable`
+with `details.reason` (`rate_limited`, `auth`, ...). The model's confidence is not calibrated,
+so the gate is deliberately strict and the confirmation step is the real safeguard. Tests
+override `get_handwriting_recognizer` with a fake, so CI never calls a remote API.
+
+Analyses are stored in `paper_analyses` and listed by
+`GET /api/v1/papers/sessions/{session_id}/analyses?student_id=&paper_question_id=`. A snapshot
+that was analysed shows `status: analysed`. Log event: `paper.analysis`.
+
+Code: `backend/app/domains/papers/analysis_service.py`, `recognition.py`;
+`frontend/src/features/student/papers/use-paper-analysis.ts`, `analysis-panel.tsx` (the
+"Check my working" card under each answer, step list and the confirm-lines form). Tests:
+`backend/tests/test_paper_analysis.py` (21), the "Step-aware checking" cases in
+`paper-workspace.test.tsx`.
+
+### E03 demo
+
+1. Open **Exam-style Set B**. In question 1 type `2x = 20` and `x = 10` on two lines, then
+   **Check my working**: "Line 1 is where your working first goes wrong. It looks like:
+   Different operation on each side." with both lines marked.
+2. Replace it with `2x = 4`, `x = 2`, `2 + 2y = 8`, `y = 3`: every line is correct and the
+   answer is reached. With `add them` on the first line, that line is "Not checked", not wrong.
+3. Handwriting without a reader: on **Practice Set A (PDF)** page 2, write with the **Pen** in
+   question 1 and press **Send my working**: the card says reading handwriting isn't set up.
+   Add **Text notes** `3x = 9` and `x = 3` in question 1 instead (erase the pen strokes), send
+   again: the notes are checked with their place on the page.
+4. With `VISION_MODEL` set, pen working is read; any unsure line shows "check this" and nothing
+   is marked until you confirm or correct it and press **Check these lines**.
+
 ## Later issues in M3
 
-E03 analyses the working in each answer, E05 adds a
+E05 adds a
 timed exam mode to `PaperSession`, E06 marks linked questions, E07 lets teachers assign papers.

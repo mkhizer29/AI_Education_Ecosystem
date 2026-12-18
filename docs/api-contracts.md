@@ -44,6 +44,7 @@ issue) — the request/response shape of 🚧 endpoints is final; only the behav
 | `asg_` | revision assignment | learning service (P15) |
 | `paper_` `pq_` `psn_` | exam paper, question on a paper, student paper session | seed data / papers service (E01) |
 | `mk_` `snap_` | annotation mark (client-generated), submitted annotation snapshot | client / papers service (E02) |
+| `pan_` | step-aware analysis of a question's working | papers service (E03) |
 | `wb_` | whiteboard action (unique within a message) | instructor service (P02) |
 
 Server-generated IDs use `prefix + 16 hex chars` — see `new_id()` in `backend/app/db/base.py`.
@@ -268,6 +269,8 @@ Students only ever get `published` papers; anything else is `403 forbidden`
 | POST | `/papers/sessions/{session_id}/snapshots` | `SubmitInkSnapshotRequest` | `InkSnapshot` (201; 409 `no_marks` on an empty page) | ✅ |
 | GET | `/papers/sessions/{session_id}/snapshots?student_id=` | – | `InkSnapshotList` | ✅ |
 | GET | `/papers/snapshots/{snapshot_id}/image?student_id=` | – | the submitted PNG | ✅ |
+| POST | `/papers/sessions/{session_id}/analyses` | `RequestPaperAnalysis` | `PaperAnalysis` (E03, 201; 503 when the handwriting reader fails) | ✅ |
+| GET | `/papers/sessions/{session_id}/analyses?student_id=&paper_question_id=` | – | `PaperAnalysisList` | ✅ |
 
 ### Lesson plan and coverage — owner Khizer (T03)
 

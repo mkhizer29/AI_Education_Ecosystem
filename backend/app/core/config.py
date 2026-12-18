@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     # Local / self-hosted OpenAI-compatible server (LLM_PROVIDER=ollama or openai_compatible).
     # Blank = http://localhost:11434/v1 (Ollama). No API key needed for local servers.
     llm_base_url: str = ""
+    # Handwriting recognition for past-paper analysis (E03): a vision model on the LLM provider
+    # (Groq only for now, using LLM_API_KEY). Blank = off; typed working is still analysed.
+    # Check the provider's model list for an image-capable model, e.g. a Llama 4 or Qwen VL model.
+    vision_model: str = ""
     stt_provider: str = ""
     stt_api_key: str = ""
     # Speech-to-text model; blank = the provider's default (groq: whisper-large-v3, which is more

@@ -334,6 +334,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/papers/sessions/{session_id}/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E03] Analyses of the session's working, oldest first */
+        get: operations["list_analyses_api_v1_papers_sessions__session_id__analyses_get"];
+        put?: never;
+        /** [E03] Check one question's typed or handwritten working step by step */
+        post: operations["request_analysis_api_v1_papers_sessions__session_id__analyses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/papers/sessions/{session_id}/ink": {
         parameters: {
             query?: never;
@@ -1128,6 +1146,48 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** AnalysedStep */
+        AnalysedStep: {
+            /**
+             * Confidence
+             * @description Checker confidence.
+             */
+            confidence?: number | null;
+            /** Feedback */
+            feedback?: string | null;
+            /** Index */
+            index: number;
+            location: components["schemas"]["StepLocation"];
+            misconception?: components["schemas"]["AnalysisMisconception"] | null;
+            /**
+             * Recognition Confidence
+             * @description Handwriting only; null for typed and confirmed lines.
+             */
+            recognition_confidence?: number | null;
+            /** Text */
+            text: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "correct" | "incorrect" | "uncertain" | "unsupported";
+        };
+        /** AnalysisMisconception */
+        AnalysisMisconception: {
+            /**
+             * Confidence
+             * @description 0.0–1.0.
+             */
+            confidence: number;
+            /** Label */
+            label: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
+        };
         /** Annotation */
         Annotation: {
             /**
@@ -1686,6 +1746,12 @@ export interface components {
              */
             unit_id: string;
         };
+        /** ConfirmedLine */
+        ConfirmedLine: {
+            region?: components["schemas"]["QuestionRegion"] | null;
+            /** Text */
+            text: string;
+        };
         /** ContentSource */
         ContentSource: {
             /** Attribution */
@@ -2198,10 +2264,10 @@ export interface components {
             snapshot_id: string;
             /**
              * Status
-             * @description E03 adds `analysed`; the snapshot itself never changes.
-             * @constant
+             * @description `analysed` once an E03 analysis read it; the marks never change.
+             * @enum {string}
              */
-            status: "submitted";
+            status: "submitted" | "analysed";
             /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
@@ -3034,6 +3100,86 @@ export interface components {
             /** Total Marks */
             total_marks: number;
         };
+        /** PaperAnalysis */
+        PaperAnalysis: {
+            /**
+             * Analysis Id
+             * @description Prefixed identifier: `pan_...` (lowercase letters, digits, _).
+             * @example pan_5e4d3c2b1a0f9e8d
+             */
+            analysis_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Final Answer Reached
+             * @description The correct steps solve for every unknown of the question.
+             */
+            final_answer_reached: boolean;
+            /**
+             * First Divergence
+             * @description Index of the first incorrect step, if any.
+             */
+            first_divergence?: number | null;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /** Question Number */
+            question_number: string;
+            /**
+             * Recognized Lines
+             * @description Handwriting only: what was read, for the student to confirm.
+             */
+            recognized_lines: components["schemas"]["RecognizedLine"][];
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /** Snapshot Id */
+            snapshot_id?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "typed" | "handwriting";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "analysed" | "needs_confirmation" | "recognition_unavailable" | "empty";
+            /**
+             * Steps
+             * @description Empty unless `status` is `analysed`.
+             */
+            steps: components["schemas"]["AnalysedStep"][];
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /** Summary */
+            summary: string;
+        };
+        /** PaperAnalysisList */
+        PaperAnalysisList: {
+            /** Analyses */
+            analyses: components["schemas"]["PaperAnalysis"][];
+        };
         /** PaperAnswer */
         PaperAnswer: {
             /**
@@ -3584,6 +3730,29 @@ export interface components {
             /** Top */
             top: number;
         };
+        /** RecognizedLine */
+        RecognizedLine: {
+            /**
+             * Confidence
+             * @description 1.0 for typed notes and confirmed lines.
+             */
+            confidence: number;
+            /** Line */
+            line: number;
+            /**
+             * Needs Confirmation
+             * @description Below the confidence gate, or not readable as a step.
+             */
+            needs_confirmation: boolean;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "handwriting" | "note" | "confirmed";
+            region?: components["schemas"]["QuestionRegion"] | null;
+            /** Text */
+            text: string;
+        };
         /** Recording */
         Recording: {
             /**
@@ -3656,6 +3825,36 @@ export interface components {
             index: number;
             /** Latex */
             latex?: string | null;
+        };
+        /** RequestPaperAnalysis */
+        RequestPaperAnalysis: {
+            /**
+             * Confirmed Lines
+             * @description Handwriting only: the student's confirmed or corrected reading. When set, the recogniser is not called again.
+             */
+            confirmed_lines?: components["schemas"]["ConfirmedLine"][] | null;
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /**
+             * Snapshot Id
+             * @description Required for `handwriting`: the snapshot to read.
+             */
+            snapshot_id?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "typed" | "handwriting";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
         };
         /**
          * RequestStats
@@ -3964,6 +4163,21 @@ export interface components {
              * @example step_0a1b2c3d4e5f6071
              */
             step_id: string;
+        };
+        /**
+         * StepLocation
+         * @description Where a step is: its line in the working and, for handwriting, its band on the page.
+         */
+        StepLocation: {
+            /**
+             * Line
+             * @description 1-based line in the typed answer or recognised working.
+             */
+            line: number;
+            /** Page */
+            page?: number | null;
+            /** @description Vertical band on the page, as fractions of the page height. */
+            region?: components["schemas"]["QuestionRegion"] | null;
         };
         /** StruggleSignal */
         StruggleSignal: {
@@ -6290,6 +6504,141 @@ export interface operations {
             };
             /** @description Unexpected server error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_analyses_api_v1_papers_sessions__session_id__analyses_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                paper_question_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAnalysisList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_analysis_api_v1_papers_sessions__session_id__analyses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPaperAnalysis"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAnalysis"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The handwriting reader failed. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

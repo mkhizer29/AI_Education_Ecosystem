@@ -101,3 +101,21 @@ class PaperInkSnapshotRow(Base):
     image_path: Mapped[str | None] = mapped_column(String(500))
     status: Mapped[str] = mapped_column(String(16), default="submitted")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PaperAnalysisRow(Base):
+    """A step-aware analysis of one question's working (E03). Immutable once written."""
+
+    __tablename__ = "paper_analyses"
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("paper_sessions.id"), index=True)
+    paper_id: Mapped[str] = mapped_column(ForeignKey("papers.id"), index=True)
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    paper_question_id: Mapped[str] = mapped_column(ForeignKey("paper_questions.id"), index=True)
+    source: Mapped[str] = mapped_column(String(16))
+    snapshot_id: Mapped[str | None] = mapped_column(ForeignKey("paper_ink_snapshots.id"))
+    status: Mapped[str] = mapped_column(String(32))
+    # The PaperAnalysis contract minus ids/timestamps: recognized_lines, steps, summary, ...
+    result: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

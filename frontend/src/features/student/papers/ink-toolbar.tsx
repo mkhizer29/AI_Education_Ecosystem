@@ -43,6 +43,7 @@ export function InkToolbar({
   onToggleLayer,
   ink,
   question,
+  onSent,
 }: {
   page: number;
   pen: Pen;
@@ -52,6 +53,8 @@ export function InkToolbar({
   ink: PaperInkController;
   /** The question the working belongs to (chosen by the workspace), if known. */
   question: (marks: readonly Mark[]) => PaperQuestion | null;
+  /** Called after a snapshot is sent, e.g. to check the working (E03). */
+  onSent?: (snapshotId: string, question: PaperQuestion | null) => void;
 }) {
   const state = ink.pageInk(page);
   const [sending, setSending] = useState(false);
@@ -76,6 +79,7 @@ export function InkToolbar({
         renderSnapshotPng(page, state.marks),
       );
       setSent(`Sent page ${snapshot.page}${target ? ` (question ${target.number})` : ""} for checking.`);
+      onSent?.(snapshot.snapshot_id, target);
     } catch (err) {
       setFailed(err instanceof Error ? err.message : String(err));
     } finally {

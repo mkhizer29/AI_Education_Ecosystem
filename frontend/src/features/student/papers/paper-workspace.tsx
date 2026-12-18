@@ -9,6 +9,7 @@ import type { Paper, PaperQuestion } from "@/lib/api/types";
 import { DEMO } from "@/lib/demo";
 
 import { ErrorNotice, LoadingBlock } from "../ui/states";
+import { AnalysisCard } from "./analysis-panel";
 import {
   answeredCount,
   describeSaveStatus,
@@ -25,6 +26,7 @@ import { PEN_COLORS, type Layer } from "./ink-model";
 import { InkToolbar } from "./ink-toolbar";
 import { PdfPage, useContainerWidth, usePdfDocument } from "./pdf-page";
 import { StructuredPage } from "./structured-page";
+import { usePaperAnalysis, type PaperAnalysisController } from "./use-paper-analysis";
 import { usePaperInk } from "./use-paper-ink";
 import { usePaperSession, type PaperSessionController } from "./use-paper-session";
 
@@ -105,6 +107,9 @@ function ReadyWorkspace({ paper, controller }: { paper: Paper; controller: Paper
       return next;
     });
 
+  // Step-aware checking (E03)
+  const analysis = usePaperAnalysis(session?.session_id ?? null, session?.student_id ?? "");
+
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -147,6 +152,11 @@ function ReadyWorkspace({ paper, controller }: { paper: Paper; controller: Paper
               const height = box && box.width ? (box.height / box.width) * 1000 : 1414;
               return chosen ?? questionForMarks(paper.questions, page, marks.flatMap((m) => m.points), height);
             }}
+            onSent={(snapshotId, target) => {
+              if (!target || target.question_id == null) return;
+              setFocusId(target.paper_question_id);
+              void analysis.checkHandwriting(target.paper_question_id, snapshotId);
+            }}
           />
           <PageViewer paper={paper} page={page} zoom={zoom} focus={focus} onSelect={select}>
             {(content) => (
@@ -162,6 +172,7 @@ function ReadyWorkspace({ paper, controller }: { paper: Paper; controller: Paper
           controller={controller}
           focusId={focus?.paper_question_id ?? null}
           onSelect={select}
+          analysis={analysis}
         />
       </div>
       <p className="sr-only" aria-live="polite">
@@ -340,11 +351,13 @@ function QuestionPanel({
   controller,
   focusId,
   onSelect,
+  analysis,
 }: {
   paper: Paper;
   controller: PaperSessionController;
   focusId: string | null;
   onSelect: (q: PaperQuestion) => void;
+  analysis: PaperAnalysisController;
 }) {
   const { drafts, page } = controller;
   return (
@@ -392,6 +405,20 @@ function QuestionPanel({
                   className="w-full resize-y rounded-xl border border-border bg-[var(--surface)] p-2.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-400/30"
                 />
               </label>
+              <AnalysisCard
+                question={q}
+                analysis={analysis.latest[q.paper_question_id]}
+                pending={analysis.pending === q.paper_question_id}
+                error={analysis.errors[q.paper_question_id] || undefined}
+                canCheckTyped={answered}
+                onCheckTyped={async () => {
+                  await controller.saveNow();
+                  void analysis.checkTyped(q.paper_question_id);
+                }}
+                onConfirm={(snapshotId, lines) =>
+                  void analysis.checkHandwriting(q.paper_question_id, snapshotId, lines)
+                }
+              />
             </li>
           );
         })}
