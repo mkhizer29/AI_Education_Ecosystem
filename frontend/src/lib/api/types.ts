@@ -131,3 +131,6 @@ export type RecognizedLine = Schemas["RecognizedLine"];
 export type ConfirmedLine = Schemas["ConfirmedLine"];
 export type PaperHint = Schemas["PaperHint"];
 export type PaperHintPreferences = Schemas["PaperHintPreferences"];
+export type PaperMarking = Schemas["PaperMarking"];
+export type QuestionMarking = Schemas["QuestionMarking"];
+export type MarkPoint = Schemas["MarkPoint"];

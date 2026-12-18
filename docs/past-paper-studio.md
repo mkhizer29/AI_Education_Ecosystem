@@ -1,4 +1,4 @@
-# Past-paper studio: workspace (E01, FYP-28), annotation layer (E02, FYP-29), step-aware analysis (E03, FYP-30), progressive hints (E04, FYP-31), guided and timed exam modes (E05, FYP-32)
+# Past-paper studio: workspace (E01, FYP-28), annotation layer (E02, FYP-29), step-aware analysis (E03, FYP-30), progressive hints (E04, FYP-31), guided and timed exam modes (E05, FYP-32), marking and worked review (E06, FYP-33)
 
 Owner: Khizer. Milestone M3 (E01–E07 share the branch `feat/m3-past-paper-studio`).
 
@@ -302,8 +302,10 @@ and sitting the paper as an exam never mix.
 | Send my working | if feedback is on | hidden until submitted |
 | Autosave, resume, ink | yes | yes; reopening resumes the same clock |
 
-* `POST /papers/{paper_id}/sessions` `{student_id, mode, settings?}` resumes the unfinished
-  attempt in that mode (200) or starts the next one (201, `attempt` 1, 2, ...). An exam needs a
+* `POST /papers/{paper_id}/sessions` `{student_id, mode, settings?, new_attempt?}` reopens the
+  latest attempt in that mode (200: an unfinished one resumes, a submitted one opens for review)
+  or starts one (201, `attempt` 1, 2, ...). `new_attempt: true` (the **Start a new attempt**
+  button) starts the next attempt once the latest is submitted. An exam needs a
   time limit (`409 no_time_limit` otherwise).
 * `POST /papers/sessions/{id}/submit` hands the attempt in (`submit_reason: student`; at or after
   the deadline it is recorded as `time_up`). Submitting twice changes nothing.
@@ -341,6 +343,55 @@ submit, guided settings, review banner) and `use-paper-session.ts`. Tests:
 5. **Practise**: "Guided practice" with **Hints** and **Check as I go** toggles. Turning off
    Check as I go hides checking until you hand in.
 
+## Marking and worked review (E06, FYP-33)
+
+A submitted attempt can be marked: `POST /papers/sessions/{id}/marking` `{student_id}` (201,
+`409 not_submitted` before submitting); `GET .../marking?student_id=` returns the latest one.
+Each marking is stored (`paper_markings`); marking again adds a new one.
+
+**How a question is scored.** The working (the typed answer, or else the latest confirmed
+handwriting check from E03) is checked line by line with the symbolic step checker (P13), then
+scored with a mark scheme built for the question type (simultaneous linear equations). The
+categories follow mark-scheme conventions, but the wording is our own:
+
+| Mark | Earned by |
+| --- | --- |
+| M1 combine (4+ mark questions) | a correct new equation in both unknowns, e.g. after scaling; implied by a correct elimination |
+| M1 eliminate | a correct equation in one unknown that isn't yet the answer (`3x = 9`) |
+| M1 substitute (5+ marks) | a correct equation in the other unknown; implied by both values |
+| A1 per unknown | the correct value stated, **dependent on an M mark** (a bare answer earns nothing) |
+
+Restating a given equation earns nothing. Each mark records the line that earned it, or a note
+saying why it wasn't given. Each line shows its verdict and the codes it earned. Scoring is a
+pure function, so the same working always gets the same score.
+
+**Flagged, not guessed.** A question gets `needs_review` when a line couldn't be checked (prose,
+a step the checker doesn't support) or the handwriting reading wasn't confirmed. It shows only a
+`provisional` score with the reason, and it isn't counted in `total_awarded`/`total_marked`.
+`blank` scores 0; `unsupported` (not linked to a curriculum question) is left to a teacher.
+
+**Worked review.** Each question carries its worked solution, taken from the linked curriculum
+question's reference steps. Those are original content, so no board's mark scheme is reproduced
+(S08).
+
+Code: `marking_service.py` (`mark_question`, `mark_session`). Frontend: `marking-panel.tsx`
+(score summary and per-question card) and `use-paper-marking.ts`. Tests:
+`backend/tests/test_paper_marking.py` (13 tests, including 8 sample-working cases with their
+expected scores) and the "Marking and worked review" frontend case.
+
+### E06 demo
+
+1. Exam-style Set B → **Timed exam** (or Practise). Q1: `2x = 4`, `x = 2`, `2 + 2y = 8`,
+   `y = 3`. Q2: `multiply the second by 3`, `11x = 22`, `x = 2`. Leave Q3 blank.
+2. **Submit exam** → **Yes, submit** → **Mark my attempt**. The result is "Score: 3 / 6 (of 10 on
+   the paper)" and "1 question needs a teacher to confirm its mark".
+3. Q1 is 3 / 3 Marked: M1 on line 1, A1 on lines 2 and 4, each line ticked.
+   **Show worked solution** lists the reference steps.
+4. Exception case: Q2 is "3 / 4 (provisional)" and needs a teacher, because line 1 couldn't be
+   checked. Q3 is 0 / 3 "Not answered". A bare `x = 3, y = 1` scores 0 with "no method is shown".
+5. Reload: the submitted attempt reopens with its marking; **Start a new exam attempt** begins
+   the next one.
+
 ## Later issues in M3
 
-E06 marks linked questions, E07 lets teachers assign papers.
+E07 lets teachers assign papers.

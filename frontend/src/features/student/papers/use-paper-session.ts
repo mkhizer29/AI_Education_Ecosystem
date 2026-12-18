@@ -38,6 +38,8 @@ type Load =
 export function usePaperSession(paperId: string, studentId: string, mode: PaperMode = "guided") {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  // Set by `restart`: an unfinished attempt is resumed either way, so it can stay set.
+  const [wantNew, setWantNew] = useState(false);
   const [session, setSession] = useState<PaperSession | null>(null);
   const [page, setPageState] = useState(1);
   const [zoom, setZoom] = useState(100);
@@ -69,7 +71,8 @@ export function usePaperSession(paperId: string, studentId: string, mode: PaperM
         const started = await unwrap(
           api.POST("/api/v1/papers/{paper_id}/sessions", {
             params: { path: { paper_id: paperId } },
-            body: { student_id: studentId, mode },
+            // After "Start a new attempt", ask for the next attempt; otherwise reopen the latest.
+            body: { student_id: studentId, mode, new_attempt: wantNew },
           }),
         );
         if (cancelled) return;
@@ -82,7 +85,7 @@ export function usePaperSession(paperId: string, studentId: string, mode: PaperM
     return () => {
       cancelled = true;
     };
-  }, [paperId, studentId, mode, attempt, adopt]);
+  }, [paperId, studentId, mode, attempt, wantNew, adopt]);
 
   const refresh = useCallback(
     async (base: PaperSession) => {
@@ -248,6 +251,7 @@ export function usePaperSession(paperId: string, studentId: string, mode: PaperM
     /** After submitting: start the next attempt in the same mode. */
     restart: () => {
       setLoad({ status: "loading" });
+      setWantNew(true);
       setAttempt((n) => n + 1);
     },
   };

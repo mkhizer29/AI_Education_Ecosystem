@@ -28,11 +28,13 @@ from app.contracts.papers import (
     PaperHintPreferences,
     PaperInk,
     PaperList,
+    PaperMarking,
     PaperPageInk,
     PaperSession,
     PublishPaperRequest,
     RequestPaperAnalysis,
     RequestPaperHint,
+    RequestPaperMarking,
     SavePageInkRequest,
     SavePaperSessionRequest,
     StartPaperSessionRequest,
@@ -41,7 +43,13 @@ from app.contracts.papers import (
     UpdatePaperHintPreferences,
     UpdatePaperSessionSettings,
 )
-from app.domains.papers import analysis_service, hint_service, ink_service, service
+from app.domains.papers import (
+    analysis_service,
+    hint_service,
+    ink_service,
+    marking_service,
+    service,
+)
 from app.domains.papers.recognition import HandwritingRecognizer, build_recognizer
 
 router = APIRouter(prefix="/papers", tags=["papers"])
@@ -356,3 +364,28 @@ def update_hint_preferences(
     session_id: PaperSessionId, body: UpdatePaperHintPreferences, db: DbSession
 ) -> PaperHintPreferences:
     return hint_service.update_preferences(db, session_id, body)
+
+
+# --- Marking and worked review (E06) ---
+
+
+@router.post(
+    "/sessions/{session_id}/marking",
+    response_model=PaperMarking,
+    status_code=201,
+    responses={**FORBIDDEN, **CONFLICT},
+    summary="[E06] Mark a submitted attempt step by step, with worked solutions",
+)
+def mark_session(
+    session_id: PaperSessionId, body: RequestPaperMarking, db: DbSession
+) -> PaperMarking:
+    return marking_service.mark_session(db, session_id, body)
+
+
+@router.get(
+    "/sessions/{session_id}/marking",
+    response_model=PaperMarking,
+    summary="[E06] The latest marking of the attempt (404 before it is marked)",
+)
+def get_marking(session_id: PaperSessionId, student_id: StudentId, db: DbSession) -> PaperMarking:
+    return marking_service.latest_marking(db, session_id, student_id)

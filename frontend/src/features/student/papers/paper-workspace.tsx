@@ -10,6 +10,7 @@ import { DEMO } from "@/lib/demo";
 
 import { ErrorNotice, LoadingBlock } from "../ui/states";
 import { AnalysisCard, HintSettings } from "./analysis-panel";
+import { MarkingSummary, QuestionMarkingCard } from "./marking-panel";
 import {
   answeredCount,
   describeSaveStatus,
@@ -29,6 +30,7 @@ import { PdfPage, useContainerWidth, usePdfDocument } from "./pdf-page";
 import { StructuredPage } from "./structured-page";
 import { usePaperAnalysis, type PaperAnalysisController } from "./use-paper-analysis";
 import { usePaperInk } from "./use-paper-ink";
+import { usePaperMarking, type PaperMarkingController } from "./use-paper-marking";
 import { usePaperSession, type PaperMode, type PaperSessionController } from "./use-paper-session";
 
 export function PaperWorkspaceRoute() {
@@ -126,6 +128,7 @@ function ReadyWorkspace({ paper, controller }: { paper: Paper; controller: Paper
   const feedbackAllowed = readOnly || (session?.settings?.instant_feedback ?? true);
   const hintsAllowed = session?.settings?.hints_allowed ?? true;
   const secondsLeft = useCountdown(session, () => void controller.submit());
+  const marking = usePaperMarking(session?.session_id ?? null, session?.student_id ?? "", readOnly);
   const activePen: Pen = readOnly ? { tool: "read", color: pen.color } : pen;
 
   return (
@@ -205,6 +208,7 @@ function ReadyWorkspace({ paper, controller }: { paper: Paper; controller: Paper
           analysis={analysis}
           feedbackAllowed={feedbackAllowed}
           hintsAllowed={hintsAllowed}
+          marking={readOnly ? marking : null}
         />
       </div>
       <p className="sr-only" aria-live="polite">
@@ -386,6 +390,7 @@ function QuestionPanel({
   analysis,
   feedbackAllowed,
   hintsAllowed,
+  marking,
 }: {
   paper: Paper;
   controller: PaperSessionController;
@@ -394,6 +399,7 @@ function QuestionPanel({
   analysis: PaperAnalysisController;
   feedbackAllowed: boolean;
   hintsAllowed: boolean;
+  marking: PaperMarkingController | null;
 }) {
   const { drafts, page } = controller;
   return (
@@ -403,6 +409,14 @@ function QuestionPanel({
         <p className="text-xs text-muted">
           {answeredCount(drafts)} of {paper.question_count} answered · tap a question to go to its page
         </p>
+        {marking && (
+          <MarkingSummary
+            marking={marking.marking}
+            pending={marking.pending}
+            error={marking.error}
+            onMark={() => void marking.mark()}
+          />
+        )}
         {analysis.prefs && hintsAllowed && !controller.readOnly && (
           <HintSettings
             muted={analysis.prefs.muted}
@@ -417,6 +431,7 @@ function QuestionPanel({
           const focused = q.paper_question_id === focusId;
           const answered = (drafts[q.paper_question_id] ?? "").trim().length > 0;
           const latestCheck = analysis.latest[q.paper_question_id];
+          const marked = marking?.marking?.questions.find((m) => m.paper_question_id === q.paper_question_id);
           return (
             <li
               key={q.paper_question_id}
@@ -451,6 +466,7 @@ function QuestionPanel({
                   className="w-full resize-y rounded-xl border border-border bg-[var(--surface)] p-2.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-400/30"
                 />
               </label>
+              {marked && <QuestionMarkingCard result={marked} />}
               {feedbackAllowed && (
               <AnalysisCard
                 question={q}

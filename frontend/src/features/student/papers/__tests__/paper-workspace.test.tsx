@@ -500,7 +500,7 @@ describe("Guided and timed exam modes", () => {
     expect(screen.queryByRole("button", { name: "Send my working" })).toBeNull();
     expect(screen.queryByLabelText("Offer hints when I go wrong")).toBeNull();
     const start = mocks.POST.mock.calls.find(([p]) => String(p).endsWith("/sessions"))!;
-    expect(start[1].body).toEqual({ student_id: STUDENT, mode: "exam" });
+    expect(start[1].body).toEqual({ student_id: STUDENT, mode: "exam", new_attempt: false });
 
     fireEvent.click(screen.getByRole("button", { name: "Submit exam" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes, submit" }));
@@ -530,5 +530,89 @@ describe("Guided and timed exam modes", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Check my working" })).toBeNull());
     const call = mocks.PUT.mock.calls.find(([p]) => String(p).endsWith("/settings"))!;
     expect(call[1].body).toEqual({ student_id: STUDENT, settings: { hints_allowed: true, instant_feedback: false } });
+  });
+});
+
+describe("Marking and worked review", () => {
+  const submittedExam = session({
+    mode: "exam",
+    status: "submitted",
+    submitted_at: "2026-12-18T09:12:00Z",
+    submit_reason: "student",
+    settings: { hints_allowed: false, instant_feedback: false },
+    answers: [{ paper_question_id: "pq_sle_exam_style_b_01", text: "2x = 4\nx = 2", updated_at: "2026-12-18T09:05:00Z" }],
+  });
+  const marking = {
+    marking_id: "pmk_0123456789abcdef",
+    session_id: submittedExam.session_id,
+    paper_id: PAPER.paper_id,
+    student_id: STUDENT,
+    mode: "exam",
+    attempt: 1,
+    total_awarded: 2,
+    total_marked: 3,
+    max_marks: 7,
+    needs_review_count: 1,
+    created_at: "2026-12-18T09:13:00Z",
+    questions: [
+      {
+        paper_question_id: "pq_sle_exam_style_b_01",
+        question_number: "1",
+        max_marks: 3,
+        status: "marked",
+        awarded: 2,
+        provisional: null,
+        review_reason: null,
+        source: "typed",
+        points: [
+          { code: "M1", category: "M", description: "Eliminate one unknown", awarded: true, step_index: 0, note: null },
+          { code: "A1", category: "A", description: "Correct value: x = 2", awarded: true, step_index: 1, note: null },
+          { code: "A1", category: "A", description: "Correct value: y = 3", awarded: false, step_index: null, note: "The value isn't stated." },
+        ],
+        steps: [
+          { index: 0, text: "2x = 4", verdict: "correct", earned: ["M1"], feedback: null },
+          { index: 1, text: "x = 2", verdict: "correct", earned: ["A1"], feedback: null },
+        ],
+        worked_solution: [{ expression: "2x = 4", latex: null, explanation: "Subtract the second equation from the first." }],
+      },
+      {
+        paper_question_id: "pq_sle_exam_style_b_02",
+        question_number: "2",
+        max_marks: 4,
+        status: "needs_review",
+        awarded: null,
+        provisional: 1,
+        review_reason: "Line 1 ('multiply by 3') couldn't be checked, so a teacher should confirm the mark.",
+        source: "typed",
+        points: [],
+        steps: [],
+        worked_solution: [],
+      },
+    ],
+  };
+
+  it("marks a submitted attempt and shows marks per step with the worked solution", async () => {
+    mocks.GET.mockImplementation((path: string) => {
+      if (path.endsWith("/ink")) return ok({ session_id: submittedExam.session_id, pages: [] });
+      if (path.endsWith("/analyses")) return ok({ analyses: [] });
+      if (path.endsWith("/hints")) return ok({ hints: [] });
+      if (path.endsWith("/hint-preferences")) return ok({ session_id: submittedExam.session_id, muted: false, snoozed_until: null });
+      if (path.endsWith("/marking")) return fail(404, "not_found", "Not marked yet");
+      return ok(PAPER);
+    });
+    mocks.POST.mockImplementation((path: string) => (path.endsWith("/marking") ? ok(marking, 201) : ok(submittedExam)));
+    render(<PaperWorkspace paperId={PAPER.paper_id} studentId={STUDENT} mode="exam" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mark my attempt" }));
+    expect(await screen.findByText("Score: 2 / 3")).toBeTruthy();
+    expect(screen.getByText("1 question needs a teacher to confirm its mark.")).toBeTruthy();
+    const q1 = screen.getByRole("region", { name: "Marking for question 1" });
+    expect(q1.textContent).toContain("2 / 3");
+    expect(q1.textContent).toContain("The value isn't stated.");
+    fireEvent.click(screen.getByRole("button", { name: "Show worked solution" }));
+    expect(screen.getByText("Subtract the second equation from the first.")).toBeTruthy();
+    const q2 = screen.getByRole("region", { name: "Marking for question 2" });
+    expect(q2.textContent).toContain("1 / 4 (provisional)");
+    expect(q2.textContent).toContain("Needs a teacher");
   });
 });

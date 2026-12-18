@@ -174,3 +174,17 @@ class PaperHintPrefsRow(Base):
     session_id: Mapped[str] = mapped_column(ForeignKey("paper_sessions.id"), primary_key=True)
     muted: Mapped[bool] = mapped_column(Boolean, default=False)
     snoozed_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PaperMarkingRow(Base):
+    """A marked attempt (E06). Immutable; marking again adds a new row."""
+
+    __tablename__ = "paper_markings"
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("paper_sessions.id"), index=True)
+    paper_id: Mapped[str] = mapped_column(ForeignKey("papers.id"), index=True)
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    # The PaperMarking contract minus ids/timestamps.
+    result: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -150,7 +150,12 @@ def test_submitted_exam_opens_review_but_stays_hint_free(client) -> None:
     )
     assert hint.status_code == 409 and reason(hint) == "hints_off"
 
-    second = start(client, "exam")
+    reopened = start(client, "exam")  # reopening shows the submitted attempt for review
+    assert reopened.status_code == 200
+    assert reopened.json()["session_id"] == exam["session_id"]
+    assert reopened.json()["status"] == "submitted"
+
+    second = start(client, "exam", new_attempt=True)
     assert second.status_code == 201
     assert second.json()["attempt"] == 2 and second.json()["answers"] == []
 

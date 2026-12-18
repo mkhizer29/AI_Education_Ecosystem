@@ -531,7 +531,10 @@ def _open_sessions(db: Session, paper_id: str, student_id: str, mode: str):
 def start_session(
     db: Session, paper_id: str, body: StartPaperSessionRequest
 ) -> tuple[PaperSession, bool]:
-    """Resume the student's unfinished session in this mode, or start the next attempt.
+    """Reopen the student's latest session in this mode, or start the next attempt.
+
+    An unfinished attempt is resumed; a submitted one reopens for review unless
+    `new_attempt` asks for the next attempt.
 
     Returns (session, created)."""
     student_id = body.student_id
@@ -540,7 +543,7 @@ def start_session(
     latest = _open_sessions(db, paper.id, student_id, body.mode)
     if latest is not None:
         _expire(db, latest)
-        if latest.status == "in_progress":
+        if latest.status == "in_progress" or not body.new_attempt:
             return _session_contract(db, latest), False
     if body.mode == "exam" and not paper.duration_minutes:
         raise AppError(

@@ -4756,6 +4756,115 @@
         "title": "LibrarySource",
         "type": "object"
       },
+      "MarkPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "awarded": {
+            "title": "Awarded",
+            "type": "boolean"
+          },
+          "category": {
+            "enum": [
+              "M",
+              "A"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "code": {
+            "description": "As in a mark scheme, e.g. 'M1', 'A1'.",
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it was or wasn't given.",
+            "title": "Note"
+          },
+          "step_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The step that earned it.",
+            "title": "Step Index"
+          }
+        },
+        "required": [
+          "code",
+          "category",
+          "description",
+          "awarded"
+        ],
+        "title": "MarkPoint",
+        "type": "object"
+      },
+      "MarkedStep": {
+        "additionalProperties": false,
+        "properties": {
+          "earned": {
+            "description": "Codes of marks earned at this step.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Earned",
+            "type": "array"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback"
+          },
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "correct",
+              "incorrect",
+              "uncertain",
+              "unsupported"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "text",
+          "verdict",
+          "earned"
+        ],
+        "title": "MarkedStep",
+        "type": "object"
+      },
       "MasteryEstimate": {
         "additionalProperties": false,
         "description": "Null until the student has answered adaptive-tutor questions on the topic; then a Bayesian\nknowledge-tracing estimate (`method: \"bkt_tutor\"`) averaged over the topic's tutor units.",
@@ -5902,6 +6011,115 @@
           "created_at"
         ],
         "title": "PaperMark",
+        "type": "object"
+      },
+      "PaperMarking": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "marking_id": {
+            "description": "Prefixed identifier: `pmk_...` (lowercase letters, digits, _).",
+            "examples": [
+              "pmk_3c2b1a0f9e8d7c6b"
+            ],
+            "maxLength": 80,
+            "pattern": "^pmk_[a-z0-9_]+$",
+            "title": "Marking Id",
+            "type": "string"
+          },
+          "max_marks": {
+            "description": "The whole paper.",
+            "minimum": 0.0,
+            "title": "Max Marks",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "guided",
+              "exam"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "needs_review_count": {
+            "minimum": 0.0,
+            "title": "Needs Review Count",
+            "type": "integer"
+          },
+          "paper_id": {
+            "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+            "examples": [
+              "paper_sle_sample_a"
+            ],
+            "maxLength": 80,
+            "pattern": "^paper_[a-z0-9_]+$",
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionMarking"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "session_id": {
+            "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+            "examples": [
+              "psn_2c3d4e5f6a7b8c9d"
+            ],
+            "maxLength": 80,
+            "pattern": "^psn_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "total_awarded": {
+            "description": "Sum over `marked` and `blank` questions.",
+            "minimum": 0.0,
+            "title": "Total Awarded",
+            "type": "integer"
+          },
+          "total_marked": {
+            "description": "Marks available on those questions.",
+            "minimum": 0.0,
+            "title": "Total Marked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "marking_id",
+          "session_id",
+          "paper_id",
+          "student_id",
+          "mode",
+          "attempt",
+          "total_awarded",
+          "total_marked",
+          "max_marks",
+          "needs_review_count",
+          "questions",
+          "created_at"
+        ],
+        "title": "PaperMarking",
         "type": "object"
       },
       "PaperPageInk": {
@@ -7143,6 +7361,126 @@
         "title": "QuestionList",
         "type": "object"
       },
+      "QuestionMarking": {
+        "additionalProperties": false,
+        "properties": {
+          "awarded": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless `marked`/`blank`.",
+            "title": "Awarded"
+          },
+          "max_marks": {
+            "minimum": 1.0,
+            "title": "Max Marks",
+            "type": "integer"
+          },
+          "paper_question_id": {
+            "description": "Prefixed identifier: `pq_...` (lowercase letters, digits, _).",
+            "examples": [
+              "pq_paper_sle_sample_a_01"
+            ],
+            "maxLength": 80,
+            "pattern": "^pq_[a-z0-9_]+$",
+            "title": "Paper Question Id",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/MarkPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "provisional": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`needs_review` only: what the recognised lines earn.",
+            "title": "Provisional"
+          },
+          "question_number": {
+            "title": "Question Number",
+            "type": "string"
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Reason"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "typed",
+                  "handwriting"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the working came from (null when blank).",
+            "title": "Source"
+          },
+          "status": {
+            "enum": [
+              "marked",
+              "needs_review",
+              "blank",
+              "unsupported"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/MarkedStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "worked_solution": {
+            "description": "The reference solution (original curriculum content), shown in review.",
+            "items": {
+              "$ref": "#/components/schemas/WorkedStep"
+            },
+            "title": "Worked Solution",
+            "type": "array"
+          }
+        },
+        "required": [
+          "paper_question_id",
+          "question_number",
+          "max_marks",
+          "status",
+          "points",
+          "steps",
+          "worked_solution"
+        ],
+        "title": "QuestionMarking",
+        "type": "object"
+      },
       "QuestionRegion": {
         "additionalProperties": false,
         "description": "Vertical band of the page that holds the question, as fractions of the page height.",
@@ -7514,6 +7852,26 @@
           "analysis_id"
         ],
         "title": "RequestPaperHint",
+        "type": "object"
+      },
+      "RequestPaperMarking": {
+        "additionalProperties": false,
+        "properties": {
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id"
+        ],
+        "title": "RequestPaperMarking",
         "type": "object"
       },
       "RequestStats": {
@@ -8070,13 +8428,19 @@
         "properties": {
           "mode": {
             "default": "guided",
-            "description": "Resumes the student's unfinished session in this mode, or starts the next attempt (an exam needs the paper's `duration_minutes`).",
+            "description": "Reopens the student's latest session in this mode (unfinished, or submitted for review), or starts the first attempt (an exam needs the paper's `duration_minutes`).",
             "enum": [
               "guided",
               "exam"
             ],
             "title": "Mode",
             "type": "string"
+          },
+          "new_attempt": {
+            "default": false,
+            "description": "Start the next attempt when the latest one is submitted (an unfinished attempt is always resumed).",
+            "title": "New Attempt",
+            "type": "boolean"
           },
           "settings": {
             "anyOf": [
@@ -10936,6 +11300,36 @@
         "title": "WorkedExample",
         "type": "object"
       },
+      "WorkedStep": {
+        "additionalProperties": false,
+        "properties": {
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "expression": {
+            "title": "Expression",
+            "type": "string"
+          },
+          "latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latex"
+          }
+        },
+        "required": [
+          "expression",
+          "explanation"
+        ],
+        "title": "WorkedStep",
+        "type": "object"
+      },
       "WriteBoardEvent": {
         "additionalProperties": false,
         "description": "Reveal a `write_math` / `write_text` whiteboard action of this message.",
@@ -13685,6 +14079,188 @@
           }
         },
         "summary": "[E02] Replace one page's marks (409 if another tab saved first)",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/api/v1/papers/sessions/{session_id}/marking": {
+      "get": {
+        "operationId": "get_marking_api_v1_papers_sessions__session_id__marking_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+              "examples": [
+                "psn_2c3d4e5f6a7b8c9d"
+              ],
+              "maxLength": 80,
+              "pattern": "^psn_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "in": "query",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperMarking"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E06] The latest marking of the attempt (404 before it is marked)",
+        "tags": [
+          "papers"
+        ]
+      },
+      "post": {
+        "operationId": "mark_session_api_v1_papers_sessions__session_id__marking_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+              "examples": [
+                "psn_2c3d4e5f6a7b8c9d"
+              ],
+              "maxLength": 80,
+              "pattern": "^psn_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestPaperMarking"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperMarking"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Paper not published with permission (S08)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not possible in the current state."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E06] Mark a submitted attempt step by step, with worked solutions",
         "tags": [
           "papers"
         ]

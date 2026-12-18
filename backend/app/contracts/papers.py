@@ -20,6 +20,7 @@ from app.contracts.common import (
     PaperAnalysisId,
     PaperHintId,
     PaperId,
+    PaperMarkingId,
     PaperQuestionId,
     PaperSessionId,
     QuestionId,
@@ -220,8 +221,13 @@ class StartPaperSessionRequest(ContractModel):
     student_id: StudentId
     mode: PaperMode = Field(
         default="guided",
-        description="Resumes the student's unfinished session in this mode, or starts the next "
-        "attempt (an exam needs the paper's `duration_minutes`).",
+        description="Reopens the student's latest session in this mode (unfinished, or submitted "
+        "for review), or starts the first attempt (an exam needs the paper's `duration_minutes`).",
+    )
+    new_attempt: bool = Field(
+        default=False,
+        description="Start the next attempt when the latest one is submitted (an unfinished "
+        "attempt is always resumed).",
     )
     settings: PaperSessionSettings | None = Field(
         default=None, description="Guided only; ignored when resuming."
@@ -544,3 +550,80 @@ class UpdatePaperHintPreferences(ContractModel):
 
 
 PaperAnalysis.model_rebuild()
+
+
+# --- Marking and worked review (E06, FYP-33) ---
+MarkCategory = Literal["M", "A"]
+"""Mark-scheme style categories: M = method (may be implied by later correct work),
+A = accuracy (a correct value, dependent on a method mark)."""
+
+QuestionMarkStatus = Literal["marked", "needs_review", "blank", "unsupported"]
+"""
+* marked        – every line was recognised; `awarded` is the score.
+* needs_review  – some lines couldn't be checked (or the reading wasn't confirmed). The score
+  is only `provisional`; a teacher decides. Never counted in `total_awarded`.
+* blank         – no working: 0.
+* unsupported   – the question isn't linked to a checkable curriculum question.
+"""
+
+
+class MarkPoint(ContractModel):
+    code: str = Field(description="As in a mark scheme, e.g. 'M1', 'A1'.")
+    category: MarkCategory
+    description: str
+    awarded: bool
+    step_index: int | None = Field(default=None, description="The step that earned it.")
+    note: str | None = Field(default=None, description="Why it was or wasn't given.")
+
+
+class MarkedStep(ContractModel):
+    index: int = Field(ge=0)
+    text: str
+    verdict: AnalysisStepVerdict
+    earned: list[str] = Field(description="Codes of marks earned at this step.")
+    feedback: str | None = None
+
+
+class WorkedStep(ContractModel):
+    expression: str
+    latex: str | None = None
+    explanation: str
+
+
+class QuestionMarking(ContractModel):
+    paper_question_id: PaperQuestionId
+    question_number: str
+    max_marks: int = Field(ge=1)
+    status: QuestionMarkStatus
+    awarded: int | None = Field(default=None, ge=0, description="Null unless `marked`/`blank`.")
+    provisional: int | None = Field(
+        default=None, ge=0, description="`needs_review` only: what the recognised lines earn."
+    )
+    review_reason: str | None = None
+    source: AnalysisSource | None = Field(
+        default=None, description="Where the working came from (null when blank)."
+    )
+    points: list[MarkPoint]
+    steps: list[MarkedStep]
+    worked_solution: list[WorkedStep] = Field(
+        description="The reference solution (original curriculum content), shown in review."
+    )
+
+
+class PaperMarking(ContractModel):
+    marking_id: PaperMarkingId
+    session_id: PaperSessionId
+    paper_id: PaperId
+    student_id: StudentId
+    mode: PaperMode
+    attempt: int
+    total_awarded: int = Field(ge=0, description="Sum over `marked` and `blank` questions.")
+    total_marked: int = Field(ge=0, description="Marks available on those questions.")
+    max_marks: int = Field(ge=0, description="The whole paper.")
+    needs_review_count: int = Field(ge=0)
+    questions: list[QuestionMarking]
+    created_at: UtcDateTime
+
+
+class RequestPaperMarking(ContractModel):
+    student_id: StudentId

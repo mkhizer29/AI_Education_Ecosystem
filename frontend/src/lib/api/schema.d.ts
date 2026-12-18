@@ -422,6 +422,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/papers/sessions/{session_id}/marking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E06] The latest marking of the attempt (404 before it is marked) */
+        get: operations["get_marking_api_v1_papers_sessions__session_id__marking_get"];
+        put?: never;
+        /** [E06] Mark a submitted attempt step by step, with worked solutions */
+        post: operations["mark_session_api_v1_papers_sessions__session_id__marking_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/papers/sessions/{session_id}/settings": {
         parameters: {
             query?: never;
@@ -2920,6 +2938,52 @@ export interface components {
              */
             uncertain: boolean;
         };
+        /** MarkPoint */
+        MarkPoint: {
+            /** Awarded */
+            awarded: boolean;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "M" | "A";
+            /**
+             * Code
+             * @description As in a mark scheme, e.g. 'M1', 'A1'.
+             */
+            code: string;
+            /** Description */
+            description: string;
+            /**
+             * Note
+             * @description Why it was or wasn't given.
+             */
+            note?: string | null;
+            /**
+             * Step Index
+             * @description The step that earned it.
+             */
+            step_index?: number | null;
+        };
+        /** MarkedStep */
+        MarkedStep: {
+            /**
+             * Earned
+             * @description Codes of marks earned at this step.
+             */
+            earned: string[];
+            /** Feedback */
+            feedback?: string | null;
+            /** Index */
+            index: number;
+            /** Text */
+            text: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "correct" | "incorrect" | "uncertain" | "unsupported";
+        };
         /**
          * MasteryEstimate
          * @description Null until the student has answered adaptive-tutor questions on the topic; then a Bayesian
@@ -3432,6 +3496,65 @@ export interface components {
              * @description Stroke width in page units.
              */
             width: number;
+        };
+        /** PaperMarking */
+        PaperMarking: {
+            /** Attempt */
+            attempt: number;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Marking Id
+             * @description Prefixed identifier: `pmk_...` (lowercase letters, digits, _).
+             * @example pmk_3c2b1a0f9e8d7c6b
+             */
+            marking_id: string;
+            /**
+             * Max Marks
+             * @description The whole paper.
+             */
+            max_marks: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "guided" | "exam";
+            /** Needs Review Count */
+            needs_review_count: number;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /** Questions */
+            questions: components["schemas"]["QuestionMarking"][];
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Total Awarded
+             * @description Sum over `marked` and `blank` questions.
+             */
+            total_awarded: number;
+            /**
+             * Total Marked
+             * @description Marks available on those questions.
+             */
+            total_marked: number;
         };
         /** PaperPageInk */
         PaperPageInk: {
@@ -3958,6 +4081,50 @@ export interface components {
              */
             topic_id: string;
         };
+        /** QuestionMarking */
+        QuestionMarking: {
+            /**
+             * Awarded
+             * @description Null unless `marked`/`blank`.
+             */
+            awarded?: number | null;
+            /** Max Marks */
+            max_marks: number;
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /** Points */
+            points: components["schemas"]["MarkPoint"][];
+            /**
+             * Provisional
+             * @description `needs_review` only: what the recognised lines earn.
+             */
+            provisional?: number | null;
+            /** Question Number */
+            question_number: string;
+            /** Review Reason */
+            review_reason?: string | null;
+            /**
+             * Source
+             * @description Where the working came from (null when blank).
+             */
+            source?: ("typed" | "handwriting") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "marked" | "needs_review" | "blank" | "unsupported";
+            /** Steps */
+            steps: components["schemas"]["MarkedStep"][];
+            /**
+             * Worked Solution
+             * @description The reference solution (original curriculum content), shown in review.
+             */
+            worked_solution: components["schemas"]["WorkedStep"][];
+        };
         /**
          * QuestionRegion
          * @description Vertical band of the page that holds the question, as fractions of the page height.
@@ -4108,6 +4275,15 @@ export interface components {
              * @example pan_5e4d3c2b1a0f9e8d
              */
             analysis_id: string;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** RequestPaperMarking */
+        RequestPaperMarking: {
             /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
@@ -4355,11 +4531,17 @@ export interface components {
         StartPaperSessionRequest: {
             /**
              * Mode
-             * @description Resumes the student's unfinished session in this mode, or starts the next attempt (an exam needs the paper's `duration_minutes`).
+             * @description Reopens the student's latest session in this mode (unfinished, or submitted for review), or starts the first attempt (an exam needs the paper's `duration_minutes`).
              * @default guided
              * @enum {string}
              */
             mode: "guided" | "exam";
+            /**
+             * New Attempt
+             * @description Start the next attempt when the latest one is submitted (an unfinished attempt is always resumed).
+             * @default false
+             */
+            new_attempt: boolean;
             /** @description Guided only; ignored when resuming. */
             settings?: components["schemas"]["PaperSessionSettings"] | null;
             /**
@@ -5413,6 +5595,15 @@ export interface components {
             steps: components["schemas"]["ReferenceStep"][];
             /** Title */
             title: string;
+        };
+        /** WorkedStep */
+        WorkedStep: {
+            /** Explanation */
+            explanation: string;
+            /** Expression */
+            expression: string;
+            /** Latex */
+            latex?: string | null;
         };
         /**
          * WriteBoardEvent
@@ -7261,6 +7452,131 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaperPageInk"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_marking_api_v1_papers_sessions__session_id__marking_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperMarking"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mark_session_api_v1_papers_sessions__session_id__marking_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPaperMarking"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperMarking"];
                 };
             };
             /** @description Paper not published with permission (S08). */
