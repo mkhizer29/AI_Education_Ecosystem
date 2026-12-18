@@ -62,6 +62,7 @@ SnapshotId = _prefixed_id("snap", "snap_8d7c6b5a4f3e2d1c")
 PaperAnalysisId = _prefixed_id("pan", "pan_5e4d3c2b1a0f9e8d")
 PaperHintId = _prefixed_id("phn", "phn_4d3c2b1a0f9e8d7c")
 PaperMarkingId = _prefixed_id("pmk", "pmk_3c2b1a0f9e8d7c6b")
+PaperAssignmentId = _prefixed_id("pas", "pas_2b1a0f9e8d7c6b5a")
 
 Confidence = Annotated[float, Field(ge=0.0, le=1.0, description="0.0–1.0.")]
 UtcDateTime = Annotated[datetime, Field(description="ISO-8601 timestamp in UTC.")]

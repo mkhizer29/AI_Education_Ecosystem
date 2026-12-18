@@ -1,4 +1,4 @@
-# Past-paper studio: workspace (E01, FYP-28), annotation layer (E02, FYP-29), step-aware analysis (E03, FYP-30), progressive hints (E04, FYP-31), guided and timed exam modes (E05, FYP-32), marking and worked review (E06, FYP-33)
+# Past-paper studio: workspace (E01, FYP-28), annotation layer (E02, FYP-29), step-aware analysis (E03, FYP-30), progressive hints (E04, FYP-31), guided and timed exam modes (E05, FYP-32), marking and worked review (E06, FYP-33), teacher assignments and remediation (E07, FYP-34)
 
 Owner: Khizer. Milestone M3 (E01–E07 share the branch `feat/m3-past-paper-studio`).
 
@@ -392,6 +392,72 @@ expected scores) and the "Marking and worked review" frontend case.
 5. Reload: the submitted attempt reopens with its marking; **Start a new exam attempt** begins
    the next one.
 
-## Later issues in M3
+## Teacher-linked assignments and remediation (E07, FYP-34)
 
-E07 lets teachers assign papers.
+A teacher assigns a **published** paper (its rights cleared, S08) to students in their own class
+(C01–C04 rules: the class must be theirs, the students enrolled). An assignment can be the
+whole paper or a segment of its questions, set as guided practice (with the teacher's hint and
+checking settings) or as a timed exam (the whole paper only). One `paper_assignments` row is
+created per student.
+
+| Endpoint | |
+| --- | --- |
+| `POST /paper-assignments` | `CreatePaperAssignmentRequest` → one `PaperAssignment` per student (201) |
+| `GET /paper-assignments?teacher_id=&student_id=&class_id=` | at least one filter |
+| `GET /paper-assignments/{id}?teacher_id=` or `?student_id=` | its teacher or its student only (else 404) |
+| `GET /paper-assignments/{id}/review?teacher_id=` | `PaperAssignmentReview` |
+| `POST /paper-assignments/{id}/remediation` | sets revision practice: a P15 `RevisionAssignment` (201) |
+
+(A separate prefix, so it doesn't collide with `/papers/{paper_id}`.)
+
+* **Student side.** The past-papers page has a **From your teacher** section. **Start** opens
+  `/student/papers/{paper}?assignment={id}`, which sends `assignment_id` when the session
+  starts. The attempt is then linked to the assignment: it uses the assignment's mode and
+  settings, and reopening returns the same attempt. If an unlinked practice attempt is already
+  open in that mode, it becomes the assigned one, and if that attempt belongs to another
+  assignment the student gets `409 other_attempt_open`. The session carries `assignment_id` and
+  `assigned_question_ids`, and the workspace shows only those questions. The teacher's settings
+  can't be changed (`409 assigned`), and a handed-in assignment doesn't offer a new attempt.
+  The assignment's `status` follows the attempt: `assigned`, then `in_progress`, then
+  `submitted`.
+* **Marking** (E06) of a linked attempt covers only the segment.
+* **Teacher review** (Teacher workspace, **Past-Paper Assignments**). For each assigned
+  question it shows:
+  * the student's answer;
+  * the latest step check, with each line's verdict and any matched misconception;
+  * the hints the student was shown;
+  * the marks (a submitted attempt is marked automatically when the review opens).
+
+  It also lists the **weaknesses** (matched misconceptions, most frequent first, with the
+  questions they came from), the questions where marks were lost, and suggested practice
+  questions from the paper's topic, with those that exercise the top weakness first.
+* **Targeted revision.** **Set revision practice** creates a P15 revision assignment of those
+  original practice questions, focused on the top weakness. The student sees it in **From your
+  teacher** as a revision card that links to the AI-guided practice (P05) with that
+  assignment. Before the paper is submitted the request is `409 not_submitted`; a paper with no
+  topic gives `409 no_topic`.
+
+Code: `assignment_service.py` and `assignment_router.py`, `service.start_session` (the
+`assignment_id` path), and the segment filter in `marking_service.mark_session`. Frontend:
+`features/teacher/paper-assignments/`, the library's **From your teacher** section, and
+`assignmentId` in `use-paper-session.ts`. Tests: `backend/tests/test_paper_assignments.py` (4)
+and the "Teacher-assigned papers" frontend cases.
+
+### E07 demo
+
+1. Teacher workspace → **Past-Paper Assignments**. Choose Exam-style Set B, guided practice,
+   tick Q1 and Q3, tick Ali only, add a note, and click **Assign paper**. Ali's row shows
+   "Assigned · Q1, Q3 · guided".
+2. Student workspace → **Past papers**. **From your teacher** shows the card with the note.
+   **Start** opens only Questions 1 and 3, with "Set by your teacher · hints on · checking on".
+3. Q1: `2x = 20`, `x = 10` → **Check my working** (a hint appears). Q3: `3x = 9`, `x = 3`,
+   `3 - y = 2`, `y = 1`. **Hand in** → "Handed in to your teacher".
+4. Teacher: Ali is **Submitted** → **View work**. Q1 shows 0 / 3, with ✗ lines tagged "Different
+   operation on each side" and 1 hint shown. Q3 shows 3 / 3. The weakness is "Different operation
+   on each side · Q1", and the list shows "Score 3 / 6".
+5. **Set revision practice (3 questions)** → "Revision practice set". Back in the student
+   workspace, **From your teacher** has a **Revision practice** card whose questions open the
+   guided practice for that assignment.
+6. Exception cases: assigning to another teacher's class (403), to a student outside the class
+   (400), or a draft paper (403), or setting revision before hand-in (409), are all refused.
+   Another student opening the assignment gets 404.

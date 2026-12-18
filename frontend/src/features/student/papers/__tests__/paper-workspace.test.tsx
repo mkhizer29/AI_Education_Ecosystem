@@ -8,6 +8,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Paper, PaperAnalysis, PaperHint, PaperSession } from "@/lib/api/types";
 
 import { formatClock } from "../mode-bar";
+import { PaperLibrary } from "../paper-library";
 import { PaperWorkspace } from "../paper-workspace";
 
 const mocks = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn(), PUT: vi.fn() }));
@@ -614,5 +615,114 @@ describe("Marking and worked review", () => {
     const q2 = screen.getByRole("region", { name: "Marking for question 2" });
     expect(q2.textContent).toContain("1 / 4 (provisional)");
     expect(q2.textContent).toContain("Needs a teacher");
+  });
+});
+
+describe("Teacher-assigned papers", () => {
+  function mockAssigned(start: PaperSession) {
+    mocks.GET.mockImplementation((path: string) => {
+      if (path.endsWith("/ink")) return ok({ session_id: start.session_id, pages: [] });
+      if (path.endsWith("/analyses")) return ok({ analyses: [] });
+      if (path.endsWith("/hints")) return ok({ hints: [] });
+      if (path.endsWith("/hint-preferences")) return ok({ session_id: start.session_id, muted: false, snoozed_until: null });
+      if (path.endsWith("/marking")) return fail(404, "not_found", "Not marked yet");
+      return ok(PAPER);
+    });
+    mocks.POST.mockImplementation(() => ok(start, 201));
+    mocks.PUT.mockImplementation(() => ok(start));
+  }
+
+  it("opens the assigned attempt with only the assigned questions and the teacher's settings", async () => {
+    mockAssigned(
+      session({
+        assignment_id: "pas_0123456789abcdef",
+        assigned_question_ids: ["pq_sle_exam_style_b_02"],
+        settings: { hints_allowed: false, instant_feedback: true },
+      }),
+    );
+    render(<PaperWorkspace paperId={PAPER.paper_id} studentId={STUDENT} assignmentId="pas_0123456789abcdef" />);
+
+    expect(await screen.findByText(/Set by your teacher · hints off · checking on/)).toBeTruthy();
+    const start = mocks.POST.mock.calls.find(([p]) => String(p).endsWith("/sessions"))!;
+    expect(start[1].body).toMatchObject({ student_id: STUDENT, assignment_id: "pas_0123456789abcdef" });
+    expect(screen.queryByLabelText("Your answer to question 1")).toBeNull();
+    expect(screen.getByLabelText("Your answer to question 2")).toBeTruthy();
+    expect(screen.getByText(/Set by your teacher: 1 of 2 questions/)).toBeTruthy();
+    expect(screen.queryByLabelText("Check as I go")).toBeNull();
+  });
+
+  it("doesn't offer a new attempt once an assignment is handed in", async () => {
+    mockAssigned(
+      session({
+        assignment_id: "pas_0123456789abcdef",
+        status: "submitted",
+        submitted_at: "2026-12-18T09:12:00Z",
+        submit_reason: "student",
+      }),
+    );
+    render(<PaperWorkspace paperId={PAPER.paper_id} studentId={STUDENT} assignmentId="pas_0123456789abcdef" />);
+    expect(await screen.findByText("Handed in to your teacher")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Start a new/ })).toBeNull();
+  });
+
+  it("lists papers set by the teacher in the library", async () => {
+    mocks.GET.mockImplementation((path: string) => {
+      if (path === "/api/v1/paper-assignments")
+        return ok({
+          assignments: [
+            {
+              assignment_id: "pas_0123456789abcdef",
+              teacher_id: "tch_demo_khan",
+              class_id: "cls_demo_grade10",
+              student_id: STUDENT,
+              paper_id: PAPER.paper_id,
+              paper_title: "Simultaneous Linear Equations",
+              paper_series: "Exam-style Set B",
+              paper_question_ids: ["pq_sle_exam_style_b_02"],
+              question_numbers: ["2"],
+              whole_paper: false,
+              mode: "guided",
+              settings: { hints_allowed: true, instant_feedback: true },
+              note: "Before Friday",
+              due_at: null,
+              status: "assigned",
+              session_id: null,
+              submitted_at: null,
+              score: null,
+              created_at: "2026-12-18T09:00:00Z",
+            },
+          ],
+        });
+      if (path === "/api/v1/assignments")
+        return ok({
+          assignments: [
+            {
+              assignment_id: "asg_0123456789abcdef",
+              teacher_id: "tch_demo_khan",
+              class_id: "cls_demo_grade10",
+              student_id: STUDENT,
+              topic_id: "topic_simultaneous_linear_equations",
+              target: { type: "practice", question_ids: ["q_sle_002", "q_sle_001"], lesson_id: null },
+              focus_misconception_id: "misc_sle_inconsistent_operation",
+              note: "Revision after Exam-style Set B.",
+              status: "assigned",
+              created_at: "2026-12-18T10:00:00Z",
+              updated_at: "2026-12-18T10:00:00Z",
+            },
+          ],
+        });
+      return ok({ papers: [] });
+    });
+    render(<PaperLibrary studentId={STUDENT} />);
+    expect(await screen.findByRole("heading", { name: "From your teacher" })).toBeTruthy();
+    expect(screen.getByText("Questions 2")).toBeTruthy();
+    expect(screen.getByText("“Before Friday”")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Start" }).getAttribute("href")).toBe(
+      `/student/papers/${PAPER.paper_id}?assignment=pas_0123456789abcdef`,
+    );
+    expect(await screen.findByText("2 practice questions")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Question 1" }).getAttribute("href")).toBe(
+      "/student/practice/q_sle_002?assignment=asg_0123456789abcdef",
+    );
   });
 });

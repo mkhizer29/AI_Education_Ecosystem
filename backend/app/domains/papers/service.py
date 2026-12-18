@@ -161,6 +161,9 @@ def _session_contract(db: Session, row: PaperSessionRow) -> PaperSession:
         ),
         key=lambda a: order[a.paper_question_id],
     )
+    from app.domains.papers import assignment_service  # noqa: PLC0415 (circular)
+
+    assignment = assignment_service.for_session(db, row.id)
     return PaperSession(
         session_id=row.id,
         paper_id=row.paper_id,
@@ -179,6 +182,8 @@ def _session_contract(db: Session, row: PaperSessionRow) -> PaperSession:
         time_remaining_seconds=_remaining(row),
         submitted_at=as_utc(row.submitted_at) if row.submitted_at else None,
         submit_reason=row.submit_reason,
+        assignment_id=assignment.id if assignment else None,
+        assigned_question_ids=list(assignment.question_ids or []) if assignment else [],
         created_at=as_utc(row.created_at),
         updated_at=as_utc(row.updated_at),
     )
@@ -540,6 +545,10 @@ def start_session(
     student_id = body.student_id
     _check_user(db, student_id, "student", "student_id")
     paper = viewable(db, paper_id, None)
+    if body.assignment_id is not None:
+        from app.domains.papers import assignment_service  # noqa: PLC0415 (circular)
+
+        return assignment_service.open_attempt(db, paper, body)
     latest = _open_sessions(db, paper.id, student_id, body.mode)
     if latest is not None:
         _expire(db, latest)
@@ -645,6 +654,15 @@ def update_settings(db: Session, session_id: str, body: UpdatePaperSessionSettin
             {"reason": "exam_mode"},
         )
     require_in_progress(row)
+    from app.domains.papers import assignment_service  # noqa: PLC0415 (circular)
+
+    if assignment_service.for_session(db, row.id) is not None:
+        raise AppError(
+            409,
+            "conflict",
+            "Your teacher chose the hints and checking for this assignment.",
+            {"reason": "assigned"},
+        )
     row.settings = body.settings.model_dump()
     db.commit()
     return _session_contract(db, row)

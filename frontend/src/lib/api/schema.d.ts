@@ -295,6 +295,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/paper-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E07] List paper assignments (filter by teacher, student or class) */
+        get: operations["list_assignments_api_v1_paper_assignments_get"];
+        put?: never;
+        /** [E07] Assign a paper, or some of its questions, to students in your class */
+        post: operations["create_assignments_api_v1_paper_assignments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paper-assignments/{assignment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E07] One assignment, for its teacher or its student */
+        get: operations["get_assignment_api_v1_paper_assignments__assignment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paper-assignments/{assignment_id}/remediation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [E07] Set targeted revision practice (a P15 revision assignment) from the review */
+        post: operations["create_remediation_api_v1_paper_assignments__assignment_id__remediation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paper-assignments/{assignment_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E07] The teacher's view: answers, step checks, hints, marks and weaknesses */
+        get: operations["review_api_v1_paper_assignments__assignment_id__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/papers": {
         parameters: {
             query?: never;
@@ -1323,6 +1392,46 @@ export interface components {
              */
             type: "ask_question";
         };
+        /** AssignmentQuestionReview */
+        AssignmentQuestionReview: {
+            /** @description The latest step check (E03), with the steps' verdicts. */
+            analysis?: components["schemas"]["PaperAnalysis"] | null;
+            /**
+             * Answer
+             * @description The typed answer ('' if none).
+             */
+            answer: string;
+            /**
+             * Hints
+             * @description Hints the student was shown (E04).
+             */
+            hints: components["schemas"]["PaperHint"][];
+            marking?: components["schemas"]["QuestionMarking"] | null;
+            /** Max Marks */
+            max_marks: number;
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /** Question Id */
+            question_id?: string | null;
+            /** Question Number */
+            question_number: string;
+        };
+        /** AssignmentScore */
+        AssignmentScore: {
+            /** Awarded */
+            awarded: number;
+            /**
+             * Marked
+             * @description Marks available on the questions that were scored.
+             */
+            marked: number;
+            /** Needs Review */
+            needs_review: number;
+        };
         /**
          * AssignmentTarget
          * @description What the student opens: practice questions (P05) or an AI revision lesson (P02).
@@ -1863,6 +1972,67 @@ export interface components {
             label: string;
             /** Objective Id */
             objective_id?: string | null;
+        };
+        /** CreatePaperAssignmentRequest */
+        CreatePaperAssignmentRequest: {
+            /**
+             * Class Id
+             * @description Prefixed identifier: `cls_...` (lowercase letters, digits, _).
+             * @example cls_demo_grade10
+             */
+            class_id: string;
+            /** Due At */
+            due_at?: string | null;
+            /**
+             * Mode
+             * @default guided
+             * @enum {string}
+             */
+            mode: "guided" | "exam";
+            /** Note */
+            note?: string | null;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /**
+             * Paper Question Ids
+             * @description The segment to attempt; empty means the whole paper.
+             */
+            paper_question_ids?: string[];
+            /** @description Guided only (an exam has hints and checking off). */
+            settings?: components["schemas"]["PaperSessionSettings"] | null;
+            /** Student Ids */
+            student_ids: string[];
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+        };
+        /** CreatePaperRemediationRequest */
+        CreatePaperRemediationRequest: {
+            /**
+             * Focus Misconception Id
+             * @description Defaults to the top weakness.
+             */
+            focus_misconception_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Question Ids
+             * @description Practice questions; empty uses the review's suggestions.
+             */
+            question_ids?: string[];
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
         };
         /** CreateRevisionAssignmentRequest */
         CreateRevisionAssignmentRequest: {
@@ -3345,6 +3515,121 @@ export interface components {
             text: string;
         };
         /**
+         * PaperAssignment
+         * @description One per student (a request for several students creates one each).
+         */
+        PaperAssignment: {
+            /**
+             * Assignment Id
+             * @description Prefixed identifier: `pas_...` (lowercase letters, digits, _).
+             * @example pas_2b1a0f9e8d7c6b5a
+             */
+            assignment_id: string;
+            /**
+             * Class Id
+             * @description Prefixed identifier: `cls_...` (lowercase letters, digits, _).
+             * @example cls_demo_grade10
+             */
+            class_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /** Due At */
+            due_at?: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "guided" | "exam";
+            /** Note */
+            note?: string | null;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /**
+             * Paper Question Ids
+             * @description Always the resolved segment.
+             */
+            paper_question_ids: string[];
+            /** Paper Series */
+            paper_series: string;
+            /** Paper Title */
+            paper_title: string;
+            /** Question Numbers */
+            question_numbers: string[];
+            /** @description From the latest marking of the submitted attempt. */
+            score?: components["schemas"]["AssignmentScore"] | null;
+            /** Session Id */
+            session_id?: string | null;
+            settings: components["schemas"]["PaperSessionSettings"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "assigned" | "in_progress" | "submitted";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /** Whole Paper */
+            whole_paper: boolean;
+        };
+        /** PaperAssignmentList */
+        PaperAssignmentList: {
+            /** Assignments */
+            assignments: components["schemas"]["PaperAssignment"][];
+        };
+        /**
+         * PaperAssignmentReview
+         * @description What the teacher sees for one student's assignment.
+         */
+        PaperAssignmentReview: {
+            assignment: components["schemas"]["PaperAssignment"];
+            /**
+             * Lost Marks Question Numbers
+             * @description Marked questions below full marks, or flagged for review.
+             */
+            lost_marks_question_numbers: string[];
+            /** Questions */
+            questions: components["schemas"]["AssignmentQuestionReview"][];
+            /**
+             * Remediation Assignment Ids
+             * @description Revision already set from this review.
+             */
+            remediation_assignment_ids: string[];
+            /**
+             * Suggested Question Ids
+             * @description Original practice questions for revision, those that exercise the top weakness first.
+             */
+            suggested_question_ids: string[];
+            /**
+             * Topic Id
+             * @description For targeted revision.
+             */
+            topic_id?: string | null;
+            /**
+             * Weaknesses
+             * @description Most frequent first.
+             */
+            weaknesses: components["schemas"]["PaperWeakness"][];
+        };
+        /**
          * PaperHint
          * @description A hint tied to one analysis of a question's working and, when it repairs a mistake, to
          *     the step it is about.
@@ -3661,6 +3946,16 @@ export interface components {
             /** Answers */
             answers: components["schemas"]["PaperAnswer"][];
             /**
+             * Assigned Question Ids
+             * @description E07: the assigned segment; empty means the whole paper.
+             */
+            assigned_question_ids?: string[];
+            /**
+             * Assignment Id
+             * @description E07: the teacher assignment this attempt is for.
+             */
+            assignment_id?: string | null;
+            /**
              * Attempt
              * @description 1, 2, ... per paper, student and mode.
              * @default 1
@@ -3838,6 +4133,21 @@ export interface components {
             topic_ids: string[];
             /** Total Marks */
             total_marks: number;
+        };
+        /** PaperWeakness */
+        PaperWeakness: {
+            /** Label */
+            label: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
+            /** Occurrences */
+            occurrences: number;
+            /** Question Numbers */
+            question_numbers: string[];
         };
         /** PersonalityProfile */
         PersonalityProfile: {
@@ -4529,6 +4839,11 @@ export interface components {
         };
         /** StartPaperSessionRequest */
         StartPaperSessionRequest: {
+            /**
+             * Assignment Id
+             * @description E07: open the attempt for this teacher assignment (its mode and settings apply; reopening returns the same attempt).
+             */
+            assignment_id?: string | null;
             /**
              * Mode
              * @description Reopens the student's latest session in this mode (unfinished, or submitted for review), or starts the first attempt (an exam needs the paper's `duration_minutes`).
@@ -6749,6 +7064,268 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpsStatus"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_assignments_api_v1_paper_assignments_get: {
+        parameters: {
+            query?: {
+                teacher_id?: string | null;
+                student_id?: string | null;
+                class_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAssignmentList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_assignments_api_v1_paper_assignments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePaperAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAssignmentList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_assignment_api_v1_paper_assignments__assignment_id__get: {
+        parameters: {
+            query?: {
+                teacher_id?: string | null;
+                student_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `pas_...` (lowercase letters, digits, _). */
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAssignment"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_remediation_api_v1_paper_assignments__assignment_id__remediation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `pas_...` (lowercase letters, digits, _). */
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePaperRemediationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionAssignment"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_api_v1_paper_assignments__assignment_id__review_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `pas_...` (lowercase letters, digits, _). */
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAssignmentReview"];
                 };
             };
             /** @description Resource not found. */

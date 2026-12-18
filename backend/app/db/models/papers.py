@@ -188,3 +188,28 @@ class PaperMarkingRow(Base):
     # The PaperMarking contract minus ids/timestamps.
     result: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PaperAssignmentRow(Base):
+    """A teacher assignment of a paper (or a segment of it) to one student (E07)."""
+
+    __tablename__ = "paper_assignments"
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    teacher_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    class_id: Mapped[str] = mapped_column(ForeignKey("classes.id"), index=True)
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    paper_id: Mapped[str] = mapped_column(ForeignKey("papers.id"), index=True)
+    # Paper question ids of the segment; empty = the whole paper.
+    question_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    mode: Mapped[str] = mapped_column(String(16), default="guided")
+    settings: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    note: Mapped[str | None] = mapped_column(Text)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set when the student opens it; the status follows that attempt.
+    session_id: Mapped[str | None] = mapped_column(
+        ForeignKey("paper_sessions.id"), index=True, unique=True
+    )
+    # Revision assignments (P15) the teacher set from the review.
+    remediation_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

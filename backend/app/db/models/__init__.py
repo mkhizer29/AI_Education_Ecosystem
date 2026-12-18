@@ -19,6 +19,7 @@ from app.db.models.library import LibraryDocumentRow, LibraryPassageRow
 from app.db.models.ops import AiCallRow
 from app.db.models.papers import (
     PaperAnalysisRow,
+    PaperAssignmentRow,
     PaperHintPrefsRow,
     PaperHintRow,
     PaperInkPageRow,
@@ -62,6 +63,7 @@ __all__ = [
     "LibraryPassageRow",
     "MisconceptionRow",
     "PaperAnalysisRow",
+    "PaperAssignmentRow",
     "PaperHintPrefsRow",
     "PaperHintRow",
     "PaperInkPageRow",

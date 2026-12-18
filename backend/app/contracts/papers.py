@@ -12,12 +12,15 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from app.contracts.common import (
+    AssignmentId,
     BoardId,
+    ClassId,
     Confidence,
     ContractModel,
     MarkId,
     MisconceptionId,
     PaperAnalysisId,
+    PaperAssignmentId,
     PaperHintId,
     PaperId,
     PaperMarkingId,
@@ -213,6 +216,13 @@ class PaperSession(ContractModel):
     )
     submitted_at: UtcDateTime | None = None
     submit_reason: Literal["student", "time_up"] | None = None
+    assignment_id: PaperAssignmentId | None = Field(
+        default=None, description="E07: the teacher assignment this attempt is for."
+    )
+    assigned_question_ids: list[PaperQuestionId] = Field(
+        default_factory=list,
+        description="E07: the assigned segment; empty means the whole paper.",
+    )
     created_at: UtcDateTime
     updated_at: UtcDateTime
 
@@ -231,6 +241,11 @@ class StartPaperSessionRequest(ContractModel):
     )
     settings: PaperSessionSettings | None = Field(
         default=None, description="Guided only; ignored when resuming."
+    )
+    assignment_id: PaperAssignmentId | None = Field(
+        default=None,
+        description="E07: open the attempt for this teacher assignment (its mode and settings "
+        "apply; reopening returns the same attempt).",
     )
 
 
@@ -627,3 +642,114 @@ class PaperMarking(ContractModel):
 
 class RequestPaperMarking(ContractModel):
     student_id: StudentId
+
+
+# --- Teacher-linked paper assignments and remediation (E07, FYP-34) ---
+PaperAssignmentStatus = Literal["assigned", "in_progress", "submitted"]
+"""Follows the student's attempt: none yet, started, handed in."""
+
+
+class CreatePaperAssignmentRequest(ContractModel):
+    teacher_id: TeacherId
+    class_id: ClassId
+    student_ids: list[StudentId] = Field(min_length=1, max_length=200)
+    paper_id: PaperId
+    paper_question_ids: list[PaperQuestionId] = Field(
+        default_factory=list,
+        max_length=50,
+        description="The segment to attempt; empty means the whole paper.",
+    )
+    mode: PaperMode = "guided"
+    settings: PaperSessionSettings | None = Field(
+        default=None, description="Guided only (an exam has hints and checking off)."
+    )
+    note: str | None = Field(default=None, max_length=1000)
+    due_at: UtcDateTime | None = None
+
+
+class AssignmentScore(ContractModel):
+    awarded: int = Field(ge=0)
+    marked: int = Field(ge=0, description="Marks available on the questions that were scored.")
+    needs_review: int = Field(ge=0)
+
+
+class PaperAssignment(ContractModel):
+    """One per student (a request for several students creates one each)."""
+
+    assignment_id: PaperAssignmentId
+    teacher_id: TeacherId
+    class_id: ClassId
+    student_id: StudentId
+    paper_id: PaperId
+    paper_title: str
+    paper_series: str
+    paper_question_ids: list[PaperQuestionId] = Field(description="Always the resolved segment.")
+    question_numbers: list[str]
+    whole_paper: bool
+    mode: PaperMode
+    settings: PaperSessionSettings
+    note: str | None = None
+    due_at: UtcDateTime | None = None
+    status: PaperAssignmentStatus
+    session_id: PaperSessionId | None = None
+    submitted_at: UtcDateTime | None = None
+    score: AssignmentScore | None = Field(
+        default=None, description="From the latest marking of the submitted attempt."
+    )
+    created_at: UtcDateTime
+
+
+class PaperAssignmentList(ContractModel):
+    assignments: list[PaperAssignment]
+
+
+class AssignmentQuestionReview(ContractModel):
+    paper_question_id: PaperQuestionId
+    question_number: str
+    max_marks: int
+    question_id: QuestionId | None = None
+    answer: str = Field(description="The typed answer ('' if none).")
+    analysis: PaperAnalysis | None = Field(
+        default=None, description="The latest step check (E03), with the steps' verdicts."
+    )
+    hints: list[PaperHint] = Field(description="Hints the student was shown (E04).")
+    marking: QuestionMarking | None = None
+
+
+class PaperWeakness(ContractModel):
+    misconception_id: MisconceptionId
+    label: str
+    occurrences: int = Field(ge=1)
+    question_numbers: list[str]
+
+
+class PaperAssignmentReview(ContractModel):
+    """What the teacher sees for one student's assignment."""
+
+    assignment: PaperAssignment
+    questions: list[AssignmentQuestionReview]
+    weaknesses: list[PaperWeakness] = Field(description="Most frequent first.")
+    lost_marks_question_numbers: list[str] = Field(
+        description="Marked questions below full marks, or flagged for review."
+    )
+    topic_id: TopicId | None = Field(default=None, description="For targeted revision.")
+    suggested_question_ids: list[QuestionId] = Field(
+        description="Original practice questions for revision, those that exercise the top "
+        "weakness first."
+    )
+    remediation_assignment_ids: list[AssignmentId] = Field(
+        description="Revision already set from this review."
+    )
+
+
+class CreatePaperRemediationRequest(ContractModel):
+    teacher_id: TeacherId
+    question_ids: list[QuestionId] = Field(
+        default_factory=list,
+        max_length=20,
+        description="Practice questions; empty uses the review's suggestions.",
+    )
+    focus_misconception_id: MisconceptionId | None = Field(
+        default=None, description="Defaults to the top weakness."
+    )
+    note: str | None = Field(default=None, max_length=1000)

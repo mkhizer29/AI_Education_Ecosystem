@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { api, unwrap } from "@/lib/api/client";
-import type { PaperSummary } from "@/lib/api/types";
+import type { PaperAssignment, PaperSummary, RevisionAssignment } from "@/lib/api/types";
 import { DEMO } from "@/lib/demo";
 
 import { useApiQuery } from "../lib/use-api-query";
@@ -15,6 +15,19 @@ export function PaperLibrary({ studentId = DEMO.studentId }: { studentId?: strin
   const papers = useApiQuery(`papers:${studentId}`, () =>
     unwrap(api.GET("/api/v1/papers", { params: { query: { student_id: studentId } } })),
   );
+  // E07: papers a teacher set. Optional: the library works without it.
+  const assigned = useApiQuery(`paper-assignments:${studentId}`, () =>
+    unwrap(api.GET("/api/v1/paper-assignments", { params: { query: { student_id: studentId } } })),
+  );
+  const assignments = assigned.status === "success" ? (assigned.data.assignments ?? []) : [];
+  // Revision practice a teacher set (E07 sets it from a paper review; P15 stores it).
+  const revision = useApiQuery(`revision:${studentId}`, () =>
+    unwrap(api.GET("/api/v1/assignments", { params: { query: { student_id: studentId } } })),
+  );
+  const practice =
+    revision.status === "success"
+      ? (revision.data.assignments ?? []).filter((r) => r.target.type === "practice" && r.status !== "completed")
+      : [];
 
   return (
     <div className="space-y-6">
@@ -33,6 +46,22 @@ export function PaperLibrary({ studentId = DEMO.studentId }: { studentId?: strin
           </p>
         </div>
       </section>
+
+      {assignments.length + practice.length > 0 && (
+        <section aria-labelledby="from-teacher" className="space-y-3">
+          <h2 id="from-teacher" className="text-lg font-bold">
+            From your teacher
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {assignments.map((a) => (
+              <AssignmentCard key={a.assignment_id} assignment={a} />
+            ))}
+            {practice.map((r) => (
+              <RevisionCard key={r.assignment_id} revision={r} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {papers.status === "success" ? (
         papers.data.papers.length ? (
@@ -54,6 +83,69 @@ export function PaperLibrary({ studentId = DEMO.studentId }: { studentId?: strin
         </div>
       )}
     </div>
+  );
+}
+
+const ASSIGNMENT_STATUS: Record<PaperAssignment["status"], string> = {
+  assigned: "To do",
+  in_progress: "In progress",
+  submitted: "Handed in",
+};
+
+function AssignmentCard({ assignment: a }: { assignment: PaperAssignment }) {
+  const questions = a.whole_paper ? "Whole paper" : `Questions ${a.question_numbers.join(", ")}`;
+  return (
+    <li className="flex flex-col rounded-3xl border border-brand-300 bg-surface p-5 shadow-soft">
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-xs font-semibold text-brand-700 uppercase dark:text-brand-200">
+          {a.mode === "exam" ? "Timed exam" : "Guided practice"}
+        </span>
+        <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-border">
+          {ASSIGNMENT_STATUS[a.status]}
+        </span>
+      </div>
+      <h3 className="mt-2 font-bold">
+        {a.paper_title} <span className="font-normal text-muted">· {a.paper_series}</span>
+      </h3>
+      <p className="text-sm">{questions}</p>
+      {a.due_at && <p className="text-xs text-muted">Due {new Date(a.due_at).toLocaleString()}</p>}
+      {a.note && <p className="mt-2 rounded-xl bg-[var(--surface)] p-2 text-sm text-muted">“{a.note}”</p>}
+      <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+        <span className="text-xs text-muted">
+          {a.score ? `Score ${a.score.awarded} / ${a.score.marked}` : ""}
+        </span>
+        <Link
+          href={`/student/papers/${a.paper_id}?assignment=${a.assignment_id}`}
+          className="rounded-full bg-brand-gradient px-4 py-1.5 text-sm font-semibold text-white shadow-glow"
+        >
+          {a.status === "assigned" ? "Start" : a.status === "in_progress" ? "Continue" : "Review"}
+        </Link>
+      </div>
+    </li>
+  );
+}
+
+function RevisionCard({ revision: r }: { revision: RevisionAssignment }) {
+  const questions = r.target.question_ids ?? [];
+  return (
+    <li className="flex flex-col rounded-3xl border border-amber-300 bg-surface p-5 shadow-soft">
+      <span className="text-xs font-semibold text-amber-700 uppercase dark:text-amber-300">Revision practice</span>
+      <h3 className="mt-2 font-bold">
+        {questions.length} practice {questions.length === 1 ? "question" : "questions"}
+      </h3>
+      {r.note && <p className="mt-2 rounded-xl bg-[var(--surface)] p-2 text-sm text-muted">“{r.note}”</p>}
+      <div className="mt-auto flex flex-wrap gap-2 pt-3">
+        {questions.map((id, i) => (
+          <Link
+            key={id}
+            href={`/student/practice/${id}?assignment=${r.assignment_id}`}
+            className="rounded-full border border-amber-400 px-3 py-1 text-sm font-semibold"
+          >
+            Question {i + 1}
+          </Link>
+        ))}
+      </div>
+    </li>
   );
 }
 

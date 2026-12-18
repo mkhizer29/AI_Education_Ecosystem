@@ -35,7 +35,12 @@ type Load =
  * attempt. Once an attempt is submitted (by the student, or when an exam's time runs out) it is
  * read-only and `restart` starts the next attempt.
  */
-export function usePaperSession(paperId: string, studentId: string, mode: PaperMode = "guided") {
+export function usePaperSession(
+  paperId: string,
+  studentId: string,
+  mode: PaperMode = "guided",
+  assignmentId: string | null = null,
+) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   // Set by `restart`: an unfinished attempt is resumed either way, so it can stay set.
@@ -72,7 +77,13 @@ export function usePaperSession(paperId: string, studentId: string, mode: PaperM
           api.POST("/api/v1/papers/{paper_id}/sessions", {
             params: { path: { paper_id: paperId } },
             // After "Start a new attempt", ask for the next attempt; otherwise reopen the latest.
-            body: { student_id: studentId, mode, new_attempt: wantNew },
+            // E07: with an assignment, the teacher's mode and settings apply.
+            body: {
+              student_id: studentId,
+              mode,
+              new_attempt: wantNew,
+              ...(assignmentId ? { assignment_id: assignmentId } : {}),
+            },
           }),
         );
         if (cancelled) return;
@@ -85,7 +96,7 @@ export function usePaperSession(paperId: string, studentId: string, mode: PaperM
     return () => {
       cancelled = true;
     };
-  }, [paperId, studentId, mode, attempt, wantNew, adopt]);
+  }, [paperId, studentId, mode, assignmentId, attempt, wantNew, adopt]);
 
   const refresh = useCallback(
     async (base: PaperSession) => {

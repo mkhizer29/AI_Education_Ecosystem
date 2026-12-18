@@ -68,6 +68,8 @@ export function ModeBar({
 }) {
   const [confirming, setConfirming] = useState(false);
   const exam = session.mode === "exam";
+  // E07: the teacher chose the settings, and the assignment has a single attempt.
+  const assigned = Boolean(session.assignment_id);
   const inProgress = session.status === "in_progress";
   const settings: SessionSettings = {
     hints_allowed: session.settings?.hints_allowed ?? true,
@@ -87,9 +89,13 @@ export function ModeBar({
           · {exam ? "Exam" : "Practice"} attempt {session.attempt}. Your answers and marks are read-only. Review
           them below{exam ? " and use Check my working to see where each answer went wrong." : "."}
         </p>
-        <button type="button" onClick={onRestart} className="rounded-full border border-sky-400 px-3 py-1 text-xs font-semibold">
-          Start a new {exam ? "exam" : "practice"} attempt
-        </button>
+        {assigned ? (
+          <span className="text-xs font-semibold">Handed in to your teacher</span>
+        ) : (
+          <button type="button" onClick={onRestart} className="rounded-full border border-sky-400 px-3 py-1 text-xs font-semibold">
+            Start a new {exam ? "exam" : "practice"} attempt
+          </button>
+        )}
       </div>
     );
   }
@@ -116,6 +122,13 @@ export function ModeBar({
           <span className={`${pill} bg-emerald-50 text-emerald-900 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-100 dark:ring-emerald-500/30`}>
             Guided practice
           </span>
+          {assigned ? (
+            <span className="text-xs text-muted">
+              Set by your teacher · hints {settings.hints_allowed ? "on" : "off"} · checking{" "}
+              {settings.instant_feedback ? "on" : "off"}
+            </span>
+          ) : (
+          <>
           <label className="flex items-center gap-1 text-xs">
             <input
               type="checkbox"
@@ -132,6 +145,8 @@ export function ModeBar({
             />
             Check as I go
           </label>
+          </>
+          )}
         </>
       )}
       <span className="ml-auto flex items-center gap-2">

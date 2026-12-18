@@ -526,6 +526,117 @@
         "title": "AskQuestionEvent",
         "type": "object"
       },
+      "AssignmentQuestionReview": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaperAnalysis"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest step check (E03), with the steps' verdicts."
+          },
+          "answer": {
+            "description": "The typed answer ('' if none).",
+            "title": "Answer",
+            "type": "string"
+          },
+          "hints": {
+            "description": "Hints the student was shown (E04).",
+            "items": {
+              "$ref": "#/components/schemas/PaperHint"
+            },
+            "title": "Hints",
+            "type": "array"
+          },
+          "marking": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionMarking"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_marks": {
+            "title": "Max Marks",
+            "type": "integer"
+          },
+          "paper_question_id": {
+            "description": "Prefixed identifier: `pq_...` (lowercase letters, digits, _).",
+            "examples": [
+              "pq_paper_sle_sample_a_01"
+            ],
+            "maxLength": 80,
+            "pattern": "^pq_[a-z0-9_]+$",
+            "title": "Paper Question Id",
+            "type": "string"
+          },
+          "question_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "q_sle_001"
+                ],
+                "maxLength": 80,
+                "pattern": "^q_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Id"
+          },
+          "question_number": {
+            "title": "Question Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paper_question_id",
+          "question_number",
+          "max_marks",
+          "answer",
+          "hints"
+        ],
+        "title": "AssignmentQuestionReview",
+        "type": "object"
+      },
+      "AssignmentScore": {
+        "additionalProperties": false,
+        "properties": {
+          "awarded": {
+            "minimum": 0.0,
+            "title": "Awarded",
+            "type": "integer"
+          },
+          "marked": {
+            "description": "Marks available on the questions that were scored.",
+            "minimum": 0.0,
+            "title": "Marked",
+            "type": "integer"
+          },
+          "needs_review": {
+            "minimum": 0.0,
+            "title": "Needs Review",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "awarded",
+          "marked",
+          "needs_review"
+        ],
+        "title": "AssignmentScore",
+        "type": "object"
+      },
       "AssignmentTarget": {
         "additionalProperties": false,
         "description": "What the student opens: practice questions (P05) or an AI revision lesson (P02).",
@@ -1939,6 +2050,189 @@
           "evidence"
         ],
         "title": "CoveredTopic",
+        "type": "object"
+      },
+      "CreatePaperAssignmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "class_id": {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "examples": [
+              "cls_demo_grade10"
+            ],
+            "maxLength": 80,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "mode": {
+            "default": "guided",
+            "enum": [
+              "guided",
+              "exam"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "paper_id": {
+            "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+            "examples": [
+              "paper_sle_sample_a"
+            ],
+            "maxLength": 80,
+            "pattern": "^paper_[a-z0-9_]+$",
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "paper_question_ids": {
+            "description": "The segment to attempt; empty means the whole paper.",
+            "items": {
+              "description": "Prefixed identifier: `pq_...` (lowercase letters, digits, _).",
+              "examples": [
+                "pq_paper_sle_sample_a_01"
+              ],
+              "maxLength": 80,
+              "pattern": "^pq_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Paper Question Ids",
+            "type": "array"
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaperSessionSettings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Guided only (an exam has hints and checking off)."
+          },
+          "student_ids": {
+            "items": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Student Ids",
+            "type": "array"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "teacher_id",
+          "class_id",
+          "student_ids",
+          "paper_id"
+        ],
+        "title": "CreatePaperAssignmentRequest",
+        "type": "object"
+      },
+      "CreatePaperRemediationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "focus_misconception_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "misc_sle_subtraction_sign_error"
+                ],
+                "maxLength": 80,
+                "pattern": "^misc_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Defaults to the top weakness.",
+            "title": "Focus Misconception Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "question_ids": {
+            "description": "Practice questions; empty uses the review's suggestions.",
+            "items": {
+              "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+              "examples": [
+                "q_sle_001"
+              ],
+              "maxLength": 80,
+              "pattern": "^q_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Question Ids",
+            "type": "array"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "teacher_id"
+        ],
+        "title": "CreatePaperRemediationRequest",
         "type": "object"
       },
       "CreateRevisionAssignmentRequest": {
@@ -5683,6 +5977,309 @@
         "title": "PaperAnswerInput",
         "type": "object"
       },
+      "PaperAssignment": {
+        "additionalProperties": false,
+        "description": "One per student (a request for several students creates one each).",
+        "properties": {
+          "assignment_id": {
+            "description": "Prefixed identifier: `pas_...` (lowercase letters, digits, _).",
+            "examples": [
+              "pas_2b1a0f9e8d7c6b5a"
+            ],
+            "maxLength": 80,
+            "pattern": "^pas_[a-z0-9_]+$",
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "class_id": {
+            "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+            "examples": [
+              "cls_demo_grade10"
+            ],
+            "maxLength": 80,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "mode": {
+            "enum": [
+              "guided",
+              "exam"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "paper_id": {
+            "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+            "examples": [
+              "paper_sle_sample_a"
+            ],
+            "maxLength": 80,
+            "pattern": "^paper_[a-z0-9_]+$",
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "paper_question_ids": {
+            "description": "Always the resolved segment.",
+            "items": {
+              "description": "Prefixed identifier: `pq_...` (lowercase letters, digits, _).",
+              "examples": [
+                "pq_paper_sle_sample_a_01"
+              ],
+              "maxLength": 80,
+              "pattern": "^pq_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Paper Question Ids",
+            "type": "array"
+          },
+          "paper_series": {
+            "title": "Paper Series",
+            "type": "string"
+          },
+          "paper_title": {
+            "title": "Paper Title",
+            "type": "string"
+          },
+          "question_numbers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Question Numbers",
+            "type": "array"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssignmentScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From the latest marking of the submitted attempt."
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "psn_2c3d4e5f6a7b8c9d"
+                ],
+                "maxLength": 80,
+                "pattern": "^psn_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/PaperSessionSettings"
+          },
+          "status": {
+            "enum": [
+              "assigned",
+              "in_progress",
+              "submitted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          },
+          "whole_paper": {
+            "title": "Whole Paper",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "teacher_id",
+          "class_id",
+          "student_id",
+          "paper_id",
+          "paper_title",
+          "paper_series",
+          "paper_question_ids",
+          "question_numbers",
+          "whole_paper",
+          "mode",
+          "settings",
+          "status",
+          "created_at"
+        ],
+        "title": "PaperAssignment",
+        "type": "object"
+      },
+      "PaperAssignmentList": {
+        "additionalProperties": false,
+        "properties": {
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/PaperAssignment"
+            },
+            "title": "Assignments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "assignments"
+        ],
+        "title": "PaperAssignmentList",
+        "type": "object"
+      },
+      "PaperAssignmentReview": {
+        "additionalProperties": false,
+        "description": "What the teacher sees for one student's assignment.",
+        "properties": {
+          "assignment": {
+            "$ref": "#/components/schemas/PaperAssignment"
+          },
+          "lost_marks_question_numbers": {
+            "description": "Marked questions below full marks, or flagged for review.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Lost Marks Question Numbers",
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentQuestionReview"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "remediation_assignment_ids": {
+            "description": "Revision already set from this review.",
+            "items": {
+              "description": "Prefixed identifier: `asg_...` (lowercase letters, digits, _).",
+              "examples": [
+                "asg_4a5b6c7d8e9f0a1b"
+              ],
+              "maxLength": 80,
+              "pattern": "^asg_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Remediation Assignment Ids",
+            "type": "array"
+          },
+          "suggested_question_ids": {
+            "description": "Original practice questions for revision, those that exercise the top weakness first.",
+            "items": {
+              "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+              "examples": [
+                "q_sle_001"
+              ],
+              "maxLength": 80,
+              "pattern": "^q_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Suggested Question Ids",
+            "type": "array"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "topic_simultaneous_linear_equations"
+                ],
+                "maxLength": 80,
+                "pattern": "^topic_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For targeted revision.",
+            "title": "Topic Id"
+          },
+          "weaknesses": {
+            "description": "Most frequent first.",
+            "items": {
+              "$ref": "#/components/schemas/PaperWeakness"
+            },
+            "title": "Weaknesses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "assignment",
+          "questions",
+          "weaknesses",
+          "lost_marks_question_numbers",
+          "suggested_question_ids",
+          "remediation_assignment_ids"
+        ],
+        "title": "PaperAssignmentReview",
+        "type": "object"
+      },
       "PaperHint": {
         "additionalProperties": false,
         "description": "A hint tied to one analysis of a question's working and, when it repairs a mistake, to\nthe step it is about.",
@@ -6343,6 +6940,38 @@
             "title": "Answers",
             "type": "array"
           },
+          "assigned_question_ids": {
+            "description": "E07: the assigned segment; empty means the whole paper.",
+            "items": {
+              "description": "Prefixed identifier: `pq_...` (lowercase letters, digits, _).",
+              "examples": [
+                "pq_paper_sle_sample_a_01"
+              ],
+              "maxLength": 80,
+              "pattern": "^pq_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Assigned Question Ids",
+            "type": "array"
+          },
+          "assignment_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `pas_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "pas_2b1a0f9e8d7c6b5a"
+                ],
+                "maxLength": 80,
+                "pattern": "^pas_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "E07: the teacher assignment this attempt is for.",
+            "title": "Assignment Id"
+          },
           "attempt": {
             "default": 1,
             "description": "1, 2, ... per paper, student and mode.",
@@ -6716,6 +7345,45 @@
           "source"
         ],
         "title": "PaperSummary",
+        "type": "object"
+      },
+      "PaperWeakness": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "misconception_id": {
+            "description": "Prefixed identifier: `misc_...` (lowercase letters, digits, _).",
+            "examples": [
+              "misc_sle_subtraction_sign_error"
+            ],
+            "maxLength": 80,
+            "pattern": "^misc_[a-z0-9_]+$",
+            "title": "Misconception Id",
+            "type": "string"
+          },
+          "occurrences": {
+            "minimum": 1.0,
+            "title": "Occurrences",
+            "type": "integer"
+          },
+          "question_numbers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Question Numbers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "misconception_id",
+          "label",
+          "occurrences",
+          "question_numbers"
+        ],
+        "title": "PaperWeakness",
         "type": "object"
       },
       "PersonalityProfile": {
@@ -8426,6 +9094,24 @@
       "StartPaperSessionRequest": {
         "additionalProperties": false,
         "properties": {
+          "assignment_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `pas_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "pas_2b1a0f9e8d7c6b5a"
+                ],
+                "maxLength": 80,
+                "pattern": "^pas_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "E07: open the attempt for this teacher assignment (its mode and settings apply; reopening returns the same attempt).",
+            "title": "Assignment Id"
+          },
           "mode": {
             "default": "guided",
             "description": "Reopens the student's latest session in this mode (unfinished, or submitted for review), or starts the first attempt (an exam needs the paper's `duration_minutes`).",
@@ -12945,6 +13631,461 @@
         "summary": "[S07] System status: components, alerts, latency, AI usage and jobs",
         "tags": [
           "operations"
+        ]
+      }
+    },
+    "/api/v1/paper-assignments": {
+      "get": {
+        "operationId": "list_assignments_api_v1_paper_assignments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "teacher_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "tch_demo_khan"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^tch_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Teacher Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "stu_demo_ali"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^stu_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Student Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `cls_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "cls_demo_grade10"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^cls_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAssignmentList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E07] List paper assignments (filter by teacher, student or class)",
+        "tags": [
+          "papers"
+        ]
+      },
+      "post": {
+        "operationId": "create_assignments_api_v1_paper_assignments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaperAssignmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAssignmentList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E07] Assign a paper, or some of its questions, to students in your class",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/api/v1/paper-assignments/{assignment_id}": {
+      "get": {
+        "operationId": "get_assignment_api_v1_paper_assignments__assignment_id__get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `pas_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `pas_...` (lowercase letters, digits, _).",
+              "examples": [
+                "pas_2b1a0f9e8d7c6b5a"
+              ],
+              "maxLength": 80,
+              "pattern": "^pas_[a-z0-9_]+$",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "teacher_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "tch_demo_khan"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^tch_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Teacher Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "stu_demo_ali"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^stu_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAssignment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E07] One assignment, for its teacher or its student",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/api/v1/paper-assignments/{assignment_id}/remediation": {
+      "post": {
+        "operationId": "create_remediation_api_v1_paper_assignments__assignment_id__remediation_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `pas_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `pas_...` (lowercase letters, digits, _).",
+              "examples": [
+                "pas_2b1a0f9e8d7c6b5a"
+              ],
+              "maxLength": 80,
+              "pattern": "^pas_[a-z0-9_]+$",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaperRemediationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionAssignment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E07] Set targeted revision practice (a P15 revision assignment) from the review",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/api/v1/paper-assignments/{assignment_id}/review": {
+      "get": {
+        "operationId": "review_api_v1_paper_assignments__assignment_id__review_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `pas_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `pas_...` (lowercase letters, digits, _).",
+              "examples": [
+                "pas_2b1a0f9e8d7c6b5a"
+              ],
+              "maxLength": 80,
+              "pattern": "^pas_[a-z0-9_]+$",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "in": "query",
+            "name": "teacher_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+              "examples": [
+                "tch_demo_khan"
+              ],
+              "maxLength": 80,
+              "pattern": "^tch_[a-z0-9_]+$",
+              "title": "Teacher Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAssignmentReview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E07] The teacher's view: answers, step checks, hints, marks and weaknesses",
+        "tags": [
+          "papers"
         ]
       }
     },

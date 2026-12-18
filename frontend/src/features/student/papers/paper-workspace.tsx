@@ -35,8 +35,10 @@ import { usePaperSession, type PaperMode, type PaperSessionController } from "./
 
 export function PaperWorkspaceRoute() {
   const { paperId } = useParams<{ paperId: string }>();
-  const mode: PaperMode = useSearchParams().get("mode") === "exam" ? "exam" : "guided";
-  return <PaperWorkspace paperId={paperId} studentId={DEMO.studentId} mode={mode} />;
+  const search = useSearchParams();
+  const mode: PaperMode = search.get("mode") === "exam" ? "exam" : "guided";
+  const assignmentId = search.get("assignment");
+  return <PaperWorkspace paperId={paperId} studentId={DEMO.studentId} mode={mode} assignmentId={assignmentId} />;
 }
 
 /**
@@ -48,12 +50,15 @@ export function PaperWorkspace({
   paperId,
   studentId,
   mode = "guided",
+  assignmentId = null,
 }: {
   paperId: string;
   studentId: string;
   mode?: PaperMode;
+  /** E07: open the attempt for this teacher assignment. */
+  assignmentId?: string | null;
 }) {
-  const controller = usePaperSession(paperId, studentId, mode);
+  const controller = usePaperSession(paperId, studentId, mode, assignmentId);
   const { load } = controller;
 
   if (load.status === "loading") {
@@ -382,6 +387,12 @@ function PdfViewer({
   return wrap(<PdfPage doc={pdf.doc} pageNumber={page} zoom={zoom} availableWidth={width} focus={focus} />);
 }
 
+/** E07: an assigned segment shows only its questions. */
+function visibleQuestions(paper: Paper, assigned: string[] | undefined): PaperQuestion[] {
+  if (!assigned?.length) return paper.questions;
+  return paper.questions.filter((q) => assigned.includes(q.paper_question_id));
+}
+
 function QuestionPanel({
   paper,
   controller,
@@ -402,12 +413,17 @@ function QuestionPanel({
   marking: PaperMarkingController | null;
 }) {
   const { drafts, page } = controller;
+  const assigned = controller.session?.assigned_question_ids ?? [];
+  const shown = visibleQuestions(paper, assigned);
   return (
     <aside aria-label="Questions" className="space-y-3 xl:sticky xl:top-4 xl:max-h-[86vh] xl:overflow-auto">
       <div className="rounded-2xl border border-border bg-surface p-4">
         <p className="text-sm font-bold">Questions</p>
         <p className="text-xs text-muted">
-          {answeredCount(drafts)} of {paper.question_count} answered · tap a question to go to its page
+          {assigned.length
+            ? `Set by your teacher: ${shown.length} of ${paper.question_count} questions · `
+            : ""}
+          {answeredCount(drafts)} of {shown.length} answered · tap a question to go to its page
         </p>
         {marking && (
           <MarkingSummary
@@ -427,7 +443,7 @@ function QuestionPanel({
         )}
       </div>
       <ol className="space-y-3">
-        {paper.questions.map((q) => {
+        {shown.map((q) => {
           const focused = q.paper_question_id === focusId;
           const answered = (drafts[q.paper_question_id] ?? "").trim().length > 0;
           const latestCheck = analysis.latest[q.paper_question_id];

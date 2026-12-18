@@ -134,3 +134,6 @@ export type PaperHintPreferences = Schemas["PaperHintPreferences"];
 export type PaperMarking = Schemas["PaperMarking"];
 export type QuestionMarking = Schemas["QuestionMarking"];
 export type MarkPoint = Schemas["MarkPoint"];
+export type PaperAssignment = Schemas["PaperAssignment"];
+export type PaperAssignmentReview = Schemas["PaperAssignmentReview"];
+export type CreatePaperAssignmentRequest = Schemas["CreatePaperAssignmentRequest"];

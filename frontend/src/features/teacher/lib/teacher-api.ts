@@ -11,6 +11,7 @@
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import type {
   ClassRoster,
+  CreatePaperAssignmentRequest,
   CreateRevisionAssignmentRequest,
   DocumentCategory,
   LibraryCategory,
@@ -314,3 +315,30 @@ export const listTeacherAssignments = (teacherId: string) =>
 
 export const createAssignments = (body: CreateRevisionAssignmentRequest) =>
   unwrap(api.POST("/api/v1/assignments", { body }));
+
+// ---- Past-paper assignments and remediation (E07) ----
+export const listPublishedPapers = () => unwrap(api.GET("/api/v1/papers"));
+
+export const getPaper = (paperId: string) =>
+  unwrap(api.GET("/api/v1/papers/{paper_id}", { params: { path: { paper_id: paperId } } }));
+
+export const listPaperAssignments = (teacherId: string) =>
+  unwrap(api.GET("/api/v1/paper-assignments", { params: { query: { teacher_id: teacherId } } }));
+
+export const createPaperAssignments = (body: CreatePaperAssignmentRequest) =>
+  unwrap(api.POST("/api/v1/paper-assignments", { body }));
+
+export const getPaperAssignmentReview = (assignmentId: string, teacherId: string) =>
+  unwrap(
+    api.GET("/api/v1/paper-assignments/{assignment_id}/review", {
+      params: { path: { assignment_id: assignmentId }, query: { teacher_id: teacherId } },
+    }),
+  );
+
+export const createPaperRemediation = (assignmentId: string, teacherId: string, note?: string) =>
+  unwrap(
+    api.POST("/api/v1/paper-assignments/{assignment_id}/remediation", {
+      params: { path: { assignment_id: assignmentId } },
+      body: { teacher_id: teacherId, question_ids: [], ...(note ? { note } : {}) },
+    }),
+  );

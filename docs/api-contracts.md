@@ -280,6 +280,11 @@ Students only ever get `published` papers; anything else is `403 forbidden`
 | PUT | `/papers/sessions/{session_id}/settings` | `UpdatePaperSessionSettings` | `PaperSession` (E05, guided only; 409 `exam_mode`) | ✅ |
 | POST | `/papers/sessions/{session_id}/marking` | `RequestPaperMarking` | `PaperMarking` (E06, 201; 409 `not_submitted`) | ✅ |
 | GET | `/papers/sessions/{session_id}/marking?student_id=` | – | `PaperMarking` (latest; 404 before marking) | ✅ |
+| POST | `/paper-assignments` | `CreatePaperAssignmentRequest` | `PaperAssignmentList` (E07, 201; own class, enrolled students, published paper) | ✅ |
+| GET | `/paper-assignments?teacher_id=&student_id=&class_id=` | – | `PaperAssignmentList` | ✅ |
+| GET | `/paper-assignments/{assignment_id}?teacher_id=\|student_id=` | – | `PaperAssignment` | ✅ |
+| GET | `/paper-assignments/{assignment_id}/review?teacher_id=` | – | `PaperAssignmentReview` (answers, checks, hints, marks, weaknesses) | ✅ |
+| POST | `/paper-assignments/{assignment_id}/remediation` | `CreatePaperRemediationRequest` | `RevisionAssignment` (P15, 201; 409 `not_submitted`) | ✅ |
 
 ### Lesson plan and coverage — owner Khizer (T03)
 

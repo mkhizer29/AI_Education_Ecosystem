@@ -344,6 +344,11 @@ def mark_session(db: Session, session_id: str, body: RequestPaperMarking) -> Pap
         .where(PaperQuestionRow.paper_id == paper.id)
         .order_by(PaperQuestionRow.position)
     ).all()
+    from app.domains.papers import assignment_service  # noqa: PLC0415 (circular)
+
+    segment = assignment_service.segment_ids(db, session.id)
+    if segment is not None:  # an assigned segment (E07) is marked on its own
+        questions = [q for q in questions if q.id in segment]
     marked = [_question_marking(db, session, pq) for pq in questions]
     counted = [q for q in marked if q.status in ("marked", "blank")]
     result = PaperMarking(
