@@ -23,18 +23,23 @@ from app.contracts.papers import (
     Paper,
     PaperAnalysis,
     PaperAnalysisList,
+    PaperHint,
+    PaperHintList,
+    PaperHintPreferences,
     PaperInk,
     PaperList,
     PaperPageInk,
     PaperSession,
     PublishPaperRequest,
     RequestPaperAnalysis,
+    RequestPaperHint,
     SavePageInkRequest,
     SavePaperSessionRequest,
     StartPaperSessionRequest,
     SubmitInkSnapshotRequest,
+    UpdatePaperHintPreferences,
 )
-from app.domains.papers import analysis_service, ink_service, service
+from app.domains.papers import analysis_service, hint_service, ink_service, service
 from app.domains.papers.recognition import HandwritingRecognizer, build_recognizer
 
 router = APIRouter(prefix="/papers", tags=["papers"])
@@ -276,3 +281,53 @@ def list_analyses(
     paper_question_id: PaperQuestionId | None = None,
 ) -> PaperAnalysisList:
     return analysis_service.list_analyses(db, session_id, student_id, paper_question_id)
+
+
+# --- Progressive hints (E04) ---
+
+
+@router.post(
+    "/sessions/{session_id}/hints",
+    response_model=PaperHint,
+    status_code=201,
+    responses={**FORBIDDEN, **CONFLICT},
+    summary="[E04] Next hint on checked working (or the same level explained another way)",
+)
+def request_hint(session_id: PaperSessionId, body: RequestPaperHint, db: DbSession) -> PaperHint:
+    return hint_service.request_hint(db, session_id, body)
+
+
+@router.get(
+    "/sessions/{session_id}/hints",
+    response_model=PaperHintList,
+    summary="[E04] Hints shown in the session, oldest first",
+)
+def list_hints(
+    session_id: PaperSessionId,
+    student_id: StudentId,
+    db: DbSession,
+    paper_question_id: PaperQuestionId | None = None,
+) -> PaperHintList:
+    return hint_service.list_hints(db, session_id, student_id, paper_question_id)
+
+
+@router.get(
+    "/sessions/{session_id}/hint-preferences",
+    response_model=PaperHintPreferences,
+    summary="[E04] Whether checkpoint hints are muted or snoozed",
+)
+def get_hint_preferences(
+    session_id: PaperSessionId, student_id: StudentId, db: DbSession
+) -> PaperHintPreferences:
+    return hint_service.get_preferences(db, session_id, student_id)
+
+
+@router.put(
+    "/sessions/{session_id}/hint-preferences",
+    response_model=PaperHintPreferences,
+    summary="[E04] Mute, unmute or snooze checkpoint hints",
+)
+def update_hint_preferences(
+    session_id: PaperSessionId, body: UpdatePaperHintPreferences, db: DbSession
+) -> PaperHintPreferences:
+    return hint_service.update_preferences(db, session_id, body)

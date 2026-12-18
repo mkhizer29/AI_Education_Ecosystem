@@ -18,6 +18,7 @@ from app.contracts.common import (
     MarkId,
     MisconceptionId,
     PaperAnalysisId,
+    PaperHintId,
     PaperId,
     PaperQuestionId,
     PaperSessionId,
@@ -387,6 +388,11 @@ class PaperAnalysis(ContractModel):
         description="The correct steps solve for every unknown of the question."
     )
     summary: str
+    hint: "PaperHint | None" = Field(
+        default=None,
+        description="E04: a gentle hint offered at this checkpoint (first wrong step), unless "
+        "hints are muted or snoozed. Never set when the working is on track.",
+    )
     created_at: UtcDateTime
 
 
@@ -420,3 +426,69 @@ class RequestPaperAnalysis(ContractModel):
 
 class PaperAnalysisList(ContractModel):
     analyses: list[PaperAnalysis]
+
+
+# --- Progressive contextual hints (E04, FYP-31) ---
+PaperHintLevel = Literal[1, 2, 3]
+"""1 = gentle (look again at the line), 2 = conceptual (the idea or the common slip),
+3 = guided (the next step to write). Never the full solution."""
+
+PAPER_HINT_STYLES = {1: "gentle", 2: "conceptual", 3: "guided"}
+MAX_PAPER_HINT_LEVEL = 3
+MAX_SNOOZE_MINUTES = 120
+
+
+class PaperHint(ContractModel):
+    """A hint tied to one analysis of a question's working and, when it repairs a mistake, to
+    the step it is about."""
+
+    hint_id: PaperHintId
+    session_id: PaperSessionId
+    paper_question_id: PaperQuestionId
+    analysis_id: PaperAnalysisId
+    step_index: int | None = Field(
+        default=None, ge=0, description="The wrong step this hint repairs; null = next step."
+    )
+    level: PaperHintLevel
+    style: Literal["gentle", "conceptual", "guided"]
+    alternative: bool = Field(description="Another way of explaining the same level.")
+    trigger: Literal["checkpoint", "requested"] = Field(
+        description="`checkpoint`: offered when an analysis found a wrong step. `requested`: "
+        "the student asked."
+    )
+    text: str
+    misconception_id: MisconceptionId | None = None
+    reveals_answer: bool = Field(default=False, description="Always false: hints never do.")
+    created_at: UtcDateTime
+
+
+class PaperHintList(ContractModel):
+    hints: list[PaperHint]
+
+
+class RequestPaperHint(ContractModel):
+    student_id: StudentId
+    analysis_id: PaperAnalysisId = Field(description="The checked working the hint is about.")
+    alternative: bool = Field(
+        default=False,
+        description="Explain the latest hint's level another way instead of going a level up.",
+    )
+
+
+class PaperHintPreferences(ContractModel):
+    session_id: PaperSessionId
+    muted: bool = Field(description="No checkpoint hints. Asking for a hint still works.")
+    snoozed_until: UtcDateTime | None = Field(
+        default=None, description="No checkpoint hints until then."
+    )
+
+
+class UpdatePaperHintPreferences(ContractModel):
+    student_id: StudentId
+    muted: bool | None = None
+    snooze_minutes: int | None = Field(
+        default=None, ge=0, le=MAX_SNOOZE_MINUTES, description="0 ends a snooze."
+    )
+
+
+PaperAnalysis.model_rebuild()

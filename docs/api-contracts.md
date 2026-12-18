@@ -45,6 +45,7 @@ issue) — the request/response shape of 🚧 endpoints is final; only the behav
 | `paper_` `pq_` `psn_` | exam paper, question on a paper, student paper session | seed data / papers service (E01) |
 | `mk_` `snap_` | annotation mark (client-generated), submitted annotation snapshot | client / papers service (E02) |
 | `pan_` | step-aware analysis of a question's working | papers service (E03) |
+| `phn_` | hint on checked past-paper working | papers service (E04) |
 | `wb_` | whiteboard action (unique within a message) | instructor service (P02) |
 
 Server-generated IDs use `prefix + 16 hex chars` — see `new_id()` in `backend/app/db/base.py`.
@@ -271,6 +272,10 @@ Students only ever get `published` papers; anything else is `403 forbidden`
 | GET | `/papers/snapshots/{snapshot_id}/image?student_id=` | – | the submitted PNG | ✅ |
 | POST | `/papers/sessions/{session_id}/analyses` | `RequestPaperAnalysis` | `PaperAnalysis` (E03, 201; 503 when the handwriting reader fails) | ✅ |
 | GET | `/papers/sessions/{session_id}/analyses?student_id=&paper_question_id=` | – | `PaperAnalysisList` | ✅ |
+| POST | `/papers/sessions/{session_id}/hints` | `RequestPaperHint` | `PaperHint` (E04, 201; 409 `max_level` / `no_hint_yet` / `not_analysed`) | ✅ |
+| GET | `/papers/sessions/{session_id}/hints?student_id=&paper_question_id=` | – | `PaperHintList` | ✅ |
+| GET | `/papers/sessions/{session_id}/hint-preferences?student_id=` | – | `PaperHintPreferences` | ✅ |
+| PUT | `/papers/sessions/{session_id}/hint-preferences` | `UpdatePaperHintPreferences` | `PaperHintPreferences` | ✅ |
 
 ### Lesson plan and coverage — owner Khizer (T03)
 

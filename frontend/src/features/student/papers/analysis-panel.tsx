@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import type { AnalysedStep, ConfirmedLine, PaperAnalysis, PaperQuestion } from "@/lib/api/types";
+import type { AnalysedStep, ConfirmedLine, PaperAnalysis, PaperHint, PaperQuestion } from "@/lib/api/types";
 
 const VERDICTS: Record<AnalysedStep["verdict"], { label: string; icon: string; tone: string }> = {
   correct: {
@@ -44,6 +44,9 @@ export function AnalysisCard({
   canCheckTyped,
   onCheckTyped,
   onConfirm,
+  hints = [],
+  onNextHint,
+  onExplainDifferently,
 }: {
   question: PaperQuestion;
   analysis: PaperAnalysis | undefined;
@@ -52,6 +55,10 @@ export function AnalysisCard({
   canCheckTyped: boolean;
   onCheckTyped: () => void;
   onConfirm: (snapshotId: string, lines: ConfirmedLine[]) => void;
+  /** E04: hints shown for `analysis`, oldest first. */
+  hints?: PaperHint[];
+  onNextHint?: () => void;
+  onExplainDifferently?: () => void;
 }) {
   const checkable = question.question_id != null;
   return (
@@ -74,6 +81,15 @@ export function AnalysisCard({
         </p>
       )}
       {analysis && <AnalysisResult analysis={analysis} pending={pending} onConfirm={onConfirm} />}
+      {analysis && analysis.status === "analysed" && onNextHint && (
+        <HintBox
+          analysis={analysis}
+          hints={hints}
+          pending={pending}
+          onNext={onNextHint}
+          onExplainDifferently={onExplainDifferently}
+        />
+      )}
     </div>
   );
 }
@@ -199,5 +215,103 @@ function ConfirmLines({
         {pending ? "Checking…" : "Check these lines"}
       </button>
     </form>
+  );
+}
+
+const HINT_LABELS: Record<PaperHint["style"], string> = {
+  gentle: "Gentle nudge",
+  conceptual: "The idea",
+  guided: "Next step",
+};
+
+/** E04: the hints for one checked piece of working, and buttons for the next one. */
+export function HintBox({
+  analysis,
+  hints,
+  pending,
+  onNext,
+  onExplainDifferently,
+}: {
+  analysis: PaperAnalysis;
+  hints: PaperHint[];
+  pending: boolean;
+  onNext: () => void;
+  onExplainDifferently?: () => void;
+}) {
+  const finished = analysis.final_answer_reached && analysis.first_divergence == null;
+  if (finished && hints.length === 0) return null;
+  const top = hints.reduce((level, h) => Math.max(level, h.level), 0);
+  return (
+    <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-sm dark:border-sky-500/30 dark:bg-sky-500/5" aria-label="Hints">
+      {hints.length > 0 && (
+        <ol className="space-y-1.5">
+          {hints.map((h) => (
+            <li key={h.hint_id}>
+              <span className="text-[11px] font-bold uppercase tracking-wide text-sky-800 dark:text-sky-200">
+                {h.alternative ? "Another way" : `Hint ${h.level} · ${HINT_LABELS[h.style]}`}
+              </span>
+              <p>{h.text}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="mt-2 flex flex-wrap gap-2">
+        {top < 3 && !finished && (
+          <button
+            type="button"
+            onClick={onNext}
+            disabled={pending}
+            className="rounded-full border border-sky-400 px-3 py-1 text-xs font-semibold text-sky-800 disabled:opacity-40 dark:text-sky-200"
+          >
+            {hints.length === 0 ? "Get a hint" : "Another hint"}
+          </button>
+        )}
+        {top > 0 && onExplainDifferently && (
+          <button
+            type="button"
+            onClick={onExplainDifferently}
+            disabled={pending}
+            className="rounded-full px-3 py-1 text-xs font-semibold text-sky-800 underline disabled:opacity-40 dark:text-sky-200"
+          >
+            Explain it differently
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** E04: mute or snooze the hints offered after a check (asking for one still works). */
+export function HintSettings({
+  muted,
+  snoozedUntil,
+  onMute,
+  onSnooze,
+}: {
+  muted: boolean;
+  snoozedUntil: string | null;
+  onMute: (muted: boolean) => void;
+  onSnooze: (minutes: number) => void;
+}) {
+  const until = snoozedUntil
+    ? new Date(snoozedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+      <label className="flex items-center gap-1">
+        <input type="checkbox" checked={!muted} onChange={(e) => onMute(!e.target.checked)} />
+        Offer hints when I go wrong
+      </label>
+      {!muted &&
+        (until ? (
+          <button type="button" onClick={() => onSnooze(0)} className="font-semibold text-brand-700 underline dark:text-brand-200">
+            Snoozed until {until} · resume
+          </button>
+        ) : (
+          <button type="button" onClick={() => onSnooze(15)} className="font-semibold text-brand-700 underline dark:text-brand-200">
+            Snooze 15 min
+          </button>
+        ))}
+    </div>
   );
 }

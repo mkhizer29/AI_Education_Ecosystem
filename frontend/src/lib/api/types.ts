@@ -129,3 +129,5 @@ export type PaperAnalysis = Schemas["PaperAnalysis"];
 export type AnalysedStep = Schemas["AnalysedStep"];
 export type RecognizedLine = Schemas["RecognizedLine"];
 export type ConfirmedLine = Schemas["ConfirmedLine"];
+export type PaperHint = Schemas["PaperHint"];
+export type PaperHintPreferences = Schemas["PaperHintPreferences"];

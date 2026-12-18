@@ -352,6 +352,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/papers/sessions/{session_id}/hint-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E04] Whether checkpoint hints are muted or snoozed */
+        get: operations["get_hint_preferences_api_v1_papers_sessions__session_id__hint_preferences_get"];
+        /** [E04] Mute, unmute or snooze checkpoint hints */
+        put: operations["update_hint_preferences_api_v1_papers_sessions__session_id__hint_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/hints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E04] Hints shown in the session, oldest first */
+        get: operations["list_hints_api_v1_papers_sessions__session_id__hints_get"];
+        put?: never;
+        /** [E04] Next hint on checked working (or the same level explained another way) */
+        post: operations["request_hint_api_v1_papers_sessions__session_id__hints_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/papers/sessions/{session_id}/ink": {
         parameters: {
             query?: never;
@@ -3124,6 +3160,8 @@ export interface components {
              * @description Index of the first incorrect step, if any.
              */
             first_divergence?: number | null;
+            /** @description E04: a gentle hint offered at this checkpoint (first wrong step), unless hints are muted or snoozed. Never set when the working is on track. */
+            hint?: components["schemas"]["PaperHint"] | null;
             /**
              * Paper Id
              * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
@@ -3207,6 +3245,103 @@ export interface components {
             paper_question_id: string;
             /** Text */
             text: string;
+        };
+        /**
+         * PaperHint
+         * @description A hint tied to one analysis of a question's working and, when it repairs a mistake, to
+         *     the step it is about.
+         */
+        PaperHint: {
+            /**
+             * Alternative
+             * @description Another way of explaining the same level.
+             */
+            alternative: boolean;
+            /**
+             * Analysis Id
+             * @description Prefixed identifier: `pan_...` (lowercase letters, digits, _).
+             * @example pan_5e4d3c2b1a0f9e8d
+             */
+            analysis_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Hint Id
+             * @description Prefixed identifier: `phn_...` (lowercase letters, digits, _).
+             * @example phn_4d3c2b1a0f9e8d7c
+             */
+            hint_id: string;
+            /**
+             * Level
+             * @enum {integer}
+             */
+            level: 1 | 2 | 3;
+            /** Misconception Id */
+            misconception_id?: string | null;
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /**
+             * Reveals Answer
+             * @description Always false: hints never do.
+             * @default false
+             */
+            reveals_answer: boolean;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /**
+             * Step Index
+             * @description The wrong step this hint repairs; null = next step.
+             */
+            step_index?: number | null;
+            /**
+             * Style
+             * @enum {string}
+             */
+            style: "gentle" | "conceptual" | "guided";
+            /** Text */
+            text: string;
+            /**
+             * Trigger
+             * @description `checkpoint`: offered when an analysis found a wrong step. `requested`: the student asked.
+             * @enum {string}
+             */
+            trigger: "checkpoint" | "requested";
+        };
+        /** PaperHintList */
+        PaperHintList: {
+            /** Hints */
+            hints: components["schemas"]["PaperHint"][];
+        };
+        /** PaperHintPreferences */
+        PaperHintPreferences: {
+            /**
+             * Muted
+             * @description No checkpoint hints. Asking for a hint still works.
+             */
+            muted: boolean;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /**
+             * Snoozed Until
+             * @description No checkpoint hints until then.
+             */
+            snoozed_until?: string | null;
         };
         /** PaperInk */
         PaperInk: {
@@ -3849,6 +3984,27 @@ export interface components {
              * @enum {string}
              */
             source: "typed" | "handwriting";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** RequestPaperHint */
+        RequestPaperHint: {
+            /**
+             * Alternative
+             * @description Explain the latest hint's level another way instead of going a level up.
+             * @default false
+             */
+            alternative: boolean;
+            /**
+             * Analysis Id
+             * @description The checked working the hint is about.
+             * @example pan_5e4d3c2b1a0f9e8d
+             */
+            analysis_id: string;
             /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
@@ -5052,6 +5208,22 @@ export interface components {
              * @example tch_demo_khan
              */
             teacher_id: string;
+        };
+        /** UpdatePaperHintPreferences */
+        UpdatePaperHintPreferences: {
+            /** Muted */
+            muted?: boolean | null;
+            /**
+             * Snooze Minutes
+             * @description 0 ends a snooze.
+             */
+            snooze_minutes?: number | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
         };
         /**
          * UpdateTutorPreferencesRequest
@@ -6639,6 +6811,239 @@ export interface operations {
             };
             /** @description The handwriting reader failed. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_hint_preferences_api_v1_papers_sessions__session_id__hint_preferences_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperHintPreferences"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_hint_preferences_api_v1_papers_sessions__session_id__hint_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePaperHintPreferences"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperHintPreferences"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_hints_api_v1_papers_sessions__session_id__hints_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                paper_question_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperHintList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_hint_api_v1_papers_sessions__session_id__hints_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPaperHint"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperHint"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

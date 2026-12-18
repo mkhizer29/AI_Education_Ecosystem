@@ -9,7 +9,7 @@ import type { Paper, PaperQuestion } from "@/lib/api/types";
 import { DEMO } from "@/lib/demo";
 
 import { ErrorNotice, LoadingBlock } from "../ui/states";
-import { AnalysisCard } from "./analysis-panel";
+import { AnalysisCard, HintSettings } from "./analysis-panel";
 import {
   answeredCount,
   describeSaveStatus,
@@ -367,11 +367,20 @@ function QuestionPanel({
         <p className="text-xs text-muted">
           {answeredCount(drafts)} of {paper.question_count} answered · tap a question to go to its page
         </p>
+        {analysis.prefs && (
+          <HintSettings
+            muted={analysis.prefs.muted}
+            snoozedUntil={analysis.prefs.snoozed_until ?? null}
+            onMute={(muted) => void analysis.setMuted(muted)}
+            onSnooze={(minutes) => void analysis.snooze(minutes)}
+          />
+        )}
       </div>
       <ol className="space-y-3">
         {paper.questions.map((q) => {
           const focused = q.paper_question_id === focusId;
           const answered = (drafts[q.paper_question_id] ?? "").trim().length > 0;
+          const latestCheck = analysis.latest[q.paper_question_id];
           return (
             <li
               key={q.paper_question_id}
@@ -407,7 +416,7 @@ function QuestionPanel({
               </label>
               <AnalysisCard
                 question={q}
-                analysis={analysis.latest[q.paper_question_id]}
+                analysis={latestCheck}
                 pending={analysis.pending === q.paper_question_id}
                 error={analysis.errors[q.paper_question_id] || undefined}
                 canCheckTyped={answered}
@@ -418,6 +427,9 @@ function QuestionPanel({
                 onConfirm={(snapshotId, lines) =>
                   void analysis.checkHandwriting(q.paper_question_id, snapshotId, lines)
                 }
+                hints={latestCheck ? analysis.hintsFor(latestCheck.analysis_id) : []}
+                onNextHint={() => latestCheck && void analysis.nextHint(latestCheck)}
+                onExplainDifferently={() => latestCheck && void analysis.explainDifferently(latestCheck)}
               />
             </li>
           );

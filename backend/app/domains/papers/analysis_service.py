@@ -59,7 +59,7 @@ from app.domains.learning.step_checker import (
     parse_step,
     solved_variables,
 )
-from app.domains.papers import service
+from app.domains.papers import hint_service, service
 from app.domains.papers.recognition import HandwritingRecognizer
 from app.domains.teacher.providers import ProviderError
 from app.domains.teacher.qa_service import provider_failure
@@ -413,6 +413,7 @@ def request_analysis(
     db.add(row)
     if snapshot is not None and status == "analysed":
         snapshot.status = "analysed"
+    hint = hint_service.checkpoint_hint(db, row, ctx.question)  # E04: only on a wrong step
     db.commit()
     logger.info(
         "paper.analysis session=%s question=%s source=%s status=%s steps=%d divergence=%s",
@@ -423,7 +424,7 @@ def request_analysis(
         len(steps),
         first_divergence,
     )
-    return _contract(row)
+    return _contract(row).model_copy(update={"hint": hint})
 
 
 def list_analyses(

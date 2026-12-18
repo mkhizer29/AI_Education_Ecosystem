@@ -6,7 +6,17 @@ New tables only: `create_all` adds them to an existing database, nothing needs a
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, utcnow
@@ -119,3 +129,31 @@ class PaperAnalysisRow(Base):
     # The PaperAnalysis contract minus ids/timestamps: recognized_lines, steps, summary, ...
     result: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PaperHintRow(Base):
+    """A hint shown on a question's working (E04). Immutable; the level ladder is counted."""
+
+    __tablename__ = "paper_hints"
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("paper_sessions.id"), index=True)
+    paper_question_id: Mapped[str] = mapped_column(ForeignKey("paper_questions.id"), index=True)
+    analysis_id: Mapped[str] = mapped_column(ForeignKey("paper_analyses.id"), index=True)
+    step_index: Mapped[int | None] = mapped_column(Integer)
+    level: Mapped[int] = mapped_column(Integer)
+    alternative: Mapped[bool] = mapped_column(Boolean, default=False)
+    trigger: Mapped[str] = mapped_column(String(16))
+    text: Mapped[str] = mapped_column(Text)
+    misconception_id: Mapped[str | None] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PaperHintPrefsRow(Base):
+    """Per-session hint preferences (E04): mute or snooze checkpoint hints."""
+
+    __tablename__ = "paper_hint_prefs"
+
+    session_id: Mapped[str] = mapped_column(ForeignKey("paper_sessions.id"), primary_key=True)
+    muted: Mapped[bool] = mapped_column(Boolean, default=False)
+    snoozed_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

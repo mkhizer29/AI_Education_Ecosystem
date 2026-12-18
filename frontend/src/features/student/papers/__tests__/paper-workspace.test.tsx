@@ -5,7 +5,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Paper, PaperAnalysis, PaperSession } from "@/lib/api/types";
+import type { Paper, PaperAnalysis, PaperHint, PaperSession } from "@/lib/api/types";
 
 import { PaperWorkspace } from "../paper-workspace";
 
@@ -347,5 +347,102 @@ describe("Step-aware checking", () => {
         { text: "x = 2", region: { top: 0.26, bottom: 0.3 } },
       ],
     });
+  });
+});
+
+describe("Progressive hints", () => {
+  const Q1 = "pq_sle_exam_style_b_01";
+  const SID = "psn_0123456789abcdef";
+  const hint = (level: 1 | 2 | 3, text: string, extra: Partial<PaperHint> = {}): PaperHint => ({
+    hint_id: `phn_000000000000000${level}${extra.alternative ? "a" : ""}`,
+    session_id: SID,
+    paper_question_id: Q1,
+    analysis_id: "pan_0000000000000009",
+    step_index: 0,
+    level,
+    style: level === 1 ? "gentle" : level === 2 ? "conceptual" : "guided",
+    alternative: false,
+    trigger: "requested",
+    text,
+    misconception_id: null,
+    reveals_answer: false,
+    created_at: "2026-12-18T09:11:00Z",
+    ...extra,
+  });
+  const checked: PaperAnalysis = {
+    analysis_id: "pan_0000000000000009",
+    session_id: SID,
+    paper_id: PAPER.paper_id,
+    student_id: STUDENT,
+    paper_question_id: Q1,
+    question_number: "1",
+    source: "typed",
+    snapshot_id: null,
+    status: "analysed",
+    recognized_lines: [],
+    steps: [
+      { index: 0, text: "2x = 20", location: { line: 1, page: 1, region: null }, verdict: "incorrect", confidence: 1, recognition_confidence: null, feedback: "Check your working.", misconception: null },
+    ],
+    first_divergence: 0,
+    final_answer_reached: false,
+    summary: "Line 1 is where your working first goes wrong.",
+    hint: hint(1, "Line 1: Have another look at this step.", { trigger: "checkpoint" }),
+    created_at: "2026-12-18T09:10:00Z",
+  };
+
+  beforeEach(() => {
+    mocks.GET.mockImplementation((path: string) => {
+      if (path.endsWith("/ink")) return ok({ session_id: SID, pages: [] });
+      if (path.endsWith("/analyses")) return ok({ analyses: [] });
+      if (path.endsWith("/hints")) return ok({ hints: [] });
+      if (path.endsWith("/hint-preferences")) return ok({ session_id: SID, muted: false, snoozed_until: null });
+      return ok(PAPER);
+    });
+    mocks.POST.mockImplementation((path: string, init: { body: Record<string, unknown> }) => {
+      if (path.endsWith("/analyses")) return ok(checked, 201);
+      if (path.endsWith("/hints"))
+        return ok(
+          init.body.alternative
+            ? hint(2, "Think about the method rather than the arithmetic.", { alternative: true })
+            : hint(2, "A common slip at this point: subtracted one side, added the other."),
+          201,
+        );
+      return ok(session({ answers: [{ paper_question_id: Q1, text: "2x = 20", updated_at: "2026-12-18T09:05:00Z" }] }), 201);
+    });
+    mocks.PUT.mockImplementation((path: string, init: { body: Record<string, unknown> }) =>
+      path.endsWith("/hint-preferences")
+        ? ok({ session_id: SID, muted: Boolean(init.body.muted), snoozed_until: null })
+        : ok(session()),
+    );
+  });
+
+  it("offers a gentle hint at a wrong step, then the next level and another explanation", async () => {
+    render(<PaperWorkspace paperId={PAPER.paper_id} studentId={STUDENT} />);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Check my working" }))[0]);
+
+    expect(await screen.findByText("Line 1: Have another look at this step.")).toBeTruthy();
+    expect(screen.getByText("Hint 1 · Gentle nudge")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Another hint" }));
+    expect(await screen.findByText("Hint 2 · The idea")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Explain it differently" }));
+    expect(await screen.findByText("Another way")).toBeTruthy();
+
+    const bodies = mocks.POST.mock.calls.filter(([p]) => String(p).endsWith("/hints")).map(([, init]) => init.body);
+    expect(bodies).toEqual([
+      { student_id: STUDENT, analysis_id: "pan_0000000000000009", alternative: false },
+      { student_id: STUDENT, analysis_id: "pan_0000000000000009", alternative: true },
+    ]);
+  });
+
+  it("lets the student mute checkpoint hints", async () => {
+    render(<PaperWorkspace paperId={PAPER.paper_id} studentId={STUDENT} />);
+    const toggle = (await screen.findByLabelText("Offer hints when I go wrong")) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    fireEvent.click(toggle);
+    await waitFor(() => expect((screen.getByLabelText("Offer hints when I go wrong") as HTMLInputElement).checked).toBe(false));
+    const call = mocks.PUT.mock.calls.find(([p]) => String(p).endsWith("/hint-preferences"))!;
+    expect(call[1].body).toEqual({ student_id: STUDENT, muted: true });
+    expect(screen.queryByRole("button", { name: "Snooze 15 min" })).toBeNull();
   });
 });

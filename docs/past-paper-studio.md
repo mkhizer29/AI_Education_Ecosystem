@@ -1,4 +1,4 @@
-# Past-paper studio: workspace (E01, FYP-28), annotation layer (E02, FYP-29), step-aware analysis (E03, FYP-30)
+# Past-paper studio: workspace (E01, FYP-28), annotation layer (E02, FYP-29), step-aware analysis (E03, FYP-30), progressive hints (E04, FYP-31)
 
 Owner: Khizer. Milestone M3 (E01–E07 share the branch `feat/m3-past-paper-studio`).
 
@@ -244,6 +244,50 @@ Code: `backend/app/domains/papers/analysis_service.py`, `recognition.py`;
    again: the notes are checked with their place on the page.
 4. With `VISION_MODEL` set, pen working is read; any unsure line shows "check this" and nothing
    is marked until you confirm or correct it and press **Check these lines**.
+
+## Progressive contextual hints (E04, FYP-31)
+
+Hints follow a check (E03), so each one is tied to an analysis and, when it repairs a mistake,
+to the wrong step (`analysis_id`, `step_index`). The ladder is gentle, then conceptual, then
+guided:
+
+| Level | Style | Wrong step (repair) | On track but unfinished |
+| --- | --- | --- | --- |
+| 1 | gentle | "Line N: Have another look at this step." plus the concept behind it | the idea for the next step |
+| 2 | conceptual | the A05 known mistake as a question ("A common slip at this point: ...") | a guided question |
+| 3 | guided | the next step to write | "Next step: ..." |
+
+* **Checkpoints.** When a check finds a wrong step, the analysis comes back with a level-1
+  hint (`PaperAnalysis.hint`, `trigger: checkpoint`). Working that is on track gets no hint,
+  so correct progress is never interrupted.
+* **Asking.** `POST /papers/sessions/{id}/hints` `{analysis_id}` gives the next level;
+  `{alternative: true}` explains the latest level another way. After level 3 the answer is
+  `409 max_level`. A hint on an unchecked or unreadable result is `409 not_analysed`.
+* **Mute and snooze.** `PUT /papers/sessions/{id}/hint-preferences` with `muted` or
+  `snooze_minutes` (0–120, 0 ends a snooze) stops checkpoint hints; asking still works.
+  `GET` returns the current state.
+* **No early solution.** Text comes from the rule-based P14 generator. Its guard replaces any
+  text that states the value of an unknown the student hasn't found, and level 3 is only the
+  next step. No AI provider is needed.
+* A06 policy: hints are offered only at a detected wrong step, and the student controls the
+  pace. E05's timed exam mode will turn hints off.
+
+Tables: `paper_hints`, `paper_hint_prefs`. Log events: `paper.hint`, `paper.hint_preferences`.
+Code: `backend/app/domains/papers/hint_service.py`; frontend `HintBox` and `HintSettings` in
+`analysis-panel.tsx`, state in `use-paper-analysis.ts`. Tests: `backend/tests/test_paper_hints.py`
+(10) and the "Progressive hints" cases in `paper-workspace.test.tsx`.
+
+### E04 demo
+
+1. On **Exam-style Set B** question 1, type `2x = 20` and `x = 10`, then **Check my working**.
+   Under the result: "Hint 1 · Gentle nudge: Line 1: Have another look at this step. ...".
+2. **Another hint**: "Hint 2 · The idea: A common slip at this point: Subtracted the left-hand
+   sides but added the right-hand sides (12 + 8). ..."; again: "Hint 3 · Next step: Subtract the
+   second equation from the first to eliminate y." The button then goes away.
+3. **Explain it differently** adds "Another way" at the same level.
+4. Correct working (`2x = 4`, `x = 2`) checks with no hint offered.
+5. Untick **Offer hints when I go wrong** (or **Snooze 15 min**) and check wrong working again:
+   no hint appears until you press **Get a hint**.
 
 ## Later issues in M3
 
