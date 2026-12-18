@@ -50,6 +50,9 @@ export function describeError(error: ApiError): { title: string; body: string } 
       body: "The server needs an AI provider key before it can answer. See .env.example in the repository.",
     };
   }
+  if (error.code === "forbidden") {
+    return { title: "Not available", body: error.message };
+  }
   if (error.code === "not_found") {
     return { title: "Not found", body: error.message };
   }

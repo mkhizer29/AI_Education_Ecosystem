@@ -295,6 +295,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * [E01] List published papers
+         * @description Only `published` papers. Pass `student_id` to include that student's saved progress.
+         */
+        get: operations["list_papers_api_v1_papers_get"];
+        put?: never;
+        /** [E01] Upload a PDF paper with its question map (stored as a draft) */
+        post: operations["upload_paper_api_v1_papers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E01] A student's saved session */
+        get: operations["get_session_api_v1_papers_sessions__session_id__get"];
+        /** [E01] Save page, zoom and changed answers (409 if another tab saved first) */
+        put: operations["save_session_api_v1_papers_sessions__session_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/{paper_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * [E01] A paper with its instructions and question map
+         * @description Students get published papers only. The uploading teacher can also open drafts.
+         */
+        get: operations["get_paper_api_v1_papers__paper_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/{paper_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E01] The paper's PDF (pdf papers only) */
+        get: operations["get_paper_file_api_v1_papers__paper_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/{paper_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [E01] Publish a draft (refused unless the licensing gate passes) */
+        post: operations["publish_paper_api_v1_papers__paper_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/{paper_id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * [E01] Start working on a paper, or resume the saved session
+         * @description 201 with a new session, or 200 with the student's existing one (same page, answers).
+         */
+        post: operations["start_session_api_v1_papers__paper_id__sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/practice/attempts": {
         parameters: {
             query?: never;
@@ -1219,6 +1332,25 @@ export interface components {
             /** Topic Id */
             topic_id?: string | null;
         };
+        /** Body_upload_paper_api_v1_papers_post */
+        Body_upload_paper_api_v1_papers_post: {
+            /**
+             * File
+             * @description The paper as a PDF.
+             */
+            file: string;
+            /**
+             * Metadata
+             * @description JSON `PaperMetadataInput`: title, source, question map, ...
+             */
+            metadata: string;
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+        };
         /** Body_upload_recording_api_v1_teacher_recordings_post */
         Body_upload_recording_api_v1_teacher_recordings_post: {
             /**
@@ -1656,7 +1788,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "bad_request" | "validation_error" | "not_found" | "conflict" | "not_implemented" | "ai_not_configured" | "service_unavailable" | "internal_error";
+            code: "bad_request" | "validation_error" | "forbidden" | "not_found" | "conflict" | "not_implemented" | "ai_not_configured" | "service_unavailable" | "internal_error";
             /** Details */
             details?: {
                 [key: string]: unknown;
@@ -2718,6 +2850,285 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** Paper */
+        Paper: {
+            /**
+             * Board Id
+             * @description Prefixed identifier: `board_...` (lowercase letters, digits, _).
+             * @example board_cambridge
+             */
+            board_id: string;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "structured";
+            /** Instructions */
+            instructions: string[];
+            /** Page Count */
+            page_count: number;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /** @description Set when the list was requested with a `student_id`. */
+            progress?: components["schemas"]["PaperProgress"] | null;
+            /** Question Count */
+            question_count: number;
+            /**
+             * Questions
+             * @description In paper order.
+             */
+            questions: components["schemas"]["PaperQuestion"][];
+            /**
+             * Series
+             * @description Set or session label, e.g. 'Practice set A'.
+             */
+            series: string;
+            source: components["schemas"]["PaperSource"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "withdrawn";
+            /**
+             * Subject Id
+             * @description Prefixed identifier: `subj_...` (lowercase letters, digits, _).
+             * @example subj_cambridge_igcse_mathematics
+             */
+            subject_id: string;
+            /** Title */
+            title: string;
+            /** Topic Ids */
+            topic_ids: string[];
+            /** Total Marks */
+            total_marks: number;
+        };
+        /** PaperAnswer */
+        PaperAnswer: {
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /** Text */
+            text: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+        };
+        /** PaperAnswerInput */
+        PaperAnswerInput: {
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /** Text */
+            text: string;
+        };
+        /** PaperList */
+        PaperList: {
+            /** Papers */
+            papers: components["schemas"]["PaperSummary"][];
+        };
+        /**
+         * PaperProgress
+         * @description A student's saved progress on one paper (shown on the paper list).
+         */
+        PaperProgress: {
+            /** Answered Count */
+            answered_count: number;
+            /** Current Page */
+            current_page: number;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+        };
+        /** PaperQuestion */
+        PaperQuestion: {
+            /** Marks */
+            marks: number;
+            /**
+             * Number
+             * @description As printed on the paper, e.g. '3' or '2(b)'.
+             */
+            number: string;
+            /**
+             * Page
+             * @description 1-based page the question starts on.
+             */
+            page: number;
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /**
+             * Prompt
+             * @description Question text. Always set for `structured` papers.
+             */
+            prompt?: string | null;
+            /** Prompt Latex */
+            prompt_latex?: string | null;
+            /**
+             * Question Id
+             * @description Linked curriculum question (enables checking in E03/E06).
+             */
+            question_id?: string | null;
+            /** @description Where the question sits on its page, for highlighting. */
+            region?: components["schemas"]["QuestionRegion"] | null;
+            /** Topic Id */
+            topic_id?: string | null;
+        };
+        /**
+         * PaperSession
+         * @description A student's working state on a paper. One per student and paper; reopening resumes it.
+         */
+        PaperSession: {
+            /** Answers */
+            answers: components["schemas"]["PaperAnswer"][];
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /** Current Page */
+            current_page: number;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /**
+             * Saved Pages
+             * @description Pages the student saved, ascending.
+             */
+            saved_pages: number[];
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+            /**
+             * Version
+             * @description Send back on save; a stale version gets 409.
+             */
+            version: number;
+            /**
+             * Zoom
+             * @description Percent of fit-to-width.
+             */
+            zoom: number;
+        };
+        /** PaperSource */
+        PaperSource: {
+            /**
+             * Attribution
+             * @description Who wrote or owns it.
+             */
+            attribution: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "original" | "licensed" | "permitted";
+            /**
+             * License
+             * @description License name. Required unless `original`.
+             */
+            license?: string | null;
+            /**
+             * Permission Reference
+             * @description Where the permission is recorded (e.g. 'Email from the board, 2026-10-02, kept in docs/permissions/'). Required unless `original`.
+             */
+            permission_reference?: string | null;
+        };
+        /** PaperSummary */
+        PaperSummary: {
+            /**
+             * Board Id
+             * @description Prefixed identifier: `board_...` (lowercase letters, digits, _).
+             * @example board_cambridge
+             */
+            board_id: string;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "structured";
+            /** Page Count */
+            page_count: number;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /** @description Set when the list was requested with a `student_id`. */
+            progress?: components["schemas"]["PaperProgress"] | null;
+            /** Question Count */
+            question_count: number;
+            /**
+             * Series
+             * @description Set or session label, e.g. 'Practice set A'.
+             */
+            series: string;
+            source: components["schemas"]["PaperSource"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "withdrawn";
+            /**
+             * Subject Id
+             * @description Prefixed identifier: `subj_...` (lowercase letters, digits, _).
+             * @example subj_cambridge_igcse_mathematics
+             */
+            subject_id: string;
+            /** Title */
+            title: string;
+            /** Topic Ids */
+            topic_ids: string[];
+            /** Total Marks */
+            total_marks: number;
+        };
         /** PersonalityProfile */
         PersonalityProfile: {
             /** Description */
@@ -2863,6 +3274,15 @@ export interface components {
             /** Provider */
             provider: string | null;
         };
+        /** PublishPaperRequest */
+        PublishPaperRequest: {
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+        };
         /** Qualification */
         Qualification: {
             /**
@@ -2950,6 +3370,16 @@ export interface components {
              * @example topic_simultaneous_linear_equations
              */
             topic_id: string;
+        };
+        /**
+         * QuestionRegion
+         * @description Vertical band of the page that holds the question, as fractions of the page height.
+         */
+        QuestionRegion: {
+            /** Bottom */
+            bottom: number;
+            /** Top */
+            top: number;
         };
         /** Recording */
         Recording: {
@@ -3127,6 +3557,34 @@ export interface components {
             /** Annotations */
             annotations: components["schemas"]["Annotation"][];
         };
+        /** SavePaperSessionRequest */
+        SavePaperSessionRequest: {
+            /**
+             * Answers
+             * @description Changed answers only; answers not listed are kept. Empty text clears one.
+             */
+            answers?: components["schemas"]["PaperAnswerInput"][];
+            /** Current Page */
+            current_page: number;
+            /**
+             * Save Page
+             * @description Mark this page as saved (the 'Save page' button).
+             */
+            save_page?: number | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Version
+             * @description The `version` this save is based on.
+             */
+            version: number;
+            /** Zoom */
+            zoom: number;
+        };
         /**
          * SpeakEvent
          * @description One spoken beat. Board events that follow it (until the next `speak`) belong to the same
@@ -3207,6 +3665,15 @@ export interface components {
             mode?: "adaptive" | "chat";
             /** @description Adaptive mode only. Defaults: supportive_friend, auto pace. */
             preferences?: components["schemas"]["TutorPreferences"] | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** StartPaperSessionRequest */
+        StartPaperSessionRequest: {
             /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
@@ -5332,6 +5799,497 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpsStatus"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_papers_api_v1_papers_get: {
+        parameters: {
+            query?: {
+                student_id?: string | null;
+                subject_id?: string | null;
+                topic_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_paper_api_v1_papers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_paper_api_v1_papers_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paper"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_session_api_v1_papers_sessions__session_id__get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperSession"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_session_api_v1_papers_sessions__session_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePaperSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperSession"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_paper_api_v1_papers__paper_id__get: {
+        parameters: {
+            query?: {
+                teacher_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `paper_...` (lowercase letters, digits, _). */
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paper"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_paper_file_api_v1_papers__paper_id__file_get: {
+        parameters: {
+            query?: {
+                teacher_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `paper_...` (lowercase letters, digits, _). */
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The paper PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publish_paper_api_v1_papers__paper_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `paper_...` (lowercase letters, digits, _). */
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishPaperRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paper"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_session_api_v1_papers__paper_id__sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `paper_...` (lowercase letters, digits, _). */
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPaperSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Resumed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperSession"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperSession"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Resource not found. */

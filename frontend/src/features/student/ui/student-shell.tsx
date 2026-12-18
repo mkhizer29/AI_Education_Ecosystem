@@ -41,11 +41,17 @@ const NAV: NavItem[] = [
     icon: icon("M9 4h6M9 4a2 2 0 0 0-2 2v0h10v0a2 2 0 0 0-2-2M7 6H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1M9 13l2 2 4-4"),
     match: (p) => p.startsWith("/student/practice"),
   },
+  {
+    href: "/student/papers",
+    label: "Past papers",
+    icon: icon("M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9 13h6M9 17h4"),
+    match: (p) => p.startsWith("/student/papers"),
+  },
 ];
 
 /**
  * Student app frame, matching the teacher workspace: airy canvas with a soft aurora wash and a
- * floating frosted-glass sidebar (Home, AI Tutor, Practice) with a glowing active item. Desktop:
+ * floating frosted-glass sidebar (Home, AI Tutor, Practice, Past papers) with a glowing active item. Desktop:
  * the sidebar stays put while the page scrolls. Phones: a glass top bar with icon tabs.
  */
 export function StudentShell({ children }: { children: ReactNode }) {

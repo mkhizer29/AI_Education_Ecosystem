@@ -1,0 +1,69 @@
+"""Past-paper studio (E01, FYP-28): papers, their question map and student sessions.
+
+New tables only: `create_all` adds them to an existing database, nothing needs a reset.
+"""
+
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base, TimestampMixin
+
+
+class PaperRow(TimestampMixin, Base):
+    __tablename__ = "papers"
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    title: Mapped[str] = mapped_column(String(300))
+    series: Mapped[str] = mapped_column(String(120))
+    board_id: Mapped[str] = mapped_column(ForeignKey("boards.id"), index=True)
+    subject_id: Mapped[str] = mapped_column(ForeignKey("subjects.id"), index=True)
+    topic_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    format: Mapped[str] = mapped_column(String(16))  # pdf | structured
+    status: Mapped[str] = mapped_column(String(16), index=True)  # draft | published | withdrawn
+    page_count: Mapped[int] = mapped_column(Integer)
+    duration_minutes: Mapped[int | None] = mapped_column(Integer)
+    instructions: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # PaperSource: kind, attribution, license, permission_reference.
+    source: Mapped[dict[str, Any]] = mapped_column(JSON)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), index=True)
+    # PDF papers only. `seed` files live in backend/seed/papers/, `uploads` under
+    # FILE_STORAGE_DIR. The path is relative to that root and never sent to clients.
+    file_root: Mapped[str | None] = mapped_column(String(16))
+    storage_path: Mapped[str | None] = mapped_column(String(500))
+    original_filename: Mapped[str | None] = mapped_column(String(300))
+    size_bytes: Mapped[int | None] = mapped_column(Integer)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PaperQuestionRow(Base):
+    __tablename__ = "paper_questions"
+
+    id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    paper_id: Mapped[str] = mapped_column(ForeignKey("papers.id"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    number: Mapped[str] = mapped_column(String(20))
+    page: Mapped[int] = mapped_column(Integer)
+    marks: Mapped[int] = mapped_column(Integer)
+    question_id: Mapped[str | None] = mapped_column(ForeignKey("questions.id"), index=True)
+    topic_id: Mapped[str | None] = mapped_column(ForeignKey("topics.id"))
+    prompt: Mapped[str | None] = mapped_column(Text)
+    prompt_latex: Mapped[str | None] = mapped_column(Text)
+    region: Mapped[dict[str, float] | None] = mapped_column(JSON)
+
+
+class PaperSessionRow(TimestampMixin, Base):
+    __tablename__ = "paper_sessions"
+    __table_args__ = (UniqueConstraint("paper_id", "student_id", name="uq_paper_session"),)
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    paper_id: Mapped[str] = mapped_column(ForeignKey("papers.id"), index=True)
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    current_page: Mapped[int] = mapped_column(Integer, default=1)
+    zoom: Mapped[int] = mapped_column(Integer, default=100)
+    # {paper_question_id: {"text": str, "updated_at": iso8601}}
+    answers: Mapped[dict[str, dict[str, str]]] = mapped_column(JSON, default=dict)
+    saved_pages: Mapped[list[int]] = mapped_column(JSON, default=list)
+    version: Mapped[int] = mapped_column(Integer, default=1)

@@ -1,0 +1,149 @@
+"""Past-paper studio endpoints (E01, FYP-28). Owner: Khizer. Logic lives in `service.py`."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, File, Form, Response, UploadFile
+from fastapi.responses import FileResponse
+
+from app.api.deps import AppSettings, DbSession
+from app.contracts.common import (
+    ErrorResponse,
+    PaperId,
+    PaperSessionId,
+    StudentId,
+    SubjectId,
+    TeacherId,
+    TopicId,
+)
+from app.contracts.papers import (
+    Paper,
+    PaperList,
+    PaperSession,
+    PublishPaperRequest,
+    SavePaperSessionRequest,
+    StartPaperSessionRequest,
+)
+from app.domains.papers import service
+
+router = APIRouter(prefix="/papers", tags=["papers"])
+
+FORBIDDEN = {
+    403: {"model": ErrorResponse, "description": "Paper not published with permission (S08)."}
+}
+CONFLICT = {409: {"model": ErrorResponse, "description": "Not possible in the current state."}}
+
+
+@router.get("", response_model=PaperList, summary="[E01] List published papers")
+def list_papers(
+    db: DbSession,
+    student_id: StudentId | None = None,
+    subject_id: SubjectId | None = None,
+    topic_id: TopicId | None = None,
+) -> PaperList:
+    """Only `published` papers. Pass `student_id` to include that student's saved progress."""
+    return service.list_papers(db, student_id=student_id, subject_id=subject_id, topic_id=topic_id)
+
+
+@router.post(
+    "",
+    response_model=Paper,
+    status_code=201,
+    summary="[E01] Upload a PDF paper with its question map (stored as a draft)",
+)
+def upload_paper(
+    db: DbSession,
+    settings: AppSettings,
+    file: Annotated[UploadFile, File(description="The paper as a PDF.")],
+    teacher_id: Annotated[TeacherId, Form()],
+    metadata: Annotated[
+        str, Form(description="JSON `PaperMetadataInput`: title, source, question map, ...")
+    ],
+) -> Paper:
+    return service.create_paper(
+        db,
+        settings,
+        source=file.file,
+        filename=file.filename,
+        content_type=file.content_type,
+        declared_size=file.size,
+        teacher_id=teacher_id,
+        metadata=metadata,
+    )
+
+
+@router.get(
+    "/{paper_id}",
+    response_model=Paper,
+    responses=FORBIDDEN,
+    summary="[E01] A paper with its instructions and question map",
+)
+def get_paper(paper_id: PaperId, db: DbSession, teacher_id: TeacherId | None = None) -> Paper:
+    """Students get published papers only. The uploading teacher can also open drafts."""
+    return service.get_paper(db, paper_id, teacher_id)
+
+
+@router.get(
+    "/{paper_id}/file",
+    response_class=FileResponse,
+    responses={200: {"description": "The paper PDF."}, **FORBIDDEN, **CONFLICT},
+    summary="[E01] The paper's PDF (pdf papers only)",
+)
+def get_paper_file(
+    paper_id: PaperId, db: DbSession, settings: AppSettings, teacher_id: TeacherId | None = None
+) -> FileResponse:
+    stored = service.get_paper_file(db, settings, paper_id, teacher_id)
+    return FileResponse(
+        stored.path,
+        media_type="application/pdf",
+        filename=stored.filename,
+        content_disposition_type="inline",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
+    )
+
+
+@router.post(
+    "/{paper_id}/publish",
+    response_model=Paper,
+    responses=FORBIDDEN,
+    summary="[E01] Publish a draft (refused unless the licensing gate passes)",
+)
+def publish_paper(paper_id: PaperId, body: PublishPaperRequest, db: DbSession) -> Paper:
+    return service.publish_paper(db, paper_id, body.teacher_id)
+
+
+@router.post(
+    "/{paper_id}/sessions",
+    response_model=PaperSession,
+    responses={200: {"model": PaperSession, "description": "Resumed."}, **FORBIDDEN},
+    status_code=201,
+    summary="[E01] Start working on a paper, or resume the saved session",
+)
+def start_session(
+    paper_id: PaperId, body: StartPaperSessionRequest, db: DbSession, response: Response
+) -> PaperSession:
+    """201 with a new session, or 200 with the student's existing one (same page, answers)."""
+    session, created = service.start_session(db, paper_id, body.student_id)
+    if not created:
+        response.status_code = 200
+    return session
+
+
+@router.get(
+    "/sessions/{session_id}",
+    response_model=PaperSession,
+    summary="[E01] A student's saved session",
+)
+def get_session(session_id: PaperSessionId, student_id: StudentId, db: DbSession) -> PaperSession:
+    return service.get_session(db, session_id, student_id)
+
+
+@router.put(
+    "/sessions/{session_id}",
+    response_model=PaperSession,
+    responses={**FORBIDDEN, **CONFLICT},
+    summary="[E01] Save page, zoom and changed answers (409 if another tab saved first)",
+)
+def save_session(
+    session_id: PaperSessionId, body: SavePaperSessionRequest, db: DbSession
+) -> PaperSession:
+    return service.save_session(db, session_id, body)

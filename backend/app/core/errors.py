@@ -68,6 +68,7 @@ def _envelope(status: int, code: ErrorCode, message: str, details: dict | None) 
 
 _HTTP_CODES: dict[int, ErrorCode] = {
     400: "bad_request",
+    403: "forbidden",
     404: "not_found",
     405: "bad_request",
     409: "conflict",

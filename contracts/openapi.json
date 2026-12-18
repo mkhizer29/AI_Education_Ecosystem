@@ -1016,6 +1016,38 @@
         "title": "Body_upload_document_api_v1_teacher_library_documents_post",
         "type": "object"
       },
+      "Body_upload_paper_api_v1_papers_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "The paper as a PDF.",
+            "title": "File",
+            "type": "string"
+          },
+          "metadata": {
+            "description": "JSON `PaperMetadataInput`: title, source, question map, ...",
+            "title": "Metadata",
+            "type": "string"
+          },
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "teacher_id",
+          "metadata"
+        ],
+        "title": "Body_upload_paper_api_v1_papers_post",
+        "type": "object"
+      },
       "Body_upload_recording_api_v1_teacher_recordings_post": {
         "properties": {
           "class_id": {
@@ -2149,6 +2181,7 @@
             "enum": [
               "bad_request",
               "validation_error",
+              "forbidden",
               "not_found",
               "conflict",
               "not_implemented",
@@ -4882,6 +4915,650 @@
         "title": "OpsStatus",
         "type": "object"
       },
+      "Paper": {
+        "additionalProperties": false,
+        "properties": {
+          "board_id": {
+            "description": "Prefixed identifier: `board_...` (lowercase letters, digits, _).",
+            "examples": [
+              "board_cambridge"
+            ],
+            "maxLength": 80,
+            "pattern": "^board_[a-z0-9_]+$",
+            "title": "Board Id",
+            "type": "string"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "format": {
+            "enum": [
+              "pdf",
+              "structured"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "instructions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Instructions",
+            "type": "array"
+          },
+          "page_count": {
+            "minimum": 1.0,
+            "title": "Page Count",
+            "type": "integer"
+          },
+          "paper_id": {
+            "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+            "examples": [
+              "paper_sle_sample_a"
+            ],
+            "maxLength": 80,
+            "pattern": "^paper_[a-z0-9_]+$",
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaperProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when the list was requested with a `student_id`."
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "questions": {
+            "description": "In paper order.",
+            "items": {
+              "$ref": "#/components/schemas/PaperQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "series": {
+            "description": "Set or session label, e.g. 'Practice set A'.",
+            "title": "Series",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/PaperSource"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject_id": {
+            "description": "Prefixed identifier: `subj_...` (lowercase letters, digits, _).",
+            "examples": [
+              "subj_cambridge_igcse_mathematics"
+            ],
+            "maxLength": 80,
+            "pattern": "^subj_[a-z0-9_]+$",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_ids": {
+            "items": {
+              "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+              "examples": [
+                "topic_simultaneous_linear_equations"
+              ],
+              "maxLength": 80,
+              "pattern": "^topic_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Topic Ids",
+            "type": "array"
+          },
+          "total_marks": {
+            "title": "Total Marks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paper_id",
+          "title",
+          "series",
+          "board_id",
+          "subject_id",
+          "topic_ids",
+          "format",
+          "status",
+          "page_count",
+          "question_count",
+          "total_marks",
+          "source",
+          "instructions",
+          "questions"
+        ],
+        "title": "Paper",
+        "type": "object"
+      },
+      "PaperAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "paper_question_id": {
+            "description": "Prefixed identifier: `pq_...` (lowercase letters, digits, _).",
+            "examples": [
+              "pq_paper_sle_sample_a_01"
+            ],
+            "maxLength": 80,
+            "pattern": "^pq_[a-z0-9_]+$",
+            "title": "Paper Question Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 5000,
+            "title": "Text",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paper_question_id",
+          "text",
+          "updated_at"
+        ],
+        "title": "PaperAnswer",
+        "type": "object"
+      },
+      "PaperAnswerInput": {
+        "additionalProperties": false,
+        "properties": {
+          "paper_question_id": {
+            "description": "Prefixed identifier: `pq_...` (lowercase letters, digits, _).",
+            "examples": [
+              "pq_paper_sle_sample_a_01"
+            ],
+            "maxLength": 80,
+            "pattern": "^pq_[a-z0-9_]+$",
+            "title": "Paper Question Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 5000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paper_question_id",
+          "text"
+        ],
+        "title": "PaperAnswerInput",
+        "type": "object"
+      },
+      "PaperList": {
+        "additionalProperties": false,
+        "properties": {
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/PaperSummary"
+            },
+            "title": "Papers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "papers"
+        ],
+        "title": "PaperList",
+        "type": "object"
+      },
+      "PaperProgress": {
+        "additionalProperties": false,
+        "description": "A student's saved progress on one paper (shown on the paper list).",
+        "properties": {
+          "answered_count": {
+            "title": "Answered Count",
+            "type": "integer"
+          },
+          "current_page": {
+            "title": "Current Page",
+            "type": "integer"
+          },
+          "session_id": {
+            "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+            "examples": [
+              "psn_2c3d4e5f6a7b8c9d"
+            ],
+            "maxLength": 80,
+            "pattern": "^psn_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "current_page",
+          "answered_count",
+          "updated_at"
+        ],
+        "title": "PaperProgress",
+        "type": "object"
+      },
+      "PaperQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "marks": {
+            "minimum": 1.0,
+            "title": "Marks",
+            "type": "integer"
+          },
+          "number": {
+            "description": "As printed on the paper, e.g. '3' or '2(b)'.",
+            "maxLength": 20,
+            "title": "Number",
+            "type": "string"
+          },
+          "page": {
+            "description": "1-based page the question starts on.",
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          },
+          "paper_question_id": {
+            "description": "Prefixed identifier: `pq_...` (lowercase letters, digits, _).",
+            "examples": [
+              "pq_paper_sle_sample_a_01"
+            ],
+            "maxLength": 80,
+            "pattern": "^pq_[a-z0-9_]+$",
+            "title": "Paper Question Id",
+            "type": "string"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Question text. Always set for `structured` papers.",
+            "title": "Prompt"
+          },
+          "prompt_latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Latex"
+          },
+          "question_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `q_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "q_sle_001"
+                ],
+                "maxLength": 80,
+                "pattern": "^q_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Linked curriculum question (enables checking in E03/E06).",
+            "title": "Question Id"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionRegion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the question sits on its page, for highlighting."
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "topic_simultaneous_linear_equations"
+                ],
+                "maxLength": 80,
+                "pattern": "^topic_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          }
+        },
+        "required": [
+          "paper_question_id",
+          "number",
+          "page",
+          "marks"
+        ],
+        "title": "PaperQuestion",
+        "type": "object"
+      },
+      "PaperSession": {
+        "additionalProperties": false,
+        "description": "A student's working state on a paper. One per student and paper; reopening resumes it.",
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/PaperAnswer"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "created_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current_page": {
+            "minimum": 1.0,
+            "title": "Current Page",
+            "type": "integer"
+          },
+          "paper_id": {
+            "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+            "examples": [
+              "paper_sle_sample_a"
+            ],
+            "maxLength": 80,
+            "pattern": "^paper_[a-z0-9_]+$",
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "saved_pages": {
+            "description": "Pages the student saved, ascending.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Saved Pages",
+            "type": "array"
+          },
+          "session_id": {
+            "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+            "examples": [
+              "psn_2c3d4e5f6a7b8c9d"
+            ],
+            "maxLength": 80,
+            "pattern": "^psn_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "description": "Send back on save; a stale version gets 409.",
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          },
+          "zoom": {
+            "description": "Percent of fit-to-width.",
+            "maximum": 300.0,
+            "minimum": 50.0,
+            "title": "Zoom",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "paper_id",
+          "student_id",
+          "current_page",
+          "zoom",
+          "answers",
+          "saved_pages",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PaperSession",
+        "type": "object"
+      },
+      "PaperSource": {
+        "additionalProperties": false,
+        "properties": {
+          "attribution": {
+            "description": "Who wrote or owns it.",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Attribution",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "original",
+              "licensed",
+              "permitted"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "License name. Required unless `original`.",
+            "title": "License"
+          },
+          "permission_reference": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the permission is recorded (e.g. 'Email from the board, 2026-10-02, kept in docs/permissions/'). Required unless `original`.",
+            "title": "Permission Reference"
+          }
+        },
+        "required": [
+          "kind",
+          "attribution"
+        ],
+        "title": "PaperSource",
+        "type": "object"
+      },
+      "PaperSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "board_id": {
+            "description": "Prefixed identifier: `board_...` (lowercase letters, digits, _).",
+            "examples": [
+              "board_cambridge"
+            ],
+            "maxLength": 80,
+            "pattern": "^board_[a-z0-9_]+$",
+            "title": "Board Id",
+            "type": "string"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "format": {
+            "enum": [
+              "pdf",
+              "structured"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "page_count": {
+            "minimum": 1.0,
+            "title": "Page Count",
+            "type": "integer"
+          },
+          "paper_id": {
+            "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+            "examples": [
+              "paper_sle_sample_a"
+            ],
+            "maxLength": 80,
+            "pattern": "^paper_[a-z0-9_]+$",
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaperProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when the list was requested with a `student_id`."
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "series": {
+            "description": "Set or session label, e.g. 'Practice set A'.",
+            "title": "Series",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/PaperSource"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject_id": {
+            "description": "Prefixed identifier: `subj_...` (lowercase letters, digits, _).",
+            "examples": [
+              "subj_cambridge_igcse_mathematics"
+            ],
+            "maxLength": 80,
+            "pattern": "^subj_[a-z0-9_]+$",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_ids": {
+            "items": {
+              "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+              "examples": [
+                "topic_simultaneous_linear_equations"
+              ],
+              "maxLength": 80,
+              "pattern": "^topic_[a-z0-9_]+$",
+              "type": "string"
+            },
+            "title": "Topic Ids",
+            "type": "array"
+          },
+          "total_marks": {
+            "title": "Total Marks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paper_id",
+          "title",
+          "series",
+          "board_id",
+          "subject_id",
+          "topic_ids",
+          "format",
+          "status",
+          "page_count",
+          "question_count",
+          "total_marks",
+          "source"
+        ],
+        "title": "PaperSummary",
+        "type": "object"
+      },
       "PersonalityProfile": {
         "additionalProperties": false,
         "properties": {
@@ -5287,6 +5964,26 @@
         "title": "ProviderStatus",
         "type": "object"
       },
+      "PublishPaperRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "teacher_id": {
+            "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+            "examples": [
+              "tch_demo_khan"
+            ],
+            "maxLength": 80,
+            "pattern": "^tch_[a-z0-9_]+$",
+            "title": "Teacher Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "teacher_id"
+        ],
+        "title": "PublishPaperRequest",
+        "type": "object"
+      },
       "Qualification": {
         "additionalProperties": false,
         "properties": {
@@ -5503,6 +6200,30 @@
           "questions"
         ],
         "title": "QuestionList",
+        "type": "object"
+      },
+      "QuestionRegion": {
+        "additionalProperties": false,
+        "description": "Vertical band of the page that holds the question, as fractions of the page height.",
+        "properties": {
+          "bottom": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Bottom",
+            "type": "number"
+          },
+          "top": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Top",
+            "type": "number"
+          }
+        },
+        "required": [
+          "top",
+          "bottom"
+        ],
+        "title": "QuestionRegion",
         "type": "object"
       },
       "Recording": {
@@ -5949,6 +6670,68 @@
         "title": "SaveAnnotationsRequest",
         "type": "object"
       },
+      "SavePaperSessionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "description": "Changed answers only; answers not listed are kept. Empty text clears one.",
+            "items": {
+              "$ref": "#/components/schemas/PaperAnswerInput"
+            },
+            "maxItems": 100,
+            "title": "Answers",
+            "type": "array"
+          },
+          "current_page": {
+            "minimum": 1.0,
+            "title": "Current Page",
+            "type": "integer"
+          },
+          "save_page": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mark this page as saved (the 'Save page' button).",
+            "title": "Save Page"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "version": {
+            "description": "The `version` this save is based on.",
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          },
+          "zoom": {
+            "maximum": 300.0,
+            "minimum": 50.0,
+            "title": "Zoom",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "student_id",
+          "version",
+          "current_page",
+          "zoom"
+        ],
+        "title": "SavePaperSessionRequest",
+        "type": "object"
+      },
       "SpeakEvent": {
         "additionalProperties": false,
         "description": "One spoken beat. Board events that follow it (until the next `speak`) belong to the same\nbeat: write them while this line is being said.",
@@ -6124,6 +6907,26 @@
           "context"
         ],
         "title": "StartLessonSessionRequest",
+        "type": "object"
+      },
+      "StartPaperSessionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id"
+        ],
+        "title": "StartPaperSessionRequest",
         "type": "object"
       },
       "StepCheckResult": {
@@ -10386,6 +11189,762 @@
         "summary": "[S07] System status: components, alerts, latency, AI usage and jobs",
         "tags": [
           "operations"
+        ]
+      }
+    },
+    "/api/v1/papers": {
+      "get": {
+        "description": "Only `published` papers. Pass `student_id` to include that student's saved progress.",
+        "operationId": "list_papers_api_v1_papers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "stu_demo_ali"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^stu_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Student Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `subj_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "subj_cambridge_igcse_mathematics"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^subj_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "topic_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "topic_simultaneous_linear_equations"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^topic_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Topic Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E01] List published papers",
+        "tags": [
+          "papers"
+        ]
+      },
+      "post": {
+        "operationId": "upload_paper_api_v1_papers_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_paper_api_v1_papers_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paper"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E01] Upload a PDF paper with its question map (stored as a draft)",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/api/v1/papers/sessions/{session_id}": {
+      "get": {
+        "operationId": "get_session_api_v1_papers_sessions__session_id__get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+              "examples": [
+                "psn_2c3d4e5f6a7b8c9d"
+              ],
+              "maxLength": 80,
+              "pattern": "^psn_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "in": "query",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E01] A student's saved session",
+        "tags": [
+          "papers"
+        ]
+      },
+      "put": {
+        "operationId": "save_session_api_v1_papers_sessions__session_id__put",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+              "examples": [
+                "psn_2c3d4e5f6a7b8c9d"
+              ],
+              "maxLength": 80,
+              "pattern": "^psn_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePaperSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Paper not published with permission (S08)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not possible in the current state."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E01] Save page, zoom and changed answers (409 if another tab saved first)",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/api/v1/papers/{paper_id}": {
+      "get": {
+        "description": "Students get published papers only. The uploading teacher can also open drafts.",
+        "operationId": "get_paper_api_v1_papers__paper_id__get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+              "examples": [
+                "paper_sle_sample_a"
+              ],
+              "maxLength": 80,
+              "pattern": "^paper_[a-z0-9_]+$",
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "teacher_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "tch_demo_khan"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^tch_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Teacher Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paper"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Paper not published with permission (S08)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E01] A paper with its instructions and question map",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/api/v1/papers/{paper_id}/file": {
+      "get": {
+        "operationId": "get_paper_file_api_v1_papers__paper_id__file_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+              "examples": [
+                "paper_sle_sample_a"
+              ],
+              "maxLength": 80,
+              "pattern": "^paper_[a-z0-9_]+$",
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "teacher_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `tch_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "tch_demo_khan"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^tch_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Teacher Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The paper PDF."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Paper not published with permission (S08)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not possible in the current state."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E01] The paper's PDF (pdf papers only)",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/api/v1/papers/{paper_id}/publish": {
+      "post": {
+        "operationId": "publish_paper_api_v1_papers__paper_id__publish_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+              "examples": [
+                "paper_sle_sample_a"
+              ],
+              "maxLength": 80,
+              "pattern": "^paper_[a-z0-9_]+$",
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPaperRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paper"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Paper not published with permission (S08)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E01] Publish a draft (refused unless the licensing gate passes)",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/api/v1/papers/{paper_id}/sessions": {
+      "post": {
+        "description": "201 with a new session, or 200 with the student's existing one (same page, answers).",
+        "operationId": "start_session_api_v1_papers__paper_id__sessions_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
+              "examples": [
+                "paper_sle_sample_a"
+              ],
+              "maxLength": 80,
+              "pattern": "^paper_[a-z0-9_]+$",
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPaperSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSession"
+                }
+              }
+            },
+            "description": "Resumed."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Paper not published with permission (S08)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E01] Start working on a paper, or resume the saved session",
+        "tags": [
+          "papers"
         ]
       }
     },

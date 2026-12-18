@@ -110,3 +110,14 @@ export type AssignmentTarget = Schemas["AssignmentTarget"];
 export type CreateRevisionAssignmentRequest = Schemas["CreateRevisionAssignmentRequest"];
 export type RevisionAssignment = Schemas["RevisionAssignment"];
 export type RevisionAssignmentList = Schemas["RevisionAssignmentList"];
+
+// Past-paper studio (E01, Khizer)
+export type Paper = Schemas["Paper"];
+export type PaperSummary = Schemas["PaperSummary"];
+export type PaperList = Schemas["PaperList"];
+export type PaperQuestion = Schemas["PaperQuestion"];
+export type PaperSource = Schemas["PaperSource"];
+export type PaperProgress = Schemas["PaperProgress"];
+export type PaperSession = Schemas["PaperSession"];
+export type PaperAnswer = Schemas["PaperAnswer"];
+export type SavePaperSessionRequest = Schemas["SavePaperSessionRequest"];

@@ -1,0 +1,358 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useState } from "react";
+
+import { API_BASE_URL } from "@/lib/config";
+import type { Paper, PaperQuestion } from "@/lib/api/types";
+import { DEMO } from "@/lib/demo";
+
+import { ErrorNotice, LoadingBlock } from "../ui/states";
+import {
+  answeredCount,
+  describeSaveStatus,
+  describeSource,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  questionForPage,
+  zoomIn,
+  zoomOut,
+} from "./paper-state";
+import { PdfPage, useContainerWidth, usePdfDocument } from "./pdf-page";
+import { StructuredPage } from "./structured-page";
+import { usePaperSession, type PaperSessionController } from "./use-paper-session";
+
+export function PaperWorkspaceRoute() {
+  const { paperId } = useParams<{ paperId: string }>();
+  return <PaperWorkspace paperId={paperId} studentId={DEMO.studentId} />;
+}
+
+/**
+ * Past-paper workspace (E01): the paper's pages on the left with page navigation and zoom, and
+ * the question map with an answer box for each question on the right. Page, zoom and answers are
+ * saved to the student's session, so leaving and coming back resumes exactly where they were.
+ */
+export function PaperWorkspace({ paperId, studentId }: { paperId: string; studentId: string }) {
+  const controller = usePaperSession(paperId, studentId);
+  const { load } = controller;
+
+  if (load.status === "loading") {
+    return (
+      <div className="rounded-3xl border border-border bg-surface p-6">
+        <LoadingBlock label="Opening paper" lines={6} />
+      </div>
+    );
+  }
+  if (load.status === "error") {
+    const blocked = load.error.code === "forbidden";
+    return (
+      <div className="mx-auto max-w-2xl space-y-4">
+        {blocked ? (
+          <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950">
+            <p className="font-semibold">This paper isn&apos;t available</p>
+            <p className="mt-1 text-sm">
+              It hasn&apos;t been published with permission to use it, so it can&apos;t be shown to
+              students. Pick another paper from the list.
+            </p>
+          </div>
+        ) : (
+          <ErrorNotice error={load.error} onRetry={controller.retryLoad} />
+        )}
+        <BackLink />
+      </div>
+    );
+  }
+  return <ReadyWorkspace paper={load.paper} controller={controller} />;
+}
+
+function BackLink() {
+  return (
+    <Link href="/student/papers" className="inline-flex text-sm font-semibold text-brand-700 hover:underline dark:text-brand-200">
+      ← All papers
+    </Link>
+  );
+}
+
+function ReadyWorkspace({ paper, controller }: { paper: Paper; controller: PaperSessionController }) {
+  const { page, zoom, status, session } = controller;
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const focus =
+    paper.questions.find((q) => q.paper_question_id === focusId && q.page === page) ??
+    questionForPage(paper.questions, page);
+  const source = describeSource(paper.source);
+  const pageSaved = session?.saved_pages.includes(page) ?? false;
+
+  const select = (q: PaperQuestion) => {
+    setFocusId(q.paper_question_id);
+    controller.setPage(q.page);
+  };
+
+  return (
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <BackLink />
+          <h1 className="mt-1 truncate font-display text-2xl font-extrabold tracking-tight">
+            {paper.title}
+          </h1>
+          <p className="text-sm text-muted">
+            {paper.series} · {paper.question_count} questions · {paper.total_marks} marks
+            {paper.duration_minutes ? ` · ${paper.duration_minutes} min` : ""}
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <span
+            title={source.detail}
+            className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-500/30"
+          >
+            {source.badge}
+          </span>
+          <span className="text-xs text-muted">{source.detail}</span>
+        </div>
+      </header>
+
+      <SaveBanner controller={controller} />
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <section aria-label="Paper pages" className="min-w-0 rounded-3xl border border-border bg-surface">
+          <Toolbar paper={paper} controller={controller} pageSaved={pageSaved} />
+          <PageViewer paper={paper} page={page} zoom={zoom} focus={focus} onSelect={select} />
+        </section>
+
+        <QuestionPanel
+          paper={paper}
+          controller={controller}
+          focusId={focus?.paper_question_id ?? null}
+          onSelect={select}
+        />
+      </div>
+      <p className="sr-only" aria-live="polite">
+        {describeSaveStatus(status)}
+      </p>
+    </div>
+  );
+}
+
+function SaveBanner({ controller }: { controller: PaperSessionController }) {
+  const { status } = controller;
+  if (status.kind === "conflict") {
+    return (
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+        <p className="text-sm">
+          <strong>Saved from another tab.</strong> This paper was changed somewhere else, so this
+          tab stopped saving to avoid overwriting newer answers.
+        </p>
+        <button type="button" onClick={() => void controller.reloadLatest()} className="rounded-full bg-amber-900 px-4 py-1.5 text-sm font-semibold text-white">
+          Load latest
+        </button>
+      </div>
+    );
+  }
+  if (status.kind === "error") {
+    return (
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-950">
+        <p className="text-sm">
+          <strong>Not saved.</strong> {status.message}
+        </p>
+        <button type="button" onClick={() => void controller.saveNow()} className="rounded-full bg-red-900 px-4 py-1.5 text-sm font-semibold text-white">
+          Try again
+        </button>
+      </div>
+    );
+  }
+  return null;
+}
+
+const toolButton =
+  "grid h-9 min-w-9 place-items-center rounded-full border border-border bg-[var(--surface)] px-2 text-sm font-semibold transition hover:bg-brand-50 disabled:opacity-40 disabled:hover:bg-transparent dark:hover:bg-white/5";
+
+function Toolbar({
+  paper,
+  controller,
+  pageSaved,
+}: {
+  paper: Paper;
+  controller: PaperSessionController;
+  pageSaved: boolean;
+}) {
+  const { page, zoom, status } = controller;
+  const [typed, setTyped] = useState<string | null>(null);
+
+  return (
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-t-3xl border-b border-border bg-surface/95 p-3 backdrop-blur">
+      <button type="button" className={toolButton} onClick={() => controller.setPage(page - 1)} disabled={page <= 1} aria-label="Previous page">
+        ‹
+      </button>
+      <label className="flex items-center gap-1.5 text-sm">
+        <span className="sr-only">Page number</span>
+        <input
+          inputMode="numeric"
+          value={typed ?? String(page)}
+          onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))}
+          onBlur={() => {
+            if (typed) controller.setPage(Number(typed));
+            setTyped(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+          }}
+          className="h-9 w-12 rounded-lg border border-border bg-[var(--surface)] text-center font-semibold"
+        />
+        <span className="text-muted">of {paper.page_count}</span>
+      </label>
+      <button type="button" className={toolButton} onClick={() => controller.setPage(page + 1)} disabled={page >= paper.page_count} aria-label="Next page">
+        ›
+      </button>
+
+      <span className="mx-1 h-6 w-px bg-border" aria-hidden />
+
+      <button type="button" className={toolButton} onClick={() => controller.setZoom(zoomOut(zoom))} disabled={zoom <= MIN_ZOOM} aria-label="Zoom out">
+        −
+      </button>
+      <span className="w-12 text-center text-sm font-semibold tabular-nums" aria-label={`Zoom ${zoom}%`}>
+        {zoom}%
+      </span>
+      <button type="button" className={toolButton} onClick={() => controller.setZoom(zoomIn(zoom))} disabled={zoom >= MAX_ZOOM} aria-label="Zoom in">
+        +
+      </button>
+      <button type="button" className={toolButton} onClick={() => controller.setZoom(100)} disabled={zoom === 100}>
+        Fit
+      </button>
+
+      <span className="ml-auto flex items-center gap-3">
+        <span className="hidden text-xs text-muted sm:inline">{describeSaveStatus(status)}</span>
+        <button
+          type="button"
+          onClick={() => void controller.savePage()}
+          disabled={status.kind === "saving" || status.kind === "conflict"}
+          className="rounded-full bg-brand-gradient px-4 py-1.5 text-sm font-semibold text-white shadow-glow disabled:opacity-50"
+        >
+          {pageSaved && status.kind === "saved" ? "Page saved ✓" : "Save page"}
+        </button>
+      </span>
+    </div>
+  );
+}
+
+function PageViewer({
+  paper,
+  page,
+  zoom,
+  focus,
+  onSelect,
+}: {
+  paper: Paper;
+  page: number;
+  zoom: number;
+  focus: PaperQuestion | null;
+  onSelect: (q: PaperQuestion) => void;
+}) {
+  const { ref, width } = useContainerWidth<HTMLDivElement>();
+  return (
+    <div className="max-h-[78vh] overflow-auto bg-neutral-100 p-4 dark:bg-black/20">
+      <div ref={ref} className="w-full">
+        {paper.format === "pdf" ? (
+          <PdfViewer paperId={paper.paper_id} page={page} zoom={zoom} width={width} focus={focus} />
+        ) : (
+          <StructuredPage paper={paper} pageNumber={page} zoom={zoom} availableWidth={width} focus={focus} onSelect={onSelect} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PdfViewer({
+  paperId,
+  page,
+  zoom,
+  width,
+  focus,
+}: {
+  paperId: string;
+  page: number;
+  zoom: number;
+  width: number;
+  focus: PaperQuestion | null;
+}) {
+  const url = `${API_BASE_URL}/api/v1/papers/${paperId}/file`;
+  const pdf = usePdfDocument(url);
+  if (pdf.status === "loading") return <LoadingBlock label="Loading the PDF" lines={8} />;
+  if (pdf.status === "error") {
+    return (
+      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+        <p className="font-semibold">The PDF could not be opened.</p>
+        <p className="mt-1">{pdf.message}</p>
+        <a href={url} target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold underline">
+          Open the PDF in a new tab
+        </a>
+      </div>
+    );
+  }
+  return <PdfPage doc={pdf.doc} pageNumber={page} zoom={zoom} availableWidth={width} focus={focus} />;
+}
+
+function QuestionPanel({
+  paper,
+  controller,
+  focusId,
+  onSelect,
+}: {
+  paper: Paper;
+  controller: PaperSessionController;
+  focusId: string | null;
+  onSelect: (q: PaperQuestion) => void;
+}) {
+  const { drafts, page } = controller;
+  return (
+    <aside aria-label="Questions" className="space-y-3 xl:sticky xl:top-4 xl:max-h-[86vh] xl:overflow-auto">
+      <div className="rounded-2xl border border-border bg-surface p-4">
+        <p className="text-sm font-bold">Questions</p>
+        <p className="text-xs text-muted">
+          {answeredCount(drafts)} of {paper.question_count} answered · tap a question to go to its page
+        </p>
+      </div>
+      <ol className="space-y-3">
+        {paper.questions.map((q) => {
+          const focused = q.paper_question_id === focusId;
+          const answered = (drafts[q.paper_question_id] ?? "").trim().length > 0;
+          return (
+            <li
+              key={q.paper_question_id}
+              className={`rounded-2xl border bg-surface p-4 transition ${
+                focused ? "border-brand-400 ring-2 ring-brand-400/40" : "border-border"
+              }`}
+            >
+              <button type="button" onClick={() => onSelect(q)} className="flex w-full items-center justify-between gap-2 text-left" aria-current={focused ? "step" : undefined}>
+                <span className="font-semibold">
+                  Question {q.number}
+                  <span className="ml-2 text-xs font-normal text-muted">
+                    {q.marks} {q.marks === 1 ? "mark" : "marks"} · page {q.page}
+                    {q.page === page ? " (open)" : ""}
+                  </span>
+                </span>
+                {answered && (
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-200">
+                    Answered
+                  </span>
+                )}
+              </button>
+              <label className="mt-2 block">
+                <span className="sr-only">Your answer to question {q.number}</span>
+                <textarea
+                  value={drafts[q.paper_question_id] ?? ""}
+                  onChange={(e) => controller.setAnswer(q.paper_question_id, e.target.value)}
+                  onFocus={() => onSelect(q)}
+                  maxLength={5000}
+                  rows={focused ? 5 : 2}
+                  placeholder="Your working and answer…"
+                  className="w-full resize-y rounded-xl border border-border bg-[var(--surface)] p-2.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-400/30"
+                />
+              </label>
+            </li>
+          );
+        })}
+      </ol>
+    </aside>
+  );
+}

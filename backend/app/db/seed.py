@@ -44,6 +44,7 @@ from app.db.models import (
     UserRow,
 )
 from app.db.session import create_db_engine, create_session_factory, init_db
+from app.domains.papers.seed import load_seed_papers, seed_papers
 
 logger = logging.getLogger("app.seed")
 
@@ -250,12 +251,15 @@ def seed_database(engine: Engine, *, reset: bool = False) -> bool:
 
         Base.metadata.drop_all(engine)
     init_db(engine)
+    papers = load_seed_papers(SEED_DIR)
     session = create_session_factory(engine)()
     try:
-        if is_seeded(session):
-            return False
-        write_seed(session, identities, curriculum)
-        return True
+        written = False
+        if not is_seeded(session):
+            write_seed(session, identities, curriculum)
+            written = True
+        # Papers (E01) are added to existing databases too, so no reset is needed for them.
+        return seed_papers(session, papers) > 0 or written
     finally:
         session.close()
 
