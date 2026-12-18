@@ -100,3 +100,31 @@ export function describeSource(source: PaperSource): { badge: string; detail: st
   const license = source.license ? ` · ${source.license}` : "";
   return { badge, detail: `© ${source.attribution}${license}` };
 }
+
+/**
+ * Which question a page's working belongs to (E02 snapshots): the only question on the page,
+ * or the one whose region holds most of the marked points (regions are fractions of the page
+ * height; points are page units with the given page height). Null when it can't be told.
+ */
+export function questionForMarks(
+  questions: PaperQuestion[],
+  page: number,
+  points: readonly (readonly [number, number])[],
+  pageHeight: number,
+): PaperQuestion | null {
+  const onPage = questionsOnPage(questions, page);
+  if (onPage.length <= 1) return onPage[0] ?? null;
+  let best: PaperQuestion | null = null;
+  let bestCount = 0;
+  for (const q of onPage) {
+    if (!q.region) continue;
+    const top = q.region.top * pageHeight;
+    const bottom = q.region.bottom * pageHeight;
+    const count = points.filter(([, y]) => y >= top && y <= bottom).length;
+    if (count > bestCount) {
+      best = q;
+      bestCount = count;
+    }
+  }
+  return best;
+}

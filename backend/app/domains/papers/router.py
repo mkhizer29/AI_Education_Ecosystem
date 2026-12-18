@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, Response, UploadFile
+from fastapi import APIRouter, File, Form, Path, Response, UploadFile
 from fastapi.responses import FileResponse
 
 from app.api.deps import AppSettings, DbSession
@@ -10,20 +10,27 @@ from app.contracts.common import (
     ErrorResponse,
     PaperId,
     PaperSessionId,
+    SnapshotId,
     StudentId,
     SubjectId,
     TeacherId,
     TopicId,
 )
 from app.contracts.papers import (
+    InkSnapshot,
+    InkSnapshotList,
     Paper,
+    PaperInk,
     PaperList,
+    PaperPageInk,
     PaperSession,
     PublishPaperRequest,
+    SavePageInkRequest,
     SavePaperSessionRequest,
     StartPaperSessionRequest,
+    SubmitInkSnapshotRequest,
 )
-from app.domains.papers import service
+from app.domains.papers import ink_service, service
 
 router = APIRouter(prefix="/papers", tags=["papers"])
 
@@ -147,3 +154,74 @@ def save_session(
     session_id: PaperSessionId, body: SavePaperSessionRequest, db: DbSession
 ) -> PaperSession:
     return service.save_session(db, session_id, body)
+
+
+# --- Annotation layer (E02) ---
+
+
+@router.get(
+    "/sessions/{session_id}/ink",
+    response_model=PaperInk,
+    summary="[E02] The student's marks on every page of the paper",
+)
+def get_ink(session_id: PaperSessionId, student_id: StudentId, db: DbSession) -> PaperInk:
+    return ink_service.get_ink(db, session_id, student_id)
+
+
+@router.put(
+    "/sessions/{session_id}/ink/{page}",
+    response_model=PaperPageInk,
+    responses={**FORBIDDEN, **CONFLICT},
+    summary="[E02] Replace one page's marks (409 if another tab saved first)",
+)
+def save_page_ink(
+    session_id: PaperSessionId,
+    page: Annotated[int, Path(ge=1, le=10_000)],
+    body: SavePageInkRequest,
+    db: DbSession,
+) -> PaperPageInk:
+    return ink_service.save_page(db, session_id, page, body)
+
+
+@router.post(
+    "/sessions/{session_id}/snapshots",
+    response_model=InkSnapshot,
+    status_code=201,
+    responses={**FORBIDDEN, **CONFLICT},
+    summary="[E02] Freeze a page's marks (and optional PNG) for interpretation",
+)
+def submit_snapshot(
+    session_id: PaperSessionId,
+    body: SubmitInkSnapshotRequest,
+    db: DbSession,
+    settings: AppSettings,
+) -> InkSnapshot:
+    return ink_service.submit_snapshot(db, settings, session_id, body)
+
+
+@router.get(
+    "/sessions/{session_id}/snapshots",
+    response_model=InkSnapshotList,
+    summary="[E02] Snapshots the student submitted, oldest first",
+)
+def list_snapshots(
+    session_id: PaperSessionId, student_id: StudentId, db: DbSession
+) -> InkSnapshotList:
+    return ink_service.list_snapshots(db, session_id, student_id)
+
+
+@router.get(
+    "/snapshots/{snapshot_id}/image",
+    response_class=FileResponse,
+    responses={200: {"description": "The submitted PNG."}, **CONFLICT},
+    summary="[E02] The page image submitted with a snapshot",
+)
+def snapshot_image(
+    snapshot_id: SnapshotId, student_id: StudentId, db: DbSession, settings: AppSettings
+) -> FileResponse:
+    image = ink_service.snapshot_image(db, settings, snapshot_id, student_id)
+    return FileResponse(
+        image.path,
+        media_type="image/png",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
+    )

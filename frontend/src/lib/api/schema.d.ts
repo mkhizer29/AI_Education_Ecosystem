@@ -334,6 +334,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/papers/sessions/{session_id}/ink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E02] The student's marks on every page of the paper */
+        get: operations["get_ink_api_v1_papers_sessions__session_id__ink_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/ink/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** [E02] Replace one page's marks (409 if another tab saved first) */
+        put: operations["save_page_ink_api_v1_papers_sessions__session_id__ink__page__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E02] Snapshots the student submitted, oldest first */
+        get: operations["list_snapshots_api_v1_papers_sessions__session_id__snapshots_get"];
+        put?: never;
+        /** [E02] Freeze a page's marks (and optional PNG) for interpretation */
+        post: operations["submit_snapshot_api_v1_papers_sessions__session_id__snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/snapshots/{snapshot_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E02] The page image submitted with a snapshot */
+        get: operations["snapshot_image_api_v1_papers_snapshots__snapshot_id__image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/papers/{paper_id}": {
         parameters: {
             query?: never;
@@ -2088,6 +2157,63 @@ export interface components {
              */
             verdict: "correct" | "partially_correct" | "incorrect" | "unclear";
         };
+        /**
+         * InkSnapshot
+         * @description A frozen copy of one page's marks, submitted for interpretation (E03 analysis).
+         */
+        InkSnapshot: {
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /** Has Image */
+            has_image: boolean;
+            /** Marks */
+            marks: components["schemas"]["PaperMark"][];
+            /** Page */
+            page: number;
+            /** Page Height */
+            page_height: number;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /** Paper Question Id */
+            paper_question_id?: string | null;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /**
+             * Snapshot Id
+             * @description Prefixed identifier: `snap_...` (lowercase letters, digits, _).
+             * @example snap_8d7c6b5a4f3e2d1c
+             */
+            snapshot_id: string;
+            /**
+             * Status
+             * @description E03 adds `analysed`; the snapshot itself never changes.
+             * @constant
+             */
+            status: "submitted";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** InkSnapshotList */
+        InkSnapshotList: {
+            /** Snapshots */
+            snapshots: components["schemas"]["InkSnapshot"][];
+        };
         /** JobStats */
         JobStats: {
             /** Active */
@@ -2936,10 +3062,87 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** PaperInk */
+        PaperInk: {
+            /**
+             * Pages
+             * @description Pages that have been saved, ascending.
+             */
+            pages: components["schemas"]["PaperPageInk"][];
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+        };
         /** PaperList */
         PaperList: {
             /** Papers */
             papers: components["schemas"]["PaperSummary"][];
+        };
+        /** PaperMark */
+        PaperMark: {
+            /** Color */
+            color: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pen" | "highlighter" | "underline" | "text";
+            /**
+             * Mark Id
+             * @description Generated by the client, unique within the session.
+             * @example mk_lq3x9a_12
+             */
+            mark_id: string;
+            /** Points */
+            points: [
+                number,
+                number
+            ][];
+            /**
+             * Text
+             * @description `text` marks only.
+             */
+            text?: string | null;
+            /**
+             * Width
+             * @description Stroke width in page units.
+             */
+            width: number;
+        };
+        /** PaperPageInk */
+        PaperPageInk: {
+            /**
+             * Marks
+             * @description In drawing order (later marks on top).
+             */
+            marks: components["schemas"]["PaperMark"][];
+            /** Page */
+            page: number;
+            /**
+             * Page Height
+             * @description Page height in page units when saved.
+             */
+            page_height: number;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+            /**
+             * Version
+             * @description Send back on save; a stale version gets 409.
+             */
+            version: number;
         };
         /**
          * PaperProgress
@@ -3557,6 +3760,24 @@ export interface components {
             /** Annotations */
             annotations: components["schemas"]["Annotation"][];
         };
+        /** SavePageInkRequest */
+        SavePageInkRequest: {
+            /** Marks */
+            marks: components["schemas"]["PaperMark"][];
+            /** Page Height */
+            page_height: number;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Version
+             * @description The page's current version; null for its first save.
+             */
+            version?: number | null;
+        };
         /** SavePaperSessionRequest */
         SavePaperSessionRequest: {
             /**
@@ -3959,6 +4180,27 @@ export interface components {
             syllabus_version?: string | null;
             /** Topics */
             topics: components["schemas"]["TopicSummary"][];
+        };
+        /** SubmitInkSnapshotRequest */
+        SubmitInkSnapshotRequest: {
+            /**
+             * Image Png Base64
+             * @description Optional PNG of the page with the marks drawn on it (for handwriting analysis, E03). At most 3 MB decoded.
+             */
+            image_png_base64?: string | null;
+            /** Page */
+            page: number;
+            /**
+             * Paper Question Id
+             * @description The question this working belongs to, if known.
+             */
+            paper_question_id?: string | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
         };
         /** SubmitStepRequest */
         SubmitStepRequest: {
@@ -6018,6 +6260,317 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_ink_api_v1_papers_sessions__session_id__ink_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperInk"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_page_ink_api_v1_papers_sessions__session_id__ink__page__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePageInkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperPageInk"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_snapshots_api_v1_papers_sessions__session_id__snapshots_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InkSnapshotList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_snapshot_api_v1_papers_sessions__session_id__snapshots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitInkSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InkSnapshot"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    snapshot_image_api_v1_papers_snapshots__snapshot_id__image_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `snap_...` (lowercase letters, digits, _). */
+                snapshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The submitted PNG. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Resource not found. */
             404: {

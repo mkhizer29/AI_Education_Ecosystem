@@ -57,6 +57,8 @@ WhiteboardActionId = _prefixed_id("wb", "wb_001")
 PaperId = _prefixed_id("paper", "paper_sle_sample_a")
 PaperQuestionId = _prefixed_id("pq", "pq_paper_sle_sample_a_01")
 PaperSessionId = _prefixed_id("psn", "psn_2c3d4e5f6a7b8c9d")
+MarkId = _prefixed_id("mk", "mk_lq3x9a_12")
+SnapshotId = _prefixed_id("snap", "snap_8d7c6b5a4f3e2d1c")
 
 Confidence = Annotated[float, Field(ge=0.0, le=1.0, description="0.0–1.0.")]
 UtcDateTime = Annotated[datetime, Field(description="ISO-8601 timestamp in UTC.")]

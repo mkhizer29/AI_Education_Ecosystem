@@ -17,7 +17,13 @@ from app.db.models.identity import ClassRow, EnrollmentRow, UserRow
 from app.db.models.instructor import LessonMessageRow, LessonSessionRow
 from app.db.models.library import LibraryDocumentRow, LibraryPassageRow
 from app.db.models.ops import AiCallRow
-from app.db.models.papers import PaperQuestionRow, PaperRow, PaperSessionRow
+from app.db.models.papers import (
+    PaperInkPageRow,
+    PaperInkSnapshotRow,
+    PaperQuestionRow,
+    PaperRow,
+    PaperSessionRow,
+)
 from app.db.models.practice import AttemptRow, AttemptStepRow, HintRow
 from app.db.models.teacher import (
     RecordingRow,
@@ -51,6 +57,8 @@ __all__ = [
     "LibraryDocumentRow",
     "LibraryPassageRow",
     "MisconceptionRow",
+    "PaperInkPageRow",
+    "PaperInkSnapshotRow",
     "PaperQuestionRow",
     "PaperRow",
     "PaperSessionRow",

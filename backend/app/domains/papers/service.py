@@ -175,7 +175,7 @@ def _paper(db: Session, paper_id: str) -> PaperRow:
     return row
 
 
-def _viewable(db: Session, paper_id: str, teacher_id: str | None) -> PaperRow:
+def viewable(db: Session, paper_id: str, teacher_id: str | None) -> PaperRow:
     """Published papers for everyone; drafts only for the teacher who uploaded them."""
     row = _paper(db, paper_id)
     if row.status == "published":
@@ -234,7 +234,7 @@ def list_papers(
 
 
 def get_paper(db: Session, paper_id: str, teacher_id: str | None = None) -> Paper:
-    return to_paper(db, _viewable(db, paper_id, teacher_id))
+    return to_paper(db, viewable(db, paper_id, teacher_id))
 
 
 @dataclass(frozen=True)
@@ -254,7 +254,7 @@ def _file_path(settings: Settings, row: PaperRow) -> Path:
 def get_paper_file(
     db: Session, settings: Settings, paper_id: str, teacher_id: str | None = None
 ) -> StoredPaperFile:
-    row = _viewable(db, paper_id, teacher_id)
+    row = viewable(db, paper_id, teacher_id)
     if row.format != "pdf":
         raise AppError(
             409,
@@ -473,7 +473,7 @@ def publish_paper(db: Session, paper_id: str, teacher_id: str) -> Paper:
 def start_session(db: Session, paper_id: str, student_id: str) -> tuple[PaperSession, bool]:
     """Resume the student's session on this paper, or start one. Returns (session, created)."""
     _check_user(db, student_id, "student", "student_id")
-    paper = _viewable(db, paper_id, None)
+    paper = viewable(db, paper_id, None)
     existing = db.scalar(
         select(PaperSessionRow).where(
             PaperSessionRow.paper_id == paper.id, PaperSessionRow.student_id == student_id
@@ -507,7 +507,7 @@ def start_session(db: Session, paper_id: str, student_id: str) -> tuple[PaperSes
     return _session_contract(db, row), True
 
 
-def _owned_session(db: Session, session_id: str, student_id: str) -> PaperSessionRow:
+def owned_session(db: Session, session_id: str, student_id: str) -> PaperSessionRow:
     row = db.get(PaperSessionRow, session_id)
     if row is None or row.student_id != student_id:
         raise not_found("Paper session", session_id)
@@ -515,7 +515,7 @@ def _owned_session(db: Session, session_id: str, student_id: str) -> PaperSessio
 
 
 def get_session(db: Session, session_id: str, student_id: str) -> PaperSession:
-    return _session_contract(db, _owned_session(db, session_id, student_id))
+    return _session_contract(db, owned_session(db, session_id, student_id))
 
 
 def _stale(row: PaperSessionRow | None) -> AppError:
@@ -528,8 +528,8 @@ def _stale(row: PaperSessionRow | None) -> AppError:
 
 
 def save_session(db: Session, session_id: str, body: SavePaperSessionRequest) -> PaperSession:
-    row = _owned_session(db, session_id, body.student_id)
-    paper = _viewable(db, row.paper_id, None)
+    row = owned_session(db, session_id, body.student_id)
+    paper = viewable(db, row.paper_id, None)
     if body.version != row.version:
         raise _stale(row)
     for field, page in (("current_page", body.current_page), ("save_page", body.save_page)):

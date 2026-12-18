@@ -88,7 +88,9 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  mocks.GET.mockReset().mockImplementation(() => ok(PAPER));
+  mocks.GET.mockReset().mockImplementation((path: string) =>
+    path.endsWith("/ink") ? ok({ session_id: "psn_0123456789abcdef", pages: [] }) : ok(PAPER),
+  );
   mocks.POST.mockReset();
   mocks.PUT.mockReset();
 });
@@ -163,7 +165,11 @@ describe("PaperWorkspace", () => {
     });
     expect(await screen.findByText(/Saved from another tab/)).toBeTruthy();
 
-    mocks.GET.mockImplementation(() => ok(session({ version: 3, current_page: 2 })));
+    mocks.GET.mockImplementation((path: string) =>
+      path.endsWith("/ink")
+        ? ok({ session_id: "psn_0123456789abcdef", pages: [] })
+        : ok(session({ version: 3, current_page: 2 })),
+    );
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Load latest" }));
     });
@@ -178,5 +184,58 @@ describe("PaperWorkspace", () => {
     render(<PaperWorkspace paperId="paper_board_past_paper_pending" studentId={STUDENT} />);
     expect(await screen.findByText("This paper isn't available")).toBeTruthy();
     expect(mocks.POST).not.toHaveBeenCalled();
+  });
+});
+
+describe("Annotation layer", () => {
+  const INK_PAGE = {
+    page: 1,
+    page_height: 1414,
+    version: 1,
+    updated_at: "2026-12-18T09:00:00Z",
+    marks: [
+      { mark_id: "mk_saved", kind: "pen", color: "#1f2937", width: 3, points: [[100, 100], [300, 120]], text: null, created_at: "2026-12-18T09:00:00Z" },
+      { mark_id: "mk_note", kind: "text", color: "#2563eb", width: 1, points: [[400, 300]], text: "check sign", created_at: "2026-12-18T09:00:00Z" },
+    ],
+  };
+
+  it("shows saved marks after reload, and undo/redo/clear save the page", async () => {
+    mocks.GET.mockImplementation((path: string) =>
+      path.endsWith("/ink") ? ok({ session_id: "psn_0123456789abcdef", pages: [INK_PAGE] }) : ok(PAPER),
+    );
+    mocks.POST.mockImplementation(() => ok(session(), 201));
+    mocks.PUT.mockImplementation((path: string, init: { body: Record<string, unknown> }) =>
+      path.includes("/ink/")
+        ? ok({ ...INK_PAGE, marks: init.body.marks, version: ((init.body.version as number) ?? 0) + 1 })
+        : ok(session()),
+    );
+    const { container } = render(<PaperWorkspace paperId={PAPER.paper_id} studentId={STUDENT} />);
+    await screen.findByLabelText("Your marks on page 1");
+    await waitFor(() => expect(container.querySelectorAll("svg[aria-label='Your marks on page 1'] path")).toHaveLength(1));
+    expect(screen.getByText("check sign")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear page" }));
+    expect(screen.queryByText("check sign")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByText("check sign")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+    expect(screen.queryByText("check sign")).toBeNull();
+
+    await waitFor(() => expect(mocks.PUT.mock.calls.some(([p]) => String(p).includes("/ink/"))).toBe(true), { timeout: 3000 });
+    const [, init] = mocks.PUT.mock.calls.find(([p]) => String(p).includes("/ink/"))!;
+    expect(init.params.path).toEqual({ session_id: "psn_0123456789abcdef", page: 1 });
+    expect(init.body).toMatchObject({ student_id: STUDENT, version: 1, marks: [] });
+  });
+
+  it("hides a layer without deleting it", async () => {
+    mocks.GET.mockImplementation((path: string) =>
+      path.endsWith("/ink") ? ok({ session_id: "psn_0123456789abcdef", pages: [INK_PAGE] }) : ok(PAPER),
+    );
+    mocks.POST.mockImplementation(() => ok(session(), 201));
+    render(<PaperWorkspace paperId={PAPER.paper_id} studentId={STUDENT} />);
+    expect(await screen.findByText("check sign")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Notes"));
+    expect(screen.queryByText("check sign")).toBeNull();
+    expect(mocks.PUT).not.toHaveBeenCalled();
   });
 });

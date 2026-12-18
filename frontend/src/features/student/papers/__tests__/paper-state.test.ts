@@ -7,6 +7,7 @@ import {
   changedAnswers,
   clampPage,
   describeSource,
+  questionForMarks,
   questionForPage,
   questionsOnPage,
   zoomIn,
@@ -47,6 +48,18 @@ describe("paper-state", () => {
     expect(questionForPage(QUESTIONS, 1)).toBeNull(); // cover page
     expect(questionForPage(QUESTIONS, 3)?.number).toBe("2"); // continues question 2
     expect(questionForPage(QUESTIONS, 4)?.number).toBe("3");
+  });
+
+  it("works out which question a page's marks belong to", () => {
+    const withRegions = [
+      { ...q(1, 2), region: { top: 0.05, bottom: 0.45 } },
+      { ...q(2, 2), region: { top: 0.46, bottom: 0.8 } },
+      q(3, 4),
+    ];
+    expect(questionForMarks(withRegions, 2, [[100, 300], [200, 320]], 1414)?.number).toBe("1");
+    expect(questionForMarks(withRegions, 2, [[100, 900]], 1414)?.number).toBe("2");
+    expect(questionForMarks(withRegions, 4, [[1, 1]], 1414)?.number).toBe("3"); // only one on the page
+    expect(questionForMarks(QUESTIONS, 2, [[1, 1]], 1414)).toBeNull(); // two questions, no regions
   });
 
   it("sends only changed answers, and clears blanked ones", () => {

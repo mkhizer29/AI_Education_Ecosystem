@@ -87,7 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.add_middleware(
         UploadSizeLimitMiddleware,
-        paths={"/api/v1/teacher/library/documents"},
+        paths={"/api/v1/teacher/library/documents", "/api/v1/papers"},
         max_file_mb=settings.max_document_mb,
     )
     app.add_middleware(RequestMiddleware, telemetry=telemetry)

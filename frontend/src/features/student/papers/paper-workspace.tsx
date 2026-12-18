@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { API_BASE_URL } from "@/lib/config";
 import type { Paper, PaperQuestion } from "@/lib/api/types";
@@ -15,12 +15,17 @@ import {
   describeSource,
   MAX_ZOOM,
   MIN_ZOOM,
+  questionForMarks,
   questionForPage,
   zoomIn,
   zoomOut,
 } from "./paper-state";
+import { InkSurface, type Pen } from "./ink-layer";
+import { PEN_COLORS, type Layer } from "./ink-model";
+import { InkToolbar } from "./ink-toolbar";
 import { PdfPage, useContainerWidth, usePdfDocument } from "./pdf-page";
 import { StructuredPage } from "./structured-page";
+import { usePaperInk } from "./use-paper-ink";
 import { usePaperSession, type PaperSessionController } from "./use-paper-session";
 
 export function PaperWorkspaceRoute() {
@@ -88,6 +93,18 @@ function ReadyWorkspace({ paper, controller }: { paper: Paper; controller: Paper
     controller.setPage(q.page);
   };
 
+  // Annotation layer (E02)
+  const ink = usePaperInk(session?.session_id ?? null, session?.student_id ?? "");
+  const [pen, setPen] = useState<Pen>({ tool: "read", color: PEN_COLORS[0] });
+  const [hidden, setHidden] = useState<ReadonlySet<Layer>>(new Set());
+  const toggleLayer = (layer: Layer) =>
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (next.has(layer)) next.delete(layer);
+      else next.add(layer);
+      return next;
+    });
+
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -117,7 +134,27 @@ function ReadyWorkspace({ paper, controller }: { paper: Paper; controller: Paper
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section aria-label="Paper pages" className="min-w-0 rounded-3xl border border-border bg-surface">
           <Toolbar paper={paper} controller={controller} pageSaved={pageSaved} />
-          <PageViewer paper={paper} page={page} zoom={zoom} focus={focus} onSelect={select} />
+          <InkToolbar
+            page={page}
+            pen={pen}
+            onPen={setPen}
+            hidden={hidden}
+            onToggleLayer={toggleLayer}
+            ink={ink}
+            question={(marks) => {
+              const chosen = paper.questions.find((q) => q.paper_question_id === focusId && q.page === page);
+              const box = document.querySelector<HTMLElement>(`[data-ink-page="${page}"]`)?.getBoundingClientRect();
+              const height = box && box.width ? (box.height / box.width) * 1000 : 1414;
+              return chosen ?? questionForMarks(paper.questions, page, marks.flatMap((m) => m.points), height);
+            }}
+          />
+          <PageViewer paper={paper} page={page} zoom={zoom} focus={focus} onSelect={select}>
+            {(content) => (
+              <InkSurface page={page} ink={ink} pen={pen} hidden={hidden}>
+                {content}
+              </InkSurface>
+            )}
+          </PageViewer>
         </section>
 
         <QuestionPanel
@@ -241,21 +278,25 @@ function PageViewer({
   zoom,
   focus,
   onSelect,
+  children,
 }: {
   paper: Paper;
   page: number;
   zoom: number;
   focus: PaperQuestion | null;
   onSelect: (q: PaperQuestion) => void;
+  children: (content: ReactNode) => ReactNode;
 }) {
   const { ref, width } = useContainerWidth<HTMLDivElement>();
   return (
     <div className="max-h-[78vh] overflow-auto bg-neutral-100 p-4 dark:bg-black/20">
       <div ref={ref} className="w-full">
         {paper.format === "pdf" ? (
-          <PdfViewer paperId={paper.paper_id} page={page} zoom={zoom} width={width} focus={focus} />
+          <PdfViewer paperId={paper.paper_id} page={page} zoom={zoom} width={width} focus={focus} wrap={children} />
         ) : (
-          <StructuredPage paper={paper} pageNumber={page} zoom={zoom} availableWidth={width} focus={focus} onSelect={onSelect} />
+          children(
+            <StructuredPage paper={paper} pageNumber={page} zoom={zoom} availableWidth={width} focus={focus} onSelect={onSelect} />,
+          )
         )}
       </div>
     </div>
@@ -268,12 +309,14 @@ function PdfViewer({
   zoom,
   width,
   focus,
+  wrap,
 }: {
   paperId: string;
   page: number;
   zoom: number;
   width: number;
   focus: PaperQuestion | null;
+  wrap: (content: ReactNode) => ReactNode;
 }) {
   const url = `${API_BASE_URL}/api/v1/papers/${paperId}/file`;
   const pdf = usePdfDocument(url);
@@ -289,7 +332,7 @@ function PdfViewer({
       </div>
     );
   }
-  return <PdfPage doc={pdf.doc} pageNumber={page} zoom={zoom} availableWidth={width} focus={focus} />;
+  return wrap(<PdfPage doc={pdf.doc} pageNumber={page} zoom={zoom} availableWidth={width} focus={focus} />);
 }
 
 function QuestionPanel({

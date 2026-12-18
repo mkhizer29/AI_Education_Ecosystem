@@ -1,4 +1,4 @@
-# Past-paper studio: exam-paper workspace (E01, FYP-28)
+# Past-paper studio: exam-paper workspace (E01, FYP-28) and annotation layer (E02, FYP-29)
 
 Owner: Khizer. Milestone M3 (E01–E07 share the branch `feat/m3-past-paper-studio`).
 
@@ -15,7 +15,7 @@ the same answers. Papers without a recorded permission are never shown to studen
 | Seed | `backend/seed/papers.json`, `backend/seed/papers/*.pdf`, loader `backend/app/domains/papers/seed.py` |
 | Sample PDF generator | `backend/app/scripts/make_sample_paper.py` |
 | UI | `frontend/src/features/student/papers/`, routes `/student/papers`, `/student/papers/[paperId]` |
-| Tests | `backend/tests/test_papers.py`, `frontend/src/features/student/papers/__tests__/` |
+| Tests | `backend/tests/test_papers.py`, `test_paper_ink.py`, `frontend/src/features/student/papers/__tests__/` |
 
 New dependency: `pdfjs-dist` (frontend) renders PDF pages on a canvas. It is loaded only when a PDF
 paper is opened. After pulling, run `npm run setup` (or `npm ci` in `frontend/`). The new tables
@@ -120,7 +120,71 @@ By hand, with `npm run dev:backend` and `npm run dev:frontend` running:
      http://localhost:8000/api/v1/papers/<paper_id>/publish     # 403: permission_reference missing
    ```
 
+## Annotation layer (E02, FYP-29)
+
+Students write and draw on the paper itself. The tools sit in a second toolbar row above the page:
+
+| Tool | What it makes |
+|---|---|
+| Select / scroll | Nothing: clicks go through to the page (default) |
+| Pen | Freehand handwriting or drawing (4 colours) |
+| Highlighter | Wide translucent stroke, always drawn under ink |
+| Underline | A straight, level line (drag from start to end) |
+| Text note | Typed text at the clicked point (Enter to place, Esc to cancel) |
+| Eraser | Removes any mark it touches; one drag is one undo step |
+
+Also **Undo / Redo** (per page, 100 steps), **Clear page** (undoable), and layer checkboxes (Ink,
+Highlights, Notes) that hide a layer without deleting it.
+
+**Alignment.** Marks are stored in page units: the page is 1000 wide and y uses the same units, so
+an A4 page is about 1414 tall. The overlay is an SVG with that viewBox laid exactly over the page,
+so marks stay on the same words at every zoom, after scrolling and after reload.
+
+**Saving.** Each page's marks are saved 1 s after the last change (and when the tab is hidden) with
+`PUT /papers/sessions/{id}/ink/{page}`, which replaces the page and carries its `version`. Another
+tab saving the same page first gives `409 stale_version`; the toolbar then shows
+"Page N marks changed in another tab · Load latest" and stops saving that page.
+
+**Snapshots for interpretation.** **Send my working** saves the page, then
+`POST /papers/sessions/{id}/snapshots` freezes a copy of its marks plus a PNG of the page with the
+marks drawn on it (1000 px wide; PDF pages include the printed paper). The snapshot is linked to the
+selected question, or the only question on the page, or the question whose region holds most of
+the marks. Snapshots never change afterwards; E03 reads them (`status` will gain `analysed`).
+
+Limits: 2000 marks per page, 4000 points per mark, 500 characters per note, 3 MB PNG.
+
+| Situation | Response |
+|---|---|
+| Mark malformed (text mark without text, underline without exactly 2 points, bad colour, point off the page) | 422 |
+| Two marks with the same `mark_id`, or a page past the end | 422 |
+| Another student's session or snapshot | 404 |
+| Paper withdrawn after the session started | 403 `paper_not_permitted` |
+| Snapshot of a page with no saved marks | 409 `no_marks` |
+| Snapshot image not base64 or not a PNG, or too large | 422 |
+
+Log events: `paper.ink_saved`, `paper.ink_snapshot_submitted`. Tables (new only):
+`paper_ink_pages`, `paper_ink_snapshots`. Code: `backend/app/domains/papers/ink_service.py`,
+`frontend/src/features/student/papers/ink-model.ts` (pure model: undo/redo, eraser, layers),
+`ink-layer.tsx` (overlay and PNG), `ink-toolbar.tsx`, `use-paper-ink.ts`. Tests:
+`backend/tests/test_paper_ink.py`, `frontend/src/features/student/papers/__tests__/ink-model.test.ts`
+and the annotation cases in `paper-workspace.test.tsx`.
+
+### E02 demo
+
+1. Open **Practice Set A (PDF)**, go to page 2. Pick **Highlighter** and drag over `2x + y = 7`;
+   pick **Pen** and write under question 1; pick **Text note**, click beside question 2, type
+   "check sign", press Enter. The toolbar shows "Marks saved".
+2. Change the zoom (−, +, Fit) and scroll: every mark stays on the same spot of the paper.
+3. Reload the page: the marks come back. Untick **Highlights**: the highlight hides, nothing is
+   deleted.
+4. **Undo** twice and **Redo** once; **Clear page**, then **Undo** brings everything back.
+5. Press **Send my working**: "Sent page 2 (question 1) for checking." The snapshot is listed by
+   `GET /api/v1/papers/sessions/<session_id>/snapshots?student_id=stu_demo_ali` and its PNG opens
+   at `/api/v1/papers/snapshots/<snapshot_id>/image?student_id=stu_demo_ali`.
+6. Exception case: on page 3 (no marks) the button is disabled; through the API the same request
+   returns `409 no_marks`.
+
 ## Later issues in M3
 
-E02 adds a stylus layer on top of these pages, E03 analyses the working in each answer, E05 adds a
+E03 analyses the working in each answer, E05 adds a
 timed exam mode to `PaperSession`, E06 marks linked questions, E07 lets teachers assign papers.

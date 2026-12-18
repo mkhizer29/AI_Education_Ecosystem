@@ -43,6 +43,7 @@ issue) — the request/response shape of 🚧 endpoints is final; only the behav
 | `doc_` `psg_` | library document, document passage | library service (T01) |
 | `asg_` | revision assignment | learning service (P15) |
 | `paper_` `pq_` `psn_` | exam paper, question on a paper, student paper session | seed data / papers service (E01) |
+| `mk_` `snap_` | annotation mark (client-generated), submitted annotation snapshot | client / papers service (E02) |
 | `wb_` | whiteboard action (unique within a message) | instructor service (P02) |
 
 Server-generated IDs use `prefix + 16 hex chars` — see `new_id()` in `backend/app/db/base.py`.
@@ -262,6 +263,11 @@ Students only ever get `published` papers; anything else is `403 forbidden`
 | POST | `/papers/{paper_id}/sessions` | `StartPaperSessionRequest` | `PaperSession` (201 new, 200 resumed) | ✅ |
 | GET | `/papers/sessions/{session_id}?student_id=` | – | `PaperSession` | ✅ |
 | PUT | `/papers/sessions/{session_id}` | `SavePaperSessionRequest` | `PaperSession` (409 `stale_version` if another tab saved first) | ✅ |
+| GET | `/papers/sessions/{session_id}/ink?student_id=` | – | `PaperInk` (E02: marks per page) | ✅ |
+| PUT | `/papers/sessions/{session_id}/ink/{page}` | `SavePageInkRequest` | `PaperPageInk` (replaces the page's marks; 409 `stale_version`) | ✅ |
+| POST | `/papers/sessions/{session_id}/snapshots` | `SubmitInkSnapshotRequest` | `InkSnapshot` (201; 409 `no_marks` on an empty page) | ✅ |
+| GET | `/papers/sessions/{session_id}/snapshots?student_id=` | – | `InkSnapshotList` | ✅ |
+| GET | `/papers/snapshots/{snapshot_id}/image?student_id=` | – | the submitted PNG | ✅ |
 
 ### Lesson plan and coverage — owner Khizer (T03)
 

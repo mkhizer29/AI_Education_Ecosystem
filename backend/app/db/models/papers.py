@@ -6,10 +6,10 @@ New tables only: `create_all` adds them to an existing database, nothing needs a
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TimestampMixin, utcnow
 
 
 class PaperRow(TimestampMixin, Base):
@@ -67,3 +67,37 @@ class PaperSessionRow(TimestampMixin, Base):
     answers: Mapped[dict[str, dict[str, str]]] = mapped_column(JSON, default=dict)
     saved_pages: Mapped[list[int]] = mapped_column(JSON, default=list)
     version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class PaperInkPageRow(Base):
+    """One page of a student's annotation layer (E02). Marks are replaced as a whole per save."""
+
+    __tablename__ = "paper_ink_pages"
+    __table_args__ = (UniqueConstraint("session_id", "page", name="uq_paper_ink_page"),)
+
+    id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("paper_sessions.id"), index=True)
+    page: Mapped[int] = mapped_column(Integer)
+    page_height: Mapped[float] = mapped_column(Float)
+    marks: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PaperInkSnapshotRow(Base):
+    """A submitted, immutable copy of a page's marks (E02), read by later analysis (E03)."""
+
+    __tablename__ = "paper_ink_snapshots"
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("paper_sessions.id"), index=True)
+    paper_id: Mapped[str] = mapped_column(ForeignKey("papers.id"), index=True)
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    page: Mapped[int] = mapped_column(Integer)
+    paper_question_id: Mapped[str | None] = mapped_column(ForeignKey("paper_questions.id"))
+    page_height: Mapped[float] = mapped_column(Float)
+    marks: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    # PNG under FILE_STORAGE_DIR (relative path), if the client sent one. Never sent to clients.
+    image_path: Mapped[str | None] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(16), default="submitted")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

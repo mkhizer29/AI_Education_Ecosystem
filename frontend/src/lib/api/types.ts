@@ -121,3 +121,7 @@ export type PaperProgress = Schemas["PaperProgress"];
 export type PaperSession = Schemas["PaperSession"];
 export type PaperAnswer = Schemas["PaperAnswer"];
 export type SavePaperSessionRequest = Schemas["SavePaperSessionRequest"];
+export type PaperMark = Schemas["PaperMark"];
+export type PaperPageInk = Schemas["PaperPageInk"];
+export type PaperInk = Schemas["PaperInk"];
+export type InkSnapshot = Schemas["InkSnapshot"];
