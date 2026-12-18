@@ -5,6 +5,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import type { Paper, PaperSession } from "@/lib/api/types";
 
+export type PaperMode = PaperSession["mode"];
+export type SessionSettings = { hints_allowed: boolean; instant_feedback: boolean };
+
 import { toApiError } from "../lib/use-api-query";
 import {
   changedAnswers,
@@ -27,8 +30,12 @@ type Load =
  * "Save page", and when the tab is hidden. Saves carry the session `version`; if another tab saved
  * first the server answers 409 and the workspace offers to load the latest copy instead of
  * overwriting it.
+ *
+ * E05: `mode` picks guided practice or a timed exam; each mode resumes its own unfinished
+ * attempt. Once an attempt is submitted (by the student, or when an exam's time runs out) it is
+ * read-only and `restart` starts the next attempt.
  */
-export function usePaperSession(paperId: string, studentId: string) {
+export function usePaperSession(paperId: string, studentId: string, mode: PaperMode = "guided") {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [session, setSession] = useState<PaperSession | null>(null);
@@ -62,7 +69,7 @@ export function usePaperSession(paperId: string, studentId: string) {
         const started = await unwrap(
           api.POST("/api/v1/papers/{paper_id}/sessions", {
             params: { path: { paper_id: paperId } },
-            body: { student_id: studentId },
+            body: { student_id: studentId, mode },
           }),
         );
         if (cancelled) return;
@@ -75,13 +82,29 @@ export function usePaperSession(paperId: string, studentId: string) {
     return () => {
       cancelled = true;
     };
-  }, [paperId, studentId, attempt, adopt]);
+  }, [paperId, studentId, mode, attempt, adopt]);
+
+  const refresh = useCallback(
+    async (base: PaperSession) => {
+      try {
+        const fresh = await unwrap(
+          api.GET("/api/v1/papers/sessions/{session_id}", {
+            params: { path: { session_id: base.session_id }, query: { student_id: base.student_id } },
+          }),
+        );
+        adopt(fresh);
+      } catch (err) {
+        setStatus({ kind: "error", message: toApiError(err).message });
+      }
+    },
+    [adopt],
+  );
 
   const save = useCallback(
     async (savePage?: number) => {
       const current = latest.current;
       const base = current.session;
-      if (!base || current.saving || current.conflict) return;
+      if (!base || current.saving || current.conflict || base.status !== "in_progress") return;
       const answers = changedAnswers(current.drafts, draftsFromAnswers(base.answers));
       const unchanged =
         answers.length === 0 &&
@@ -119,6 +142,9 @@ export function usePaperSession(paperId: string, studentId: string) {
         if (error.status === 409 && error.details?.reason === "stale_version") {
           latest.current.conflict = true;
           setStatus({ kind: "conflict" });
+        } else if (error.status === 409 && error.details?.reason === "submitted") {
+          // Time ran out (or another tab handed it in): show the submitted attempt.
+          void refresh(base);
         } else {
           setStatus({ kind: "error", message: error.message });
         }
@@ -126,7 +152,7 @@ export function usePaperSession(paperId: string, studentId: string) {
         latest.current.saving = false;
       }
     },
-    [],
+    [refresh],
   );
 
   // Autosave shortly after the last change.
@@ -181,17 +207,48 @@ export function usePaperSession(paperId: string, studentId: string) {
     /** After a conflict: load what the other tab saved (this tab's unsaved edits are dropped). */
     reloadLatest: async () => {
       const base = latest.current.session;
-      if (!base) return;
+      if (base) await refresh(base);
+    },
+    readOnly: session !== null && session.status !== "in_progress",
+    /** Save what's typed, then hand the attempt in. */
+    submit: async () => {
+      await save();
+      const base = latest.current.session;
+      if (!base || base.status !== "in_progress") return;
       try {
-        const fresh = await unwrap(
-          api.GET("/api/v1/papers/sessions/{session_id}", {
-            params: { path: { session_id: base.session_id }, query: { student_id: base.student_id } },
-          }),
+        adopt(
+          await unwrap(
+            api.POST("/api/v1/papers/sessions/{session_id}/submit", {
+              params: { path: { session_id: base.session_id } },
+              body: { student_id: base.student_id },
+            }),
+          ),
         );
-        adopt(fresh);
       } catch (err) {
         setStatus({ kind: "error", message: toApiError(err).message });
       }
+    },
+    /** Guided practice: turn hints or instant feedback on or off. */
+    updateSettings: async (settings: SessionSettings) => {
+      const base = latest.current.session;
+      if (!base) return;
+      try {
+        const next = await unwrap(
+          api.PUT("/api/v1/papers/sessions/{session_id}/settings", {
+            params: { path: { session_id: base.session_id } },
+            body: { student_id: base.student_id, settings },
+          }),
+        );
+        setSession(next);
+        latest.current.session = next;
+      } catch (err) {
+        setStatus({ kind: "error", message: toApiError(err).message });
+      }
+    },
+    /** After submitting: start the next attempt in the same mode. */
+    restart: () => {
+      setLoad({ status: "loading" });
+      setAttempt((n) => n + 1);
     },
   };
 }

@@ -65,8 +65,16 @@ class PaperQuestionRow(Base):
 
 
 class PaperSessionRow(TimestampMixin, Base):
+    """A student's attempt at a paper in one mode (E01; modes and attempts from E05).
+
+    E05 changed this table (mode, attempt, status, timing). It only exists on the M3 branch; a
+    database made before E05 needs `python -m app.scripts.reset_paper_tables` once.
+    """
+
     __tablename__ = "paper_sessions"
-    __table_args__ = (UniqueConstraint("paper_id", "student_id", name="uq_paper_session"),)
+    __table_args__ = (
+        UniqueConstraint("paper_id", "student_id", "mode", "attempt", name="uq_paper_session"),
+    )
 
     id: Mapped[str] = mapped_column(String(80), primary_key=True)
     paper_id: Mapped[str] = mapped_column(ForeignKey("papers.id"), index=True)
@@ -77,6 +85,15 @@ class PaperSessionRow(TimestampMixin, Base):
     answers: Mapped[dict[str, dict[str, str]]] = mapped_column(JSON, default=dict)
     saved_pages: Mapped[list[int]] = mapped_column(JSON, default=list)
     version: Mapped[int] = mapped_column(Integer, default=1)
+    mode: Mapped[str] = mapped_column(String(8), default="guided")
+    attempt: Mapped[int] = mapped_column(Integer, default=1)
+    status: Mapped[str] = mapped_column(String(16), default="in_progress")
+    # {"hints_allowed": bool, "instant_feedback": bool}
+    settings: Mapped[dict[str, bool]] = mapped_column(JSON, default=dict)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    submit_reason: Mapped[str | None] = mapped_column(String(16))
 
 
 class PaperInkPageRow(Base):

@@ -262,7 +262,7 @@ Students only ever get `published` papers; anything else is `403 forbidden`
 | GET | `/papers/{paper_id}/file?teacher_id=` | – | the PDF, inline (`pdf` papers; 409 for `structured`) | ✅ |
 | POST | `/papers` | multipart: `file` (PDF), `teacher_id`, `metadata` (JSON `PaperMetadataInput`) | `Paper` (201, `draft`) | ✅ |
 | POST | `/papers/{paper_id}/publish` | `PublishPaperRequest` | `Paper` (403 if the licensing gate fails) | ✅ |
-| POST | `/papers/{paper_id}/sessions` | `StartPaperSessionRequest` | `PaperSession` (201 new, 200 resumed) | ✅ |
+| POST | `/papers/{paper_id}/sessions` | `StartPaperSessionRequest` | `PaperSession` (201 new attempt, 200 resumed; E05 `mode`: guided or exam) | ✅ |
 | GET | `/papers/sessions/{session_id}?student_id=` | – | `PaperSession` | ✅ |
 | PUT | `/papers/sessions/{session_id}` | `SavePaperSessionRequest` | `PaperSession` (409 `stale_version` if another tab saved first) | ✅ |
 | GET | `/papers/sessions/{session_id}/ink?student_id=` | – | `PaperInk` (E02: marks per page) | ✅ |
@@ -276,6 +276,8 @@ Students only ever get `published` papers; anything else is `403 forbidden`
 | GET | `/papers/sessions/{session_id}/hints?student_id=&paper_question_id=` | – | `PaperHintList` | ✅ |
 | GET | `/papers/sessions/{session_id}/hint-preferences?student_id=` | – | `PaperHintPreferences` | ✅ |
 | PUT | `/papers/sessions/{session_id}/hint-preferences` | `UpdatePaperHintPreferences` | `PaperHintPreferences` | ✅ |
+| POST | `/papers/sessions/{session_id}/submit` | `SubmitPaperSessionRequest` | `PaperSession` (E05; submitted, idempotent) | ✅ |
+| PUT | `/papers/sessions/{session_id}/settings` | `UpdatePaperSessionSettings` | `PaperSession` (E05, guided only; 409 `exam_mode`) | ✅ |
 
 ### Lesson plan and coverage — owner Khizer (T03)
 

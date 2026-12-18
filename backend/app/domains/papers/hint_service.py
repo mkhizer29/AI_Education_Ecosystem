@@ -40,6 +40,7 @@ from app.db.models import (
     PaperHintPrefsRow,
     PaperHintRow,
     PaperQuestionRow,
+    PaperSessionRow,
 )
 from app.domains.learning import curriculum_service
 from app.domains.learning.hint_generator import (
@@ -263,6 +264,9 @@ def checkpoint_hint(
     """Offer a gentle hint with an analysis that found a wrong step. Caller commits."""
     if analysis.status != "analysed" or analysis.result.get("first_divergence") is None:
         return None
+    session = db.get(PaperSessionRow, analysis.session_id)
+    if session is None or not service.settings_of(session).hints_allowed:
+        return None
     prefs = _prefs(analysis.session_id, _prefs_row(db, analysis.session_id))
     if prefs.muted or prefs.snoozed_until is not None:
         return None
@@ -272,6 +276,12 @@ def checkpoint_hint(
 
 def request_hint(db: Session, session_id: str, body: RequestPaperHint) -> PaperHint:
     session = service.owned_session(db, session_id, body.student_id)
+    if not service.settings_of(session).hints_allowed:
+        raise _conflict(
+            "Hints are off" + (" in an exam." if session.mode == "exam" else " for this practice."),
+            "hints_off",
+            mode=session.mode,
+        )
     service.viewable(db, session.paper_id, None)
     analysis = db.get(PaperAnalysisRow, body.analysis_id)
     if analysis is None or analysis.session_id != session_id:

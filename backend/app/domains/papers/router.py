@@ -37,7 +37,9 @@ from app.contracts.papers import (
     SavePaperSessionRequest,
     StartPaperSessionRequest,
     SubmitInkSnapshotRequest,
+    SubmitPaperSessionRequest,
     UpdatePaperHintPreferences,
+    UpdatePaperSessionSettings,
 )
 from app.domains.papers import analysis_service, hint_service, ink_service, service
 from app.domains.papers.recognition import HandwritingRecognizer, build_recognizer
@@ -147,7 +149,7 @@ def start_session(
     paper_id: PaperId, body: StartPaperSessionRequest, db: DbSession, response: Response
 ) -> PaperSession:
     """201 with a new session, or 200 with the student's existing one (same page, answers)."""
-    session, created = service.start_session(db, paper_id, body.student_id)
+    session, created = service.start_session(db, paper_id, body)
     if not created:
         response.status_code = 200
     return session
@@ -172,6 +174,29 @@ def save_session(
     session_id: PaperSessionId, body: SavePaperSessionRequest, db: DbSession
 ) -> PaperSession:
     return service.save_session(db, session_id, body)
+
+
+@router.post(
+    "/sessions/{session_id}/submit",
+    response_model=PaperSession,
+    summary="[E05] Hand the attempt in (no more edits; checks and review open up)",
+)
+def submit_session(
+    session_id: PaperSessionId, body: SubmitPaperSessionRequest, db: DbSession
+) -> PaperSession:
+    return service.submit_session(db, session_id, body.student_id)
+
+
+@router.put(
+    "/sessions/{session_id}/settings",
+    response_model=PaperSession,
+    responses=CONFLICT,
+    summary="[E05] Guided practice: turn hints and instant feedback on or off",
+)
+def update_session_settings(
+    session_id: PaperSessionId, body: UpdatePaperSessionSettings, db: DbSession
+) -> PaperSession:
+    return service.update_settings(db, session_id, body)
 
 
 # --- Annotation layer (E02) ---

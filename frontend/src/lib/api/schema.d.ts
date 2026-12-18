@@ -422,6 +422,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/papers/sessions/{session_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** [E05] Guided practice: turn hints and instant feedback on or off */
+        put: operations["update_session_settings_api_v1_papers_sessions__session_id__settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/papers/sessions/{session_id}/snapshots": {
         parameters: {
             query?: never;
@@ -434,6 +451,23 @@ export interface paths {
         put?: never;
         /** [E02] Freeze a page's marks (and optional PNG) for interpretation */
         post: operations["submit_snapshot_api_v1_papers_sessions__session_id__snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [E05] Hand the attempt in (no more edits; checks and review open up) */
+        post: operations["submit_session_api_v1_papers_sessions__session_id__submit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3435,11 +3469,23 @@ export interface components {
             /** Current Page */
             current_page: number;
             /**
+             * Mode
+             * @default guided
+             * @enum {string}
+             */
+            mode: "guided" | "exam";
+            /**
              * Session Id
              * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
              * @example psn_2c3d4e5f6a7b8c9d
              */
             session_id: string;
+            /**
+             * Status
+             * @default in_progress
+             * @enum {string}
+             */
+            status: "in_progress" | "submitted";
             /**
              * Updated At
              * Format: date-time
@@ -3492,6 +3538,12 @@ export interface components {
             /** Answers */
             answers: components["schemas"]["PaperAnswer"][];
             /**
+             * Attempt
+             * @description 1, 2, ... per paper, student and mode.
+             * @default 1
+             */
+            attempt: number;
+            /**
              * Created At
              * Format: date-time
              * @description ISO-8601 timestamp in UTC.
@@ -3499,6 +3551,17 @@ export interface components {
             created_at: string;
             /** Current Page */
             current_page: number;
+            /**
+             * Deadline At
+             * @description Exam only.
+             */
+            deadline_at?: string | null;
+            /**
+             * Mode
+             * @default guided
+             * @enum {string}
+             */
+            mode: "guided" | "exam";
             /**
              * Paper Id
              * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
@@ -3516,12 +3579,34 @@ export interface components {
              * @example psn_2c3d4e5f6a7b8c9d
              */
             session_id: string;
+            settings?: components["schemas"]["PaperSessionSettings"];
+            /**
+             * Started At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            started_at: string;
+            /**
+             * Status
+             * @default in_progress
+             * @enum {string}
+             */
+            status: "in_progress" | "submitted";
             /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
              * @example stu_demo_ali
              */
             student_id: string;
+            /** Submit Reason */
+            submit_reason?: ("student" | "time_up") | null;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /**
+             * Time Remaining Seconds
+             * @description Exam in progress only, from the server's clock.
+             */
+            time_remaining_seconds?: number | null;
             /**
              * Updated At
              * Format: date-time
@@ -3538,6 +3623,24 @@ export interface components {
              * @description Percent of fit-to-width.
              */
             zoom: number;
+        };
+        /**
+         * PaperSessionSettings
+         * @description Guided practice options. An exam always has both off.
+         */
+        PaperSessionSettings: {
+            /**
+             * Hints Allowed
+             * @description Hints offered and on request (E04).
+             * @default true
+             */
+            hints_allowed: boolean;
+            /**
+             * Instant Feedback
+             * @description 'Check my working' while practising (E03). Off = feedback after submitting.
+             * @default true
+             */
+            instant_feedback: boolean;
         };
         /** PaperSource */
         PaperSource: {
@@ -4251,6 +4354,15 @@ export interface components {
         /** StartPaperSessionRequest */
         StartPaperSessionRequest: {
             /**
+             * Mode
+             * @description Resumes the student's unfinished session in this mode, or starts the next attempt (an exam needs the paper's `duration_minutes`).
+             * @default guided
+             * @enum {string}
+             */
+            mode: "guided" | "exam";
+            /** @description Guided only; ignored when resuming. */
+            settings?: components["schemas"]["PaperSessionSettings"] | null;
+            /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
              * @example stu_demo_ali
@@ -4565,6 +4677,15 @@ export interface components {
              * @description The question this working belongs to, if known.
              */
             paper_question_id?: string | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** SubmitPaperSessionRequest */
+        SubmitPaperSessionRequest: {
             /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
@@ -5218,6 +5339,16 @@ export interface components {
              * @description 0 ends a snooze.
              */
             snooze_minutes?: number | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** UpdatePaperSessionSettings */
+        UpdatePaperSessionSettings: {
+            settings: components["schemas"]["PaperSessionSettings"];
             /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
@@ -7179,6 +7310,69 @@ export interface operations {
             };
         };
     };
+    update_session_settings_api_v1_papers_sessions__session_id__settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePaperSessionSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperSession"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_snapshots_api_v1_papers_sessions__session_id__snapshots_get: {
         parameters: {
             query: {
@@ -7277,6 +7471,60 @@ export interface operations {
             };
             /** @description Not possible in the current state. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_session_api_v1_papers_sessions__session_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitPaperSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperSession"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

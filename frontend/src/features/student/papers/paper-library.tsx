@@ -79,15 +79,25 @@ function PaperCard({ paper }: { paper: PaperSummary }) {
       <div className="mt-auto flex items-center justify-between gap-2 pt-4">
         <span className="text-xs text-muted">
           {progress
-            ? `${progress.answered_count} of ${paper.question_count} answered · page ${progress.current_page}`
+            ? `${progress.mode === "exam" ? "Exam" : "Practice"}${progress.status === "submitted" ? " submitted" : ""} · ${progress.answered_count} of ${paper.question_count} answered`
             : "Not started"}
         </span>
-        <Link
-          href={`/student/papers/${paper.paper_id}`}
-          className="rounded-full bg-brand-gradient px-4 py-1.5 text-sm font-semibold text-white shadow-glow"
-        >
-          {progress ? "Continue" : "Open"}
-        </Link>
+        <span className="flex flex-wrap justify-end gap-2">
+          {paper.duration_minutes ? (
+            <Link
+              href={`/student/papers/${paper.paper_id}?mode=exam`}
+              className="rounded-full border border-brand-400 px-3 py-1.5 text-sm font-semibold text-brand-700 dark:text-brand-200"
+            >
+              {progress?.mode === "exam" && progress.status === "in_progress" ? "Resume exam" : "Timed exam"}
+            </Link>
+          ) : null}
+          <Link
+            href={`/student/papers/${paper.paper_id}`}
+            className="rounded-full bg-brand-gradient px-4 py-1.5 text-sm font-semibold text-white shadow-glow"
+          >
+            {progress?.mode === "guided" && progress.status === "in_progress" ? "Continue" : "Practise"}
+          </Link>
+        </span>
       </div>
     </li>
   );

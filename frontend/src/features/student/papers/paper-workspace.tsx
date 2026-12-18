@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { API_BASE_URL } from "@/lib/config";
@@ -24,15 +24,17 @@ import {
 import { InkSurface, type Pen } from "./ink-layer";
 import { PEN_COLORS, type Layer } from "./ink-model";
 import { InkToolbar } from "./ink-toolbar";
+import { ModeBar, useCountdown } from "./mode-bar";
 import { PdfPage, useContainerWidth, usePdfDocument } from "./pdf-page";
 import { StructuredPage } from "./structured-page";
 import { usePaperAnalysis, type PaperAnalysisController } from "./use-paper-analysis";
 import { usePaperInk } from "./use-paper-ink";
-import { usePaperSession, type PaperSessionController } from "./use-paper-session";
+import { usePaperSession, type PaperMode, type PaperSessionController } from "./use-paper-session";
 
 export function PaperWorkspaceRoute() {
   const { paperId } = useParams<{ paperId: string }>();
-  return <PaperWorkspace paperId={paperId} studentId={DEMO.studentId} />;
+  const mode: PaperMode = useSearchParams().get("mode") === "exam" ? "exam" : "guided";
+  return <PaperWorkspace paperId={paperId} studentId={DEMO.studentId} mode={mode} />;
 }
 
 /**
@@ -40,8 +42,16 @@ export function PaperWorkspaceRoute() {
  * the question map with an answer box for each question on the right. Page, zoom and answers are
  * saved to the student's session, so leaving and coming back resumes exactly where they were.
  */
-export function PaperWorkspace({ paperId, studentId }: { paperId: string; studentId: string }) {
-  const controller = usePaperSession(paperId, studentId);
+export function PaperWorkspace({
+  paperId,
+  studentId,
+  mode = "guided",
+}: {
+  paperId: string;
+  studentId: string;
+  mode?: PaperMode;
+}) {
+  const controller = usePaperSession(paperId, studentId, mode);
   const { load } = controller;
 
   if (load.status === "loading") {
@@ -110,6 +120,14 @@ function ReadyWorkspace({ paper, controller }: { paper: Paper; controller: Paper
   // Step-aware checking (E03)
   const analysis = usePaperAnalysis(session?.session_id ?? null, session?.student_id ?? "");
 
+  // Modes (E05): an exam has no checks or hints until it is submitted; a submitted attempt is
+  // read-only, with checking open for review.
+  const readOnly = controller.readOnly;
+  const feedbackAllowed = readOnly || (session?.settings?.instant_feedback ?? true);
+  const hintsAllowed = session?.settings?.hints_allowed ?? true;
+  const secondsLeft = useCountdown(session, () => void controller.submit());
+  const activePen: Pen = readOnly ? { tool: "read", color: pen.color } : pen;
+
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -135,10 +153,20 @@ function ReadyWorkspace({ paper, controller }: { paper: Paper; controller: Paper
       </header>
 
       <SaveBanner controller={controller} />
+      {session && (
+        <ModeBar
+          session={session}
+          secondsLeft={secondsLeft}
+          onSubmit={() => void controller.submit()}
+          onSettings={(next) => void controller.updateSettings(next)}
+          onRestart={controller.restart}
+        />
+      )}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section aria-label="Paper pages" className="min-w-0 rounded-3xl border border-border bg-surface">
           <Toolbar paper={paper} controller={controller} pageSaved={pageSaved} />
+          {!readOnly && (
           <InkToolbar
             page={page}
             pen={pen}
@@ -157,10 +185,12 @@ function ReadyWorkspace({ paper, controller }: { paper: Paper; controller: Paper
               setFocusId(target.paper_question_id);
               void analysis.checkHandwriting(target.paper_question_id, snapshotId);
             }}
+            canSend={feedbackAllowed}
           />
+          )}
           <PageViewer paper={paper} page={page} zoom={zoom} focus={focus} onSelect={select}>
             {(content) => (
-              <InkSurface page={page} ink={ink} pen={pen} hidden={hidden}>
+              <InkSurface page={page} ink={ink} pen={activePen} hidden={hidden}>
                 {content}
               </InkSurface>
             )}
@@ -173,6 +203,8 @@ function ReadyWorkspace({ paper, controller }: { paper: Paper; controller: Paper
           focusId={focus?.paper_question_id ?? null}
           onSelect={select}
           analysis={analysis}
+          feedbackAllowed={feedbackAllowed}
+          hintsAllowed={hintsAllowed}
         />
       </div>
       <p className="sr-only" aria-live="polite">
@@ -273,7 +305,7 @@ function Toolbar({
         <button
           type="button"
           onClick={() => void controller.savePage()}
-          disabled={status.kind === "saving" || status.kind === "conflict"}
+          disabled={controller.readOnly || status.kind === "saving" || status.kind === "conflict"}
           className="rounded-full bg-brand-gradient px-4 py-1.5 text-sm font-semibold text-white shadow-glow disabled:opacity-50"
         >
           {pageSaved && status.kind === "saved" ? "Page saved ✓" : "Save page"}
@@ -352,12 +384,16 @@ function QuestionPanel({
   focusId,
   onSelect,
   analysis,
+  feedbackAllowed,
+  hintsAllowed,
 }: {
   paper: Paper;
   controller: PaperSessionController;
   focusId: string | null;
   onSelect: (q: PaperQuestion) => void;
   analysis: PaperAnalysisController;
+  feedbackAllowed: boolean;
+  hintsAllowed: boolean;
 }) {
   const { drafts, page } = controller;
   return (
@@ -367,7 +403,7 @@ function QuestionPanel({
         <p className="text-xs text-muted">
           {answeredCount(drafts)} of {paper.question_count} answered · tap a question to go to its page
         </p>
-        {analysis.prefs && (
+        {analysis.prefs && hintsAllowed && !controller.readOnly && (
           <HintSettings
             muted={analysis.prefs.muted}
             snoozedUntil={analysis.prefs.snoozed_until ?? null}
@@ -407,6 +443,7 @@ function QuestionPanel({
                 <textarea
                   value={drafts[q.paper_question_id] ?? ""}
                   onChange={(e) => controller.setAnswer(q.paper_question_id, e.target.value)}
+                  readOnly={controller.readOnly}
                   onFocus={() => onSelect(q)}
                   maxLength={5000}
                   rows={focused ? 5 : 2}
@@ -414,6 +451,7 @@ function QuestionPanel({
                   className="w-full resize-y rounded-xl border border-border bg-[var(--surface)] p-2.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-400/30"
                 />
               </label>
+              {feedbackAllowed && (
               <AnalysisCard
                 question={q}
                 analysis={latestCheck}
@@ -421,16 +459,19 @@ function QuestionPanel({
                 error={analysis.errors[q.paper_question_id] || undefined}
                 canCheckTyped={answered}
                 onCheckTyped={async () => {
-                  await controller.saveNow();
+                  if (!controller.readOnly) await controller.saveNow();
                   void analysis.checkTyped(q.paper_question_id);
                 }}
                 onConfirm={(snapshotId, lines) =>
                   void analysis.checkHandwriting(q.paper_question_id, snapshotId, lines)
                 }
                 hints={latestCheck ? analysis.hintsFor(latestCheck.analysis_id) : []}
-                onNextHint={() => latestCheck && void analysis.nextHint(latestCheck)}
-                onExplainDifferently={() => latestCheck && void analysis.explainDifferently(latestCheck)}
+                onNextHint={hintsAllowed ? () => latestCheck && void analysis.nextHint(latestCheck) : undefined}
+                onExplainDifferently={
+                  hintsAllowed ? () => latestCheck && void analysis.explainDifferently(latestCheck) : undefined
+                }
               />
+              )}
             </li>
           );
         })}

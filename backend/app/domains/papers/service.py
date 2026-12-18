@@ -9,10 +9,13 @@ Papers
     without a recorded permission. The uploading teacher can still open their own drafts.
 
 Sessions
-    One per student and paper. `start_session` returns the existing one, so a student who
-    leaves and comes back resumes on the same page with the same answers. Every save carries
-    the `version` it is based on; a stale version (another tab saved first) is a 409 instead of
-    silently overwriting newer answers.
+    One unfinished session per student, paper and mode (`guided` practice or a timed `exam`,
+    E05). `start_session` returns it, so a student who leaves and comes back resumes on the
+    same page with the same answers; once submitted, starting again makes the next attempt.
+    Every save carries the `version` it is based on; a stale version (another tab saved first)
+    is a 409 instead of silently overwriting newer answers. An exam past its deadline is
+    submitted by the server the next time it is read (`submit_reason: time_up`), and a
+    submitted session takes no more edits.
 
 `student_id`/`teacher_id` are demo identifiers, not a login (S01 replaces them).
 """
@@ -20,6 +23,7 @@ Sessions
 import json
 import logging
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path, PurePath
 from typing import BinaryIO
 
@@ -29,6 +33,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.contracts.papers import (
+    EXAM_GRACE_SECONDS,
     Paper,
     PaperAnswer,
     PaperList,
@@ -36,10 +41,13 @@ from app.contracts.papers import (
     PaperProgress,
     PaperQuestion,
     PaperSession,
+    PaperSessionSettings,
     PaperSource,
     PaperSummary,
     QuestionRegion,
     SavePaperSessionRequest,
+    StartPaperSessionRequest,
+    UpdatePaperSessionSettings,
 )
 from app.core.config import BACKEND_DIR, Settings
 from app.core.errors import AppError, not_found
@@ -108,6 +116,8 @@ def _progress(session: PaperSessionRow | None) -> PaperProgress | None:
     answered = sum(1 for a in (session.answers or {}).values() if a.get("text", "").strip())
     return PaperProgress(
         session_id=session.id,
+        mode=session.mode,
+        status=session.status,
         current_page=session.current_page,
         answered_count=answered,
         updated_at=as_utc(session.updated_at),
@@ -160,6 +170,15 @@ def _session_contract(db: Session, row: PaperSessionRow) -> PaperSession:
         answers=answers,
         saved_pages=sorted(row.saved_pages or []),
         version=row.version,
+        mode=row.mode,
+        attempt=row.attempt,
+        status=row.status,
+        settings=settings_of(row),
+        started_at=as_utc(row.started_at),
+        deadline_at=as_utc(row.deadline_at) if row.deadline_at else None,
+        time_remaining_seconds=_remaining(row),
+        submitted_at=as_utc(row.submitted_at) if row.submitted_at else None,
+        submit_reason=row.submit_reason,
         created_at=as_utc(row.created_at),
         updated_at=as_utc(row.updated_at),
     )
@@ -214,15 +233,18 @@ def list_papers(
     ]
     sessions: dict[str, PaperSessionRow] = {}
     if student_id is not None and rows:
-        sessions = {
-            s.paper_id: s
-            for s in db.scalars(
-                select(PaperSessionRow).where(
-                    PaperSessionRow.student_id == student_id,
-                    PaperSessionRow.paper_id.in_([r.id for r in rows]),
-                )
+        # The unfinished session the student touched last, else their latest finished one.
+        for s in db.scalars(
+            select(PaperSessionRow)
+            .where(
+                PaperSessionRow.student_id == student_id,
+                PaperSessionRow.paper_id.in_([r.id for r in rows]),
             )
-        }
+            .order_by(PaperSessionRow.updated_at)
+        ):
+            current = sessions.get(s.paper_id)
+            if current is None or s.status == "in_progress" or current.status != "in_progress":
+                sessions[s.paper_id] = s
     return PaperList(
         papers=[
             PaperSummary(
@@ -470,17 +492,65 @@ def publish_paper(db: Session, paper_id: str, teacher_id: str) -> Paper:
 # --- Sessions --------------------------------------------------------------------------------
 
 
-def start_session(db: Session, paper_id: str, student_id: str) -> tuple[PaperSession, bool]:
-    """Resume the student's session on this paper, or start one. Returns (session, created)."""
+def settings_of(row: PaperSessionRow) -> PaperSessionSettings:
+    if row.mode == "exam":
+        return PaperSessionSettings(hints_allowed=False, instant_feedback=False)
+    return PaperSessionSettings.model_validate(row.settings or {})
+
+
+def _remaining(row: PaperSessionRow) -> int | None:
+    if row.mode != "exam" or row.status != "in_progress" or row.deadline_at is None:
+        return None
+    return max(0, int((as_utc(row.deadline_at) - utcnow()).total_seconds()))
+
+
+def _expire(db: Session, row: PaperSessionRow) -> None:
+    """Submit an exam whose time (plus a short grace for a last autosave) has run out."""
+    if row.mode != "exam" or row.status != "in_progress" or row.deadline_at is None:
+        return
+    deadline = as_utc(row.deadline_at)
+    if utcnow() <= deadline + timedelta(seconds=EXAM_GRACE_SECONDS):
+        return
+    row.status, row.submitted_at, row.submit_reason = "submitted", deadline, "time_up"
+    db.commit()
+    logger.info("paper.session_submitted session=%s reason=time_up", row.id)
+
+
+def _open_sessions(db: Session, paper_id: str, student_id: str, mode: str):
+    return db.scalars(
+        select(PaperSessionRow)
+        .where(
+            PaperSessionRow.paper_id == paper_id,
+            PaperSessionRow.student_id == student_id,
+            PaperSessionRow.mode == mode,
+        )
+        .order_by(PaperSessionRow.attempt.desc())
+    ).first()
+
+
+def start_session(
+    db: Session, paper_id: str, body: StartPaperSessionRequest
+) -> tuple[PaperSession, bool]:
+    """Resume the student's unfinished session in this mode, or start the next attempt.
+
+    Returns (session, created)."""
+    student_id = body.student_id
     _check_user(db, student_id, "student", "student_id")
     paper = viewable(db, paper_id, None)
-    existing = db.scalar(
-        select(PaperSessionRow).where(
-            PaperSessionRow.paper_id == paper.id, PaperSessionRow.student_id == student_id
+    latest = _open_sessions(db, paper.id, student_id, body.mode)
+    if latest is not None:
+        _expire(db, latest)
+        if latest.status == "in_progress":
+            return _session_contract(db, latest), False
+    if body.mode == "exam" and not paper.duration_minutes:
+        raise AppError(
+            409,
+            "conflict",
+            "This paper has no time limit, so it can only be practised.",
+            {"reason": "no_time_limit"},
         )
-    )
-    if existing is not None:
-        return _session_contract(db, existing), False
+    now = utcnow()
+    settings = body.settings if body.mode == "guided" and body.settings else PaperSessionSettings()
     row = PaperSessionRow(
         id=new_id("psn"),
         paper_id=paper.id,
@@ -490,20 +560,30 @@ def start_session(db: Session, paper_id: str, student_id: str) -> tuple[PaperSes
         answers={},
         saved_pages=[],
         version=1,
+        mode=body.mode,
+        attempt=(latest.attempt + 1) if latest is not None else 1,
+        status="in_progress",
+        settings=settings.model_dump() if body.mode == "guided" else {},
+        started_at=now,
+        deadline_at=(
+            now + timedelta(minutes=paper.duration_minutes) if body.mode == "exam" else None
+        ),
     )
     db.add(row)
     try:
         db.commit()
-    except IntegrityError:  # another tab started it at the same moment
+    except IntegrityError:  # another tab started the same attempt at the same moment
         db.rollback()
-        existing = db.scalar(
-            select(PaperSessionRow).where(
-                PaperSessionRow.paper_id == paper.id, PaperSessionRow.student_id == student_id
-            )
-        )
+        existing = _open_sessions(db, paper.id, student_id, body.mode)
         assert existing is not None
         return _session_contract(db, existing), False
-    logger.info("paper.session_started session=%s paper=%s", row.id, paper.id)
+    logger.info(
+        "paper.session_started session=%s paper=%s mode=%s attempt=%d",
+        row.id,
+        paper.id,
+        row.mode,
+        row.attempt,
+    )
     return _session_contract(db, row), True
 
 
@@ -511,7 +591,60 @@ def owned_session(db: Session, session_id: str, student_id: str) -> PaperSession
     row = db.get(PaperSessionRow, session_id)
     if row is None or row.student_id != student_id:
         raise not_found("Paper session", session_id)
+    _expire(db, row)
     return row
+
+
+def submitted_error(row: PaperSessionRow) -> AppError:
+    message = (
+        "Time is up: your exam was submitted with the answers saved by then."
+        if row.submit_reason == "time_up"
+        else "This attempt has been submitted, so it can't be changed. Start a new attempt "
+        "to try again."
+    )
+    return AppError(
+        409,
+        "conflict",
+        message,
+        {"reason": "submitted", "submit_reason": row.submit_reason},
+    )
+
+
+def require_in_progress(row: PaperSessionRow) -> None:
+    if row.status != "in_progress":
+        raise submitted_error(row)
+
+
+def submit_session(db: Session, session_id: str, student_id: str) -> PaperSession:
+    """Hand the attempt in. Submitting again returns it unchanged."""
+    row = owned_session(db, session_id, student_id)
+    if row.status == "in_progress":
+        now = utcnow()
+        deadline = as_utc(row.deadline_at) if row.deadline_at else None
+        if deadline is not None and now >= deadline:  # the page's clock ran out first
+            row.submitted_at, row.submit_reason = deadline, "time_up"
+        else:
+            row.submitted_at, row.submit_reason = now, "student"
+        row.status = "submitted"
+        row.version += 1
+        db.commit()
+        logger.info("paper.session_submitted session=%s reason=%s", row.id, row.submit_reason)
+    return _session_contract(db, row)
+
+
+def update_settings(db: Session, session_id: str, body: UpdatePaperSessionSettings) -> PaperSession:
+    row = owned_session(db, session_id, body.student_id)
+    if row.mode != "guided":
+        raise AppError(
+            409,
+            "conflict",
+            "An exam has no hints or checking until it is submitted.",
+            {"reason": "exam_mode"},
+        )
+    require_in_progress(row)
+    row.settings = body.settings.model_dump()
+    db.commit()
+    return _session_contract(db, row)
 
 
 def get_session(db: Session, session_id: str, student_id: str) -> PaperSession:
@@ -530,6 +663,7 @@ def _stale(row: PaperSessionRow | None) -> AppError:
 def save_session(db: Session, session_id: str, body: SavePaperSessionRequest) -> PaperSession:
     row = owned_session(db, session_id, body.student_id)
     paper = viewable(db, row.paper_id, None)
+    require_in_progress(row)
     if body.version != row.version:
         raise _stale(row)
     for field, page in (("current_page", body.current_page), ("save_page", body.save_page)):

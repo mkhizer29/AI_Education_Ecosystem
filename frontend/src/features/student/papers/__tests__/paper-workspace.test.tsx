@@ -7,6 +7,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Paper, PaperAnalysis, PaperHint, PaperSession } from "@/lib/api/types";
 
+import { formatClock } from "../mode-bar";
 import { PaperWorkspace } from "../paper-workspace";
 
 const mocks = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn(), PUT: vi.fn() }));
@@ -73,6 +74,11 @@ function session(extra: Partial<PaperSession> = {}): PaperSession {
     answers: [],
     saved_pages: [],
     version: 1,
+    mode: "guided",
+    attempt: 1,
+    status: "in_progress",
+    settings: { hints_allowed: true, instant_feedback: true },
+    started_at: "2026-12-18T09:00:00Z",
     created_at: "2026-12-18T09:00:00Z",
     updated_at: "2026-12-18T09:00:00Z",
     ...extra,
@@ -444,5 +450,85 @@ describe("Progressive hints", () => {
     const call = mocks.PUT.mock.calls.find(([p]) => String(p).endsWith("/hint-preferences"))!;
     expect(call[1].body).toEqual({ student_id: STUDENT, muted: true });
     expect(screen.queryByRole("button", { name: "Snooze 15 min" })).toBeNull();
+  });
+});
+
+describe("Guided and timed exam modes", () => {
+  const exam = (extra: Partial<PaperSession> = {}) =>
+    session({
+      mode: "exam",
+      settings: { hints_allowed: false, instant_feedback: false },
+      deadline_at: "2026-12-18T09:20:00Z",
+      time_remaining_seconds: 600,
+      answers: [{ paper_question_id: "pq_sle_exam_style_b_01", text: "2x = 4", updated_at: "2026-12-18T09:05:00Z" }],
+      ...extra,
+    });
+  const submitted = exam({
+    status: "submitted",
+    submitted_at: "2026-12-18T09:12:00Z",
+    submit_reason: "student",
+    time_remaining_seconds: null,
+    version: 2,
+  });
+
+  function mockExam(start: PaperSession) {
+    mocks.GET.mockImplementation((path: string) => {
+      if (path.endsWith("/ink")) return ok({ session_id: "psn_0123456789abcdef", pages: [] });
+      if (path.endsWith("/analyses")) return ok({ analyses: [] });
+      if (path.endsWith("/hints")) return ok({ hints: [] });
+      if (path.endsWith("/hint-preferences")) return ok({ session_id: "psn_0123456789abcdef", muted: false, snoozed_until: null });
+      return ok(PAPER);
+    });
+    mocks.POST.mockImplementation((path: string) => (path.endsWith("/submit") ? ok(submitted) : ok(start, 201)));
+    mocks.PUT.mockImplementation(() => ok(start));
+  }
+
+  it("formats the exam clock", () => {
+    expect(formatClock(1200)).toBe("20:00");
+    expect(formatClock(59.2)).toBe("1:00");
+    expect(formatClock(3725)).toBe("1:02:05");
+    expect(formatClock(-3)).toBe("0:00");
+  });
+
+  it("runs a timed exam with no checks or hints, then opens review after submitting", async () => {
+    mockExam(exam());
+    render(<PaperWorkspace paperId={PAPER.paper_id} studentId={STUDENT} mode="exam" />);
+
+    expect(await screen.findByText("Timed exam · attempt 1")).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("timer").textContent).toMatch(/^(10:00|9:5\d)$/));
+    expect(screen.queryByRole("button", { name: "Check my working" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send my working" })).toBeNull();
+    expect(screen.queryByLabelText("Offer hints when I go wrong")).toBeNull();
+    const start = mocks.POST.mock.calls.find(([p]) => String(p).endsWith("/sessions"))!;
+    expect(start[1].body).toEqual({ student_id: STUDENT, mode: "exam" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Submit exam" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, submit" }));
+    expect(await screen.findByText(/^Submitted at/)).toBeTruthy();
+    expect((screen.getByLabelText("Your answer to question 1") as HTMLTextAreaElement).readOnly).toBe(true);
+    expect(screen.getAllByRole("button", { name: "Check my working" }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("toolbar", { name: "Annotation tools" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Start a new exam attempt" })).toBeTruthy();
+  });
+
+  it("hands the exam in by itself when the clock reaches zero", async () => {
+    mockExam(exam({ time_remaining_seconds: 0 }));
+    render(<PaperWorkspace paperId={PAPER.paper_id} studentId={STUDENT} mode="exam" />);
+    await waitFor(() => expect(mocks.POST.mock.calls.some(([p]) => String(p).endsWith("/submit"))).toBe(true));
+    expect(await screen.findByText(/^Submitted at/)).toBeTruthy();
+  });
+
+  it("lets guided practice turn checking off", async () => {
+    mockExam(session());
+    mocks.PUT.mockImplementation((path: string, init: { body: Record<string, unknown> }) =>
+      path.endsWith("/settings") ? ok(session({ settings: init.body.settings as PaperSession["settings"] })) : ok(session()),
+    );
+    render(<PaperWorkspace paperId={PAPER.paper_id} studentId={STUDENT} />);
+    expect(await screen.findByText("Guided practice")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Check my working" }).length).toBe(2);
+    fireEvent.click(screen.getByLabelText("Check as I go"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Check my working" })).toBeNull());
+    const call = mocks.PUT.mock.calls.find(([p]) => String(p).endsWith("/settings"))!;
+    expect(call[1].body).toEqual({ student_id: STUDENT, settings: { hints_allowed: true, instant_feedback: false } });
   });
 });

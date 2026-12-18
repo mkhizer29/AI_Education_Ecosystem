@@ -44,6 +44,7 @@ export function InkToolbar({
   ink,
   question,
   onSent,
+  canSend = true,
 }: {
   page: number;
   pen: Pen;
@@ -55,6 +56,8 @@ export function InkToolbar({
   question: (marks: readonly Mark[]) => PaperQuestion | null;
   /** Called after a snapshot is sent, e.g. to check the working (E03). */
   onSent?: (snapshotId: string, question: PaperQuestion | null) => void;
+  /** E05: false while checking is off (an exam in progress, or guided with feedback off). */
+  canSend?: boolean;
 }) {
   const state = ink.pageInk(page);
   const [sending, setSending] = useState(false);
@@ -141,6 +144,7 @@ export function InkToolbar({
 
       <span className="ml-auto flex items-center gap-2">
         <InkStatusText ink={ink} />
+        {canSend && (
         <button
           type="button"
           onClick={() => void send()}
@@ -149,6 +153,7 @@ export function InkToolbar({
         >
           {sending ? "Sending…" : "Send my working"}
         </button>
+        )}
       </span>
       {(sent || failed) && (
         <p role={failed ? "alert" : "status"} className={`w-full text-xs ${failed ? "text-red-700" : "text-emerald-700 dark:text-emerald-300"}`}>

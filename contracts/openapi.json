@@ -5961,6 +5961,15 @@
             "title": "Current Page",
             "type": "integer"
           },
+          "mode": {
+            "default": "guided",
+            "enum": [
+              "guided",
+              "exam"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
           "session_id": {
             "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
             "examples": [
@@ -5969,6 +5978,15 @@
             "maxLength": 80,
             "pattern": "^psn_[a-z0-9_]+$",
             "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "default": "in_progress",
+            "enum": [
+              "in_progress",
+              "submitted"
+            ],
+            "title": "Status",
             "type": "string"
           },
           "updated_at": {
@@ -6107,6 +6125,13 @@
             "title": "Answers",
             "type": "array"
           },
+          "attempt": {
+            "default": 1,
+            "description": "1, 2, ... per paper, student and mode.",
+            "minimum": 1.0,
+            "title": "Attempt",
+            "type": "integer"
+          },
           "created_at": {
             "description": "ISO-8601 timestamp in UTC.",
             "format": "date-time",
@@ -6117,6 +6142,29 @@
             "minimum": 1.0,
             "title": "Current Page",
             "type": "integer"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exam only.",
+            "title": "Deadline At"
+          },
+          "mode": {
+            "default": "guided",
+            "enum": [
+              "guided",
+              "exam"
+            ],
+            "title": "Mode",
+            "type": "string"
           },
           "paper_id": {
             "description": "Prefixed identifier: `paper_...` (lowercase letters, digits, _).",
@@ -6146,6 +6194,24 @@
             "title": "Session Id",
             "type": "string"
           },
+          "settings": {
+            "$ref": "#/components/schemas/PaperSessionSettings"
+          },
+          "started_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "default": "in_progress",
+            "enum": [
+              "in_progress",
+              "submitted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
           "student_id": {
             "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
             "examples": [
@@ -6155,6 +6221,47 @@
             "pattern": "^stu_[a-z0-9_]+$",
             "title": "Student Id",
             "type": "string"
+          },
+          "submit_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "student",
+                  "time_up"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submit Reason"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "time_remaining_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exam in progress only, from the server's clock.",
+            "title": "Time Remaining Seconds"
           },
           "updated_at": {
             "description": "ISO-8601 timestamp in UTC.",
@@ -6185,10 +6292,31 @@
           "answers",
           "saved_pages",
           "version",
+          "started_at",
           "created_at",
           "updated_at"
         ],
         "title": "PaperSession",
+        "type": "object"
+      },
+      "PaperSessionSettings": {
+        "additionalProperties": false,
+        "description": "Guided practice options. An exam always has both off.",
+        "properties": {
+          "hints_allowed": {
+            "default": true,
+            "description": "Hints offered and on request (E04).",
+            "title": "Hints Allowed",
+            "type": "boolean"
+          },
+          "instant_feedback": {
+            "default": true,
+            "description": "'Check my working' while practising (E03). Off = feedback after submitting.",
+            "title": "Instant Feedback",
+            "type": "boolean"
+          }
+        },
+        "title": "PaperSessionSettings",
         "type": "object"
       },
       "PaperSource": {
@@ -7940,6 +8068,27 @@
       "StartPaperSessionRequest": {
         "additionalProperties": false,
         "properties": {
+          "mode": {
+            "default": "guided",
+            "description": "Resumes the student's unfinished session in this mode, or starts the next attempt (an exam needs the paper's `duration_minutes`).",
+            "enum": [
+              "guided",
+              "exam"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaperSessionSettings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Guided only; ignored when resuming."
+          },
           "student_id": {
             "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
             "examples": [
@@ -8822,6 +8971,26 @@
           "page"
         ],
         "title": "SubmitInkSnapshotRequest",
+        "type": "object"
+      },
+      "SubmitPaperSessionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id"
+        ],
+        "title": "SubmitPaperSessionRequest",
         "type": "object"
       },
       "SubmitStepRequest": {
@@ -10552,6 +10721,30 @@
           "student_id"
         ],
         "title": "UpdatePaperHintPreferences",
+        "type": "object"
+      },
+      "UpdatePaperSessionSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/PaperSessionSettings"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "settings"
+        ],
+        "title": "UpdatePaperSessionSettings",
         "type": "object"
       },
       "UpdateTutorPreferencesRequest": {
@@ -13497,6 +13690,95 @@
         ]
       }
     },
+    "/api/v1/papers/sessions/{session_id}/settings": {
+      "put": {
+        "operationId": "update_session_settings_api_v1_papers_sessions__session_id__settings_put",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+              "examples": [
+                "psn_2c3d4e5f6a7b8c9d"
+              ],
+              "maxLength": 80,
+              "pattern": "^psn_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePaperSessionSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not possible in the current state."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E05] Guided practice: turn hints and instant feedback on or off",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
     "/api/v1/papers/sessions/{session_id}/snapshots": {
       "get": {
         "operationId": "list_snapshots_api_v1_papers_sessions__session_id__snapshots_get",
@@ -13674,6 +13956,85 @@
           }
         },
         "summary": "[E02] Freeze a page's marks (and optional PNG) for interpretation",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/api/v1/papers/sessions/{session_id}/submit": {
+      "post": {
+        "operationId": "submit_session_api_v1_papers_sessions__session_id__submit_post",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `psn_...` (lowercase letters, digits, _).",
+              "examples": [
+                "psn_2c3d4e5f6a7b8c9d"
+              ],
+              "maxLength": 80,
+              "pattern": "^psn_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitPaperSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[E05] Hand the attempt in (no more edits; checks and review open up)",
         "tags": [
           "papers"
         ]

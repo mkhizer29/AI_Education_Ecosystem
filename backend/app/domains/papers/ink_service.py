@@ -74,8 +74,10 @@ def _snapshot_contract(row: PaperInkSnapshotRow) -> InkSnapshot:
 
 
 def _open_session(db: Session, session_id: str, student_id: str) -> PaperRow:
-    """The session's paper, if the session is the student's and the paper is still published."""
+    """The session's paper, if the session is the student's, still in progress (E05), and the
+    paper is still published."""
     session = service.owned_session(db, session_id, student_id)
+    service.require_in_progress(session)
     return service.viewable(db, session.paper_id, None)
 
 
@@ -183,7 +185,16 @@ def _decode_png(encoded: str) -> bytes:
 def submit_snapshot(
     db: Session, settings: Settings, session_id: str, body: SubmitInkSnapshotRequest
 ) -> InkSnapshot:
-    paper = _open_session(db, session_id, body.student_id)
+    session = service.owned_session(db, session_id, body.student_id)
+    if service.settings_of(session).instant_feedback is False and session.status == "in_progress":
+        raise AppError(
+            409,
+            "conflict",
+            "Your working is checked after you submit"
+            + (" the exam." if session.mode == "exam" else "."),
+            {"reason": "feedback_after_submit", "mode": session.mode},
+        )
+    paper = service.viewable(db, session.paper_id, None)
     _check_page(paper, body.page)
     if body.paper_question_id is not None:
         question = db.get(PaperQuestionRow, body.paper_question_id)

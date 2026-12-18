@@ -96,10 +96,34 @@ class PaperQuestion(ContractModel):
     )
 
 
+# --- Modes (E05, FYP-32) ---
+PaperMode = Literal["guided", "exam"]
+"""
+* guided – practice: no clock, checks and hints as the student's settings allow.
+* exam   – timed by the paper's `duration_minutes`; no checks or hints until it is submitted.
+"""
+
+PaperSessionStatus = Literal["in_progress", "submitted"]
+EXAM_GRACE_SECONDS = 30
+"""Saves are still accepted this long after the deadline (a last autosave in flight)."""
+
+
+class PaperSessionSettings(ContractModel):
+    """Guided practice options. An exam always has both off."""
+
+    hints_allowed: bool = Field(default=True, description="Hints offered and on request (E04).")
+    instant_feedback: bool = Field(
+        default=True,
+        description="'Check my working' while practising (E03). Off = feedback after submitting.",
+    )
+
+
 class PaperProgress(ContractModel):
     """A student's saved progress on one paper (shown on the paper list)."""
 
     session_id: PaperSessionId
+    mode: PaperMode = "guided"
+    status: PaperSessionStatus = "in_progress"
     current_page: int
     answered_count: int
     updated_at: UtcDateTime
@@ -177,11 +201,39 @@ class PaperSession(ContractModel):
     answers: list[PaperAnswer]
     saved_pages: list[int] = Field(description="Pages the student saved, ascending.")
     version: int = Field(ge=1, description="Send back on save; a stale version gets 409.")
+    mode: PaperMode = "guided"
+    attempt: int = Field(default=1, ge=1, description="1, 2, ... per paper, student and mode.")
+    status: PaperSessionStatus = "in_progress"
+    settings: PaperSessionSettings = Field(default_factory=PaperSessionSettings)
+    started_at: UtcDateTime
+    deadline_at: UtcDateTime | None = Field(default=None, description="Exam only.")
+    time_remaining_seconds: int | None = Field(
+        default=None, ge=0, description="Exam in progress only, from the server's clock."
+    )
+    submitted_at: UtcDateTime | None = None
+    submit_reason: Literal["student", "time_up"] | None = None
     created_at: UtcDateTime
     updated_at: UtcDateTime
 
 
 class StartPaperSessionRequest(ContractModel):
+    student_id: StudentId
+    mode: PaperMode = Field(
+        default="guided",
+        description="Resumes the student's unfinished session in this mode, or starts the next "
+        "attempt (an exam needs the paper's `duration_minutes`).",
+    )
+    settings: PaperSessionSettings | None = Field(
+        default=None, description="Guided only; ignored when resuming."
+    )
+
+
+class UpdatePaperSessionSettings(ContractModel):
+    student_id: StudentId
+    settings: PaperSessionSettings
+
+
+class SubmitPaperSessionRequest(ContractModel):
     student_id: StudentId
 
 

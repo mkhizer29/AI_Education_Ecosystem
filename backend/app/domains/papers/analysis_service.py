@@ -86,6 +86,14 @@ class _Context:
 
 def _context(db: Session, session_id: str, body: RequestPaperAnalysis) -> _Context:
     session = service.owned_session(db, session_id, body.student_id)
+    if not service.settings_of(session).instant_feedback and session.status == "in_progress":
+        raise AppError(
+            409,
+            "conflict",
+            "Your working is checked after you submit"
+            + (" the exam." if session.mode == "exam" else "."),
+            {"reason": "feedback_after_submit", "mode": session.mode},
+        )
     paper = service.viewable(db, session.paper_id, None)
     row = db.get(PaperQuestionRow, body.paper_question_id)
     if row is None or row.paper_id != paper.id:

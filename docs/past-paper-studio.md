@@ -1,4 +1,4 @@
-# Past-paper studio: workspace (E01, FYP-28), annotation layer (E02, FYP-29), step-aware analysis (E03, FYP-30), progressive hints (E04, FYP-31)
+# Past-paper studio: workspace (E01, FYP-28), annotation layer (E02, FYP-29), step-aware analysis (E03, FYP-30), progressive hints (E04, FYP-31), guided and timed exam modes (E05, FYP-32)
 
 Owner: Khizer. Milestone M3 (E01–E07 share the branch `feat/m3-past-paper-studio`).
 
@@ -289,7 +289,58 @@ Code: `backend/app/domains/papers/hint_service.py`; frontend `HintBox` and `Hint
 5. Untick **Offer hints when I go wrong** (or **Snooze 15 min**) and check wrong working again:
    no hint appears until you press **Get a hint**.
 
+## Guided practice and timed exam modes (E05, FYP-32)
+
+A paper session now has a `mode`. Each mode keeps its own unfinished attempt, so practising
+and sitting the paper as an exam never mix.
+
+| | `guided` (Practise) | `exam` (Timed exam) |
+| --- | --- | --- |
+| Clock | none | `deadline_at` = start + the paper's `duration_minutes`; `time_remaining_seconds` from the server |
+| Check my working (E03) | if `settings.instant_feedback` | only after submitting (review) |
+| Hints (E04) | if `settings.hints_allowed` | never, not even in review |
+| Send my working | if feedback is on | hidden until submitted |
+| Autosave, resume, ink | yes | yes; reopening resumes the same clock |
+
+* `POST /papers/{paper_id}/sessions` `{student_id, mode, settings?}` resumes the unfinished
+  attempt in that mode (200) or starts the next one (201, `attempt` 1, 2, ...). An exam needs a
+  time limit (`409 no_time_limit` otherwise).
+* `POST /papers/sessions/{id}/submit` hands the attempt in (`submit_reason: student`; at or after
+  the deadline it is recorded as `time_up`). Submitting twice changes nothing.
+* An exam past its deadline (plus a 30 s grace for the last autosave) is submitted by the server
+  the next time it is read, with the answers saved by then. Later saves, ink edits and setting
+  changes are `409 submitted` (`details.submit_reason`).
+* Checks and snapshots that the mode doesn't allow are `409 feedback_after_submit`; hints are
+  `409 hints_off`; changing an exam's settings is `409 exam_mode`.
+* `PUT /papers/sessions/{id}/settings` (guided): `{hints_allowed, instant_feedback}`.
+* Timestamps: `started_at`, `deadline_at`, `submitted_at`, and each answer's `updated_at`.
+* The paper list's `progress` shows the attempt in progress (else the latest), with its mode
+  and status; the card has **Practise/Continue** and **Timed exam/Resume exam**.
+
+**Database note.** E05 changed `paper_sessions`, which exists only on this branch. A local
+database made before E05 needs `python -m app.scripts.reset_paper_tables` once (it recreates
+only the `paper*` tables and reseeds the papers).
+
+Code: `service.py` (`start_session`, `_expire`, `submit_session`, `update_settings`), gates in
+`analysis_service.py`, `hint_service.py`, `ink_service.py`; frontend `mode-bar.tsx` (clock,
+submit, guided settings, review banner) and `use-paper-session.ts`. Tests:
+`backend/tests/test_paper_modes.py` (10) and the "Guided and timed exam modes" cases in
+`paper-workspace.test.tsx`.
+
+### E05 demo
+
+1. **Past papers** → Exam-style Set B → **Timed exam**. The bar shows "Timed exam · attempt 1"
+   and a 20:00 countdown; there is no Check my working, Send my working or hint control.
+2. Type an answer, reload the page: the answer is there and the clock carries on (it didn't
+   restart).
+3. **Submit exam** → **Yes, submit**: "Submitted at HH:MM". Answers and marks are read-only, and
+   **Check my working** is open for review (no hints). **Start a new exam attempt** begins
+   attempt 2.
+4. Exception case: let the clock run out (or set `deadline_at` in the past). The page hands the
+   exam in by itself ("Time up at ..."); a save from another tab gets `409 submitted`.
+5. **Practise**: "Guided practice" with **Hints** and **Check as I go** toggles. Turning off
+   Check as I go hides checking until you hand in.
+
 ## Later issues in M3
 
-E05 adds a
-timed exam mode to `PaperSession`, E06 marks linked questions, E07 lets teachers assign papers.
+E06 marks linked questions, E07 lets teachers assign papers.
