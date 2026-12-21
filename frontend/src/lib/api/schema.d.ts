@@ -243,6 +243,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/instructor/sessions/{session_id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [FYP-25] Everything the student did in a lesson: typed, spoken, board, widget */
+        get: operations["list_student_actions_api_v1_instructor_sessions__session_id__actions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/instructor/sessions/{session_id}/messages": {
         parameters: {
             query?: never;
@@ -1818,6 +1835,41 @@ export interface components {
             /** Short Name */
             short_name: string;
         };
+        /** BoardItem */
+        BoardItem: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /**
+             * Confidence
+             * @description How sure the browser is that the mark means this item. Below 0.6 it is recorded but not interpreted.
+             */
+            confidence: number;
+            /**
+             * Gesture
+             * @enum {string}
+             */
+            gesture: "circle" | "underline" | "highlight" | "tap";
+            /**
+             * Interpreted
+             * @description True when the mark was taken to mean this item.
+             */
+            interpreted: boolean;
+            /**
+             * Message Id
+             * @description Prefixed identifier: `msg_...` (lowercase letters, digits, _).
+             * @example msg_8c21d0f4a9b34e17
+             */
+            message_id: string;
+            /**
+             * Text
+             * @description What the item says, as written.
+             */
+            text?: string | null;
+        };
         /** BoardNode */
         BoardNode: {
             /**
@@ -1832,6 +1884,34 @@ export interface components {
             qualifications: components["schemas"]["QualificationNode"][];
             /** Short Name */
             short_name: string;
+        };
+        /**
+         * BoardReference
+         * @description A mark the student made on the tutor's board, and the item the browser thinks it means.
+         */
+        BoardReference: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /**
+             * Confidence
+             * @description How sure the browser is that the mark means this item. Below 0.6 it is recorded but not interpreted.
+             */
+            confidence: number;
+            /**
+             * Gesture
+             * @enum {string}
+             */
+            gesture: "circle" | "underline" | "highlight" | "tap";
+            /**
+             * Message Id
+             * @description Prefixed identifier: `msg_...` (lowercase letters, digits, _).
+             * @example msg_8c21d0f4a9b34e17
+             */
+            message_id: string;
         };
         /** Body_upload_document_api_v1_teacher_library_documents_post */
         Body_upload_document_api_v1_teacher_library_documents_post: {
@@ -6150,6 +6230,65 @@ export interface components {
             /** Unit Id */
             unit_id?: string | null;
         };
+        /** StudentAction */
+        StudentAction: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `act_...` (lowercase letters, digits, _).
+             * @example act_4b3c2d1e0f9a8b7c
+             */
+            action_id: string;
+            board?: components["schemas"]["BoardItem"] | null;
+            /**
+             * Client At
+             * @description When the student acted, by the device's clock.
+             */
+            client_at?: string | null;
+            /** Intent */
+            intent?: ("answer" | "dont_know" | "ask_hint" | "ask_alternative" | "ask_question" | "ready" | "slow_down" | "speed_up" | "greeting" | "another_example" | "wait" | "skip" | "other") | null;
+            interruption?: components["schemas"]["Interruption"] | null;
+            /**
+             * Message Id
+             * @description The student message this action produced.
+             * @example msg_8c21d0f4a9b34e17
+             */
+            message_id: string;
+            /**
+             * Modality
+             * @enum {string}
+             */
+            modality: "text" | "voice" | "board" | "widget";
+            /** Question Id */
+            question_id?: string | null;
+            /**
+             * Received At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            received_at: string;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+            /** Text */
+            text: string;
+        };
+        /** StudentActionList */
+        StudentActionList: {
+            /**
+             * Actions
+             * @description Oldest first.
+             */
+            actions: components["schemas"]["StudentAction"][];
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+        };
         /** StudentAttemptHistory */
         StudentAttemptHistory: {
             /** Attempts */
@@ -6248,6 +6387,13 @@ export interface components {
         };
         /** StudentMessageRequest */
         StudentMessageRequest: {
+            /** @description Adaptive mode: the board item the student marked to ask about (FYP-25). */
+            board_ref?: components["schemas"]["BoardReference"] | null;
+            /**
+             * Client At
+             * @description When the student acted, by the device's clock (e.g. when they stopped speaking). Stored with the action; the server's own time is kept too.
+             */
+            client_at?: string | null;
             /**
              * Input Mode
              * @default text
@@ -8187,6 +8333,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonSession"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_student_actions_api_v1_instructor_sessions__session_id__actions_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentActionList"];
                 };
             };
             /** @description Resource not found. */

@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import type { ChatMessage, TutorPreferences, TutorQuestion } from "@/lib/api/types";
+import type { BoardReference, ChatMessage, TutorPreferences, TutorQuestion } from "@/lib/api/types";
 
 import { characterState, type CharacterState } from "../character/character-state";
 import type { InputMode, useLessonSession } from "../lib/use-lesson-session";
@@ -170,7 +170,12 @@ export function useClassroom(
     return { messageId: playback.messageId, beat: playback.beat, revealed: playback.revealed ?? [] };
   }
 
-  async function submit(text: string, mode: InputMode, questionId: string | null): Promise<boolean> {
+  async function submit(
+    text: string,
+    mode: InputMode,
+    questionId: string | null,
+    boardRef: BoardReference | null = null,
+  ): Promise<boolean> {
     const trimmed = text.trim();
     setAutoSending(false);
     if (!trimmed || !active || sending) return false;
@@ -192,7 +197,7 @@ export function useClassroom(
     narrator.stop(); // never talk over the student
     if (player.playing) player.skip();
     sentAt.current = performance.now();
-    const reply = await send(trimmed, mode, questionId, cut ? { message_id: cut.messageId, beat: cut.beat } : null);
+    const reply = await send(trimmed, mode, questionId, cut ? { message_id: cut.messageId, beat: cut.beat } : null, boardRef);
     if (!reply) {
       if (cut) setHeld(null); // not sent: the board shows the whole turn again
       return false; // keep what was typed so it can be resent
@@ -220,6 +225,8 @@ export function useClassroom(
 
   /** A chat message: a question, a request ("slow down"), or an answer typed in the ask box. */
   const submitText = (text: string, mode: InputMode = "text") => submit(text, mode, null);
+  /** A question about a board item the student marked or tapped (FYP-25). */
+  const askAboutBoard = (text: string, boardRef: BoardReference) => submit(text, "text", null, boardRef);
   /** An answer from the question's own widget. Marked once, by the engine, for this question. */
   const submitAnswer = (text: string, mode: InputMode = "text") =>
     submit(text, mode, question?.question_id ?? null);
@@ -414,6 +421,7 @@ export function useClassroom(
     spokenAnswer,
     submitText,
     submitAnswer,
+    askAboutBoard,
     pressMic,
     toggleMessage,
     startOver,

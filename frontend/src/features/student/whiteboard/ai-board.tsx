@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
 import { MathExpr } from "../ui/math";
 import { activeKeyAt, boardAt, type BoardItem, type BoardOp, type HighlightColor } from "./board-model";
@@ -28,6 +28,7 @@ export function AIBoard({
   still = false,
   steps = true,
   clearedNote = "The instructor cleared the board.",
+  onPick,
 }: {
   timeline: readonly BoardOp[];
   upTo: number;
@@ -38,6 +39,8 @@ export function AIBoard({
   steps?: boolean;
   clearedNote?: string;
   onUpToChange: (upTo: number) => void;
+  /** Set while the student is choosing a line to ask about: tapping one picks it. */
+  onPick?: (key: string) => void;
 }) {
   const total = timeline.length;
   const upTo = Math.max(0, Math.min(requested, total));
@@ -104,6 +107,7 @@ export function AIBoard({
               animate={!initialKeys.has(item.key)}
               active={item.key === activeKey}
               newGroup={i > 0 && items[i - 1].messageId !== item.messageId}
+              onPick={onPick}
             />
           ))}
         </ol>
@@ -169,7 +173,9 @@ function BoardRow({
   animate,
   active,
   newGroup,
+  onPick,
 }: {
+  onPick?: (key: string) => void;
   item: BoardItem;
   animate: boolean;
   /** The tutor is writing or pointing at this item (the character's hand follows it). */
@@ -183,7 +189,18 @@ function BoardRow({
       data-key={item.key}
       data-highlight={hl?.color ?? undefined}
       data-note={item.style}
-      className={newGroup ? "mt-6 border-t border-dashed border-border/70 pt-6" : item.style === "bullet" ? "pl-4 !mt-1.5" : ""}
+      {...(onPick
+        ? {
+            role: "button",
+            tabIndex: 0,
+            "aria-label": `Ask about: ${item.text ?? item.latex ?? item.spec?.title ?? "this drawing"}`,
+            onClick: () => onPick(item.key),
+            onKeyDown: (e: ReactKeyboardEvent) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onPick(item.key)),
+          }
+        : {})}
+      className={`${newGroup ? "mt-6 border-t border-dashed border-border/70 pt-6" : item.style === "bullet" ? "pl-4 !mt-1.5" : ""} ${
+        onPick ? "cursor-pointer rounded-lg outline-2 outline-offset-2 outline-transparent hover:bg-accent/5 hover:outline-accent/40 focus-visible:outline-accent" : ""
+      }`}
     >
       {item.kind === "visual" && item.spec ? (
         <div

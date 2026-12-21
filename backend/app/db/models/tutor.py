@@ -72,3 +72,18 @@ class TutorLearningEventRow(Base):
     message: Mapped[str | None] = mapped_column(Text)
     detail: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class StudentActionRow(Base):
+    """One thing the student did in a lesson, in any modality (FYP-25): the `StudentAction`
+    contract as stored, with the columns it is looked up by."""
+
+    __tablename__ = "student_actions"
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("instructor_sessions.id"), index=True)
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    message_id: Mapped[str] = mapped_column(ForeignKey("instructor_messages.id"))
+    modality: Mapped[str] = mapped_column(String(16))
+    action: Mapped[dict[str, Any]] = mapped_column(JSON)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

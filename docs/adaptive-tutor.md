@@ -394,6 +394,48 @@ section of `classroom.test.tsx`.
 Not streaming: replies are produced whole and voiced clip by clip (Kokoro) or by the browser, so
 "full duplex" here means listening while speaking and cutting in, not streamed audio both ways.
 
+## Voice, text and board input in one lesson (FYP-25)
+
+Students can ask by typing, by speaking, through the answer widgets, or by marking the board, all
+in the same lesson. Every input is recorded as the same `StudentAction`
+(`app/contracts/student_actions.py`), and the tutor's language model receives that same object
+(`student_action` in the message it is sent), so it always knows how a message came in.
+
+| Field | Meaning |
+|---|---|
+| `modality` | `text`, `voice`, `board` (a marked board item) or `widget` (an answer widget) |
+| `intent` | how the engine read it (`ask_question`, `answer`, `slow_down`, ...) |
+| `question_id`, `interruption` | the question answered; the tutor turn cut into (FYP-21) |
+| `board` | the item marked: `message_id`, `action_id`, `gesture` (`circle` / `underline` / `highlight` / `tap`), `confidence`, `interpreted`, `text` |
+| `client_at`, `received_at` | when the student acted (device clock) and when the server got it |
+
+`GET /instructor/sessions/{id}/actions?student_id=` lists them, oldest first, for the session's
+own student only (404 otherwise). Stored in the new `student_actions` table.
+
+**Asking about the board.** On the live board, circle, underline or highlight a line or drawing
+with the pen or highlighter, or press **Ask about the board** and tap it. A card asks "Explain
+this", "Why?" or "Give me an example" about it; the tutor stops while the card is open (cancel and
+it carries on), and asking while it talks is a cut-in that resumes afterwards (FYP-21).
+
+* **Only when sure.** `whiteboard/board-marks.ts` reads the gesture (a closed loop, a flat line
+  under text, a highlighter stroke; anything else is just a note) and scores each board item; a
+  close second lowers the confidence. Below 0.6 the card says "I'm not sure which line you marked.
+  Tap the one you mean" instead of guessing. The server checks again: a reference below 0.6, to an
+  item that isn't on that message's board, or to another session is recorded but not interpreted,
+  and the tutor asks the student to tap the line. It is never marked as an answer.
+* **Answered about the item.** The item's own words (text, maths, or a drawing's title and all its
+  labels) go to the model; without a model the answer comes from the lesson's own sentences,
+  explaining the item rather than reading it back ("You marked “Cell membrane: ...”. The outer line
+  is the cell membrane, which controls what goes in and out.").
+* A circle drawn to ask is removed once used; notes and doodles stay.
+
+Demo: in the cell lesson, choose the pen and circle the bullet "Nucleus: contains DNA..."; the card
+names it; press **Explain this**. Circle two lines at once: it asks you to tap one. Open
+`/api/v1/instructor/sessions/{id}/actions?student_id=stu_demo_ali` to see the typed, spoken,
+widget and board actions side by side. Tests: `backend/tests/test_student_actions.py`,
+`frontend/src/features/student/whiteboard/__tests__/board-marks.test.ts`, the "asking about the
+board" tests in `teaching-board.test.tsx` and `classroom.test.tsx`.
+
 ## Known limits
 
 * Coverage varies by topic. Simultaneous equations has a dedicated pack and several lessons have

@@ -29,12 +29,15 @@ export function AnnotationLayer({
   color,
   label,
   children,
+  onStroke,
 }: {
   annotations: AnnotationsApi;
   tool: Tool;
   color: string;
   label: string;
   children: ReactNode;
+  /** A finished stroke, with the element it was drawn on (to place it against the content). */
+  onStroke?: (stroke: Stroke, surface: HTMLElement) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(BOARD_WIDTH * 0.6); // in board units
@@ -110,7 +113,10 @@ export function AnnotationLayer({
     drawing.current = null;
     setDraft(null);
     // An interrupted stroke keeps what was drawn, unless it was only an accidental touch.
-    if (!cancelled || d.stroke.points.length > 1) annotations.add(d.stroke);
+    if (!cancelled || d.stroke.points.length > 1) {
+      annotations.add(d.stroke);
+      if (!cancelled && wrapRef.current) onStroke?.(d.stroke, wrapRef.current);
+    }
   }
 
   const shown = draft ? [...annotations.strokes, draft] : annotations.strokes;

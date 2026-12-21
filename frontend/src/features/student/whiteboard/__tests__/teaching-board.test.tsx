@@ -280,3 +280,78 @@ describe("annotation storage", () => {
     expect(paths()).toHaveLength(0);
   });
 });
+
+describe("asking about the board (FYP-25)", () => {
+  // Two rows on a 500px-wide board: the maths line on top, the note under it.
+  const ROWS: Record<string, [number, number, number, number]> = {
+    "msg_a:wb_001": [20, 20, 300, 50],
+    "msg_a:wb_002": [20, 70, 300, 95],
+  };
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const r = ROWS[this.dataset?.key ?? ""];
+      const [left, top, right, bottom] = r ?? [0, 0, 500, 300];
+      return { left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top, toJSON() {} } as DOMRect;
+    });
+  });
+  const ring = (cx: number, cy: number, rx: number, ry: number): [number, number][] =>
+    Array.from({ length: 25 }, (_, i) => [cx + rx * Math.cos((2 * Math.PI * i) / 24), cy + ry * Math.sin((2 * Math.PI * i) / 24)]);
+
+  it("a circle round one line asks about that line, pausing the tutor while you choose", () => {
+    const onAsk = vi.fn();
+    const onMarkStart = vi.fn();
+    const onMarkEnd = vi.fn();
+    render(board([FIRST], { onAsk, onMarkStart, onMarkEnd }));
+    tool(/^Pen$/);
+    draw(ring(160, 82, 150, 18));
+    const card = screen.getByRole("dialog", { name: "Ask about the board" });
+    expect(within(card).getByTestId("ask-target").textContent).toBe("Notice the y terms.");
+    expect(onMarkStart).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(card).getByRole("button", { name: "Why?" }));
+    expect(onAsk).toHaveBeenCalledWith("Why?", {
+      message_id: "msg_a",
+      action_id: "wb_002",
+      gesture: "circle",
+      confidence: expect.any(Number),
+    });
+    expect(onAsk.mock.calls[0][1].confidence).toBeGreaterThanOrEqual(0.6);
+    expect(onMarkEnd).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("dialog", { name: "Ask about the board" })).toBeNull();
+    expect(paths()).toHaveLength(0); // the circle was a pointer, not a note: it goes once used
+  });
+
+  it("a circle round two lines is not guessed: the student taps the one they mean", () => {
+    const onAsk = vi.fn();
+    render(board([FIRST], { onAsk }));
+    tool(/^Pen$/);
+    draw(ring(160, 57, 160, 45));
+    expect(screen.getByRole("status").textContent).toMatch(/not sure which line you marked/);
+    fireEvent.click(screen.getByRole("button", { name: "Ask about: Notice the y terms." }));
+    expect(screen.getByTestId("ask-target").textContent).toBe("Notice the y terms.");
+    fireEvent.click(screen.getByRole("button", { name: "Explain this" }));
+    expect(onAsk).toHaveBeenCalledWith("Explain this", { message_id: "msg_a", action_id: "wb_002", gesture: "tap", confidence: 1 });
+  });
+
+  it("a plain note or doodle asks nothing, and stays", () => {
+    render(board([FIRST], { onAsk: vi.fn() }));
+    tool(/^Pen$/);
+    draw([[400, 200], [430, 260], [410, 280], [460, 220]]);
+    expect(screen.queryByRole("dialog", { name: "Ask about the board" })).toBeNull();
+    expect(paths()).toHaveLength(1);
+  });
+
+  it("can ask by tapping a line, and cancelling lets the tutor carry on", () => {
+    const onMarkEnd = vi.fn();
+    render(board([FIRST], { onAsk: vi.fn(), onMarkStart: vi.fn(), onMarkEnd }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask about the board" }));
+    expect(screen.getAllByRole("button", { name: /Ask about: / })).toHaveLength(2); // every line can be tapped
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onMarkEnd).toHaveBeenCalledWith(false);
+    expect(screen.queryByRole("button", { name: /Ask about: / })).toBeNull();
+  });
+
+  it("is not offered where there is no one to ask", () => {
+    render(board([FIRST]));
+    expect(screen.queryByRole("button", { name: "Ask about the board" })).toBeNull();
+  });
+});

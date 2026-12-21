@@ -24,6 +24,7 @@ from app.contracts.common import (
     UtcDateTime,
     WhiteboardActionId,
 )
+from app.contracts.student_actions import BoardReference
 from app.contracts.tutor import (
     Interruption,
     TutorMode,
@@ -277,6 +278,15 @@ class StudentMessageRequest(ContractModel):
         default=None,
         description="Adaptive mode: sent while the tutor was still presenting a turn (the student "
         "cut in). Ignored unless it names the session's latest tutor turn.",
+    )
+    board_ref: BoardReference | None = Field(
+        default=None,
+        description="Adaptive mode: the board item the student marked to ask about (FYP-25).",
+    )
+    client_at: UtcDateTime | None = Field(
+        default=None,
+        description="When the student acted, by the device's clock (e.g. when they stopped "
+        "speaking). Stored with the action; the server's own time is kept too.",
     )
 
 

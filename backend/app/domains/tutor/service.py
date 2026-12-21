@@ -17,6 +17,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.contracts.instructor import ChatMessage, StudentMessageResponse
+from app.contracts.student_actions import (
+    BOARD_CONFIDENCE,
+    BoardReference,
+    StudentAction,
+    StudentActionList,
+)
 from app.contracts.tutor import (
     Interruption,
     StudentLearningMemory,
@@ -34,6 +40,7 @@ from app.db.models import (
     LessonSessionRow,
     MisconceptionRow,
     RevisionAssignmentRow,
+    StudentActionRow,
     TopicRow,
     TutorMessageTurnRow,
     TutorSessionStateRow,
@@ -137,6 +144,49 @@ def _interrupted(
         elif e.get("type") == "ask_question":
             asked_at = last
     return target, asked_at is None or target["beat"] >= asked_at
+
+
+def _board_text(actions: list[dict[str, Any]], target: dict[str, Any]) -> str | None:
+    """What a board item says: its text or maths, or a drawing's title and labels (with the labels
+    of the layers drawn onto it)."""
+    kind = target.get("type")
+    if kind == "write_text":
+        return str(target.get("text") or "") or None
+    if kind == "write_math":
+        label = f"{target['label']}: " if target.get("label") else ""
+        return f"{label}${target.get('latex')}$"
+    if kind == "draw_figure":
+        parts = [p for a in actions if a is target or a.get("layer_of") == target.get("action_id")
+                 for p in a.get("parts") or []]  # fmt: skip
+        labels = [str(p["label"]).split(":")[0] for p in parts if p.get("label")]
+        title = str(target.get("title") or "A diagram")
+        return f"{title}: {', '.join(labels)}" if labels else title
+    if kind in ("plot_function", "draw_geometry"):
+        return str(target.get("title") or "The graph")
+    return None
+
+
+def _board_item(db: Session, session_id: str, ref: BoardReference | None) -> dict[str, Any] | None:
+    """The board item a mark points at, read from the tutor's own message. It is interpreted only
+    when the browser was sure enough and the item really is on that message's board; otherwise
+    it is recorded as it came, uninterpreted, and the message is read as plain text."""
+    if ref is None:
+        return None
+    item = ref.model_dump(mode="json") | {"interpreted": False, "text": None}
+    message = db.get(LessonMessageRow, ref.message_id)
+    if message is None or message.session_id != session_id or message.role != "instructor":
+        return item
+    actions = list(message.whiteboard_actions or [])
+    target = next((a for a in actions if a.get("action_id") == ref.action_id), None)
+    if target is None:
+        return item
+    item["text"] = _board_text(actions, target)
+    item["interpreted"] = bool(item["text"]) and ref.confidence >= BOARD_CONFIDENCE
+    return item
+
+
+def _utc(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
 def _turn_contract(
@@ -299,6 +349,8 @@ def handle_message(
     model_factory: Any,
     question_id: str | None = None,
     interruption: Interruption | None = None,
+    board_ref: BoardReference | None = None,
+    client_at: datetime | None = None,
 ) -> StudentMessageResponse:
     state_row = db.get(TutorSessionStateRow, session.id)
     assert state_row is not None
@@ -319,6 +371,7 @@ def handle_message(
             {"id": session.id, "reason": "stale_question", "pending_question_id": pending_id},
         )
     cut_in, heard = _interrupted(db, session.id, interruption)
+    board = _board_item(db, session.id, board_ref) if question_id is None else None
     plan = engine.step(
         state,
         pack,
@@ -327,7 +380,20 @@ def handle_message(
         now,
         answering=question_id is not None,
         interrupted_before_question=cut_in is not None and not heard,
+        about=board["text"] if board and board["interpreted"] else None,
+        board_unclear=board is not None and not board["interpreted"],
     )
+    student_message_id = new_id("msg")
+    action = {
+        "action_id": new_id("act"), "session_id": session.id, "message_id": student_message_id,
+        "modality": "widget" if question_id else "board" if board else input_mode,
+        "intent": plan.intent, "text": text, "question_id": question_id,
+        "interruption": cut_in, "board": board,
+        "client_at": _utc(client_at).isoformat() if client_at else None,
+        "received_at": now.isoformat(),
+    }  # fmt: skip
+    # One shape everywhere: what the model sees, what is stored and what the API returns.
+    action = StudentAction.model_validate(action).model_dump(mode="json")
     profile = memory.load(db, session.student_id, session.topic_id)
     data = memory.apply_turn(
         db,
@@ -355,10 +421,11 @@ def handle_message(
         student_text=text,
         history=compose.history_for_model(history_rows),
         memory_summary=memory.summary_for_model(data),
+        student_action=action,
     )
     position = _next_position(db, session.id)
     student_row = LessonMessageRow(
-        id=new_id("msg"), session_id=session.id, position=position, role="student", text=text,
+        id=student_message_id, session_id=session.id, position=position, role="student", text=text,
         input_mode=input_mode, speech_text=None, whiteboard_actions=[], created_at=student_at,
     )  # fmt: skip
     instructor_row = _instructor_row(session.id, position + 1, composed, clock())
@@ -367,6 +434,11 @@ def handle_message(
     try:
         db.flush()  # fails here when two messages took the same position
         db.add(TutorMessageTurnRow(message_id=instructor_row.id, session_id=session.id, turn=turn))
+        db.add(StudentActionRow(
+            id=action["action_id"], session_id=session.id, student_id=session.student_id,
+            message_id=student_message_id, modality=action["modality"],
+            action=action, received_at=now,
+        ))  # fmt: skip
         state_row.state = state
         profile.data = data
         _sync_assignment(db, session, completed=plan.completed)
@@ -508,3 +580,18 @@ def learning_memory(db: Session, student_id: str, topic_id: str) -> StudentLearn
         raise not_found("Topic", topic_id)
     profile = memory.find(db, student_id, topic_id)
     return memory.to_contract(student_id, topic_id, profile.data if profile else {})
+
+
+def student_actions(db: Session, session_id: str, student_id: str) -> StudentActionList:
+    """Everything the student did in this lesson, in order (FYP-25). Their own lessons only."""
+    session = db.get(LessonSessionRow, session_id)
+    if session is None or session.student_id != student_id:
+        raise not_found("Session", session_id)
+    rows = db.scalars(
+        select(StudentActionRow)
+        .where(StudentActionRow.session_id == session_id)
+        .order_by(StudentActionRow.received_at, StudentActionRow.id)
+    )
+    return StudentActionList(
+        session_id=session_id, actions=[StudentAction.model_validate(r.action) for r in rows]
+    )

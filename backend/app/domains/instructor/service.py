@@ -200,6 +200,8 @@ def send_message(
             model_factory,
             body.question_id,
             body.interruption,
+            body.board_ref,
+            body.client_at,
         )
 
     model = model_factory(settings)  # 503 ai_not_configured when credentials are missing

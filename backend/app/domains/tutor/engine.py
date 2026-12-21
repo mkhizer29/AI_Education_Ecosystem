@@ -80,6 +80,7 @@ class TurnPlan:
     completed: bool = False
     situation: str = "intro"  # personality line key
     resume: bool = False  # carry on with the interrupted turn after this one (FYP-21)
+    about: str | None = None  # the board item the student marked to ask about (FYP-25)
     struggles: list[Struggle] = field(default_factory=list)
     events: list[dict[str, Any]] = field(default_factory=list)  # learning events to record
 
@@ -358,22 +359,33 @@ def step(
     *,
     answering: bool = False,
     interrupted_before_question: bool = False,
+    about: str | None = None,
+    board_unclear: bool = False,
 ) -> TurnPlan:
     """One student message. `answering` = submitted through the pending question's answer widget,
     so the text is the answer even if it looks like something else ("Cells don't move on").
     `interrupted_before_question` = the student cut in while the tutor was still explaining, before
-    it had asked its question (FYP-21)."""
+    it had asked its question (FYP-21). `about` = a board item the student marked to ask about
+    ("Explain this" on a circled line): the message is a question about it (FYP-25).
+    `board_unclear` = the student marked the board but it isn't clear what: ask, never guess."""
     state["turn"] += 1
     pending = state.get("pending")
+    if board_unclear and not answering and not state.get("completed"):
+        plan = TurnPlan(move="clarify", stage=state["stage"], situation="board_unclear")
+        plan.resume, plan.intent = interrupted_before_question, "ask_question"
+        return plan
     fmt = pending["answer_format"] if pending else None
     variables = (pending or {}).get("variables") or ["x", "y"]
     if interrupted_before_question and pending and not answering and not state.get("completed"):
-        plan = _interruption(state, text, variables)
+        plan = _interruption(state, text, variables, about)
         if plan is not None:
+            plan.about = about
             return plan
     intent = intents.classify(text, fmt, variables, (pending or {}).get("choices") or [])
     if answering and pending and (fmt == "choice" or intent not in _WIDGET_REQUESTS):
         intent = "answer"
+    elif about and not answering:
+        intent = "ask_question"  # "Explain this" on a marked board item asks about the item
 
     if state.get("completed"):
         plan = TurnPlan(
@@ -387,6 +399,7 @@ def step(
     else:
         plan = _without_pending(state, pack, session_id, text, intent, now)
     plan.intent = intent
+    plan.about = about if intent == "ask_question" else None
     return plan
 
 
@@ -394,15 +407,17 @@ def step(
 _RESUMABLE = {"ask_question", "other", "ready", "greeting", "slow_down", "speed_up", "wait"}
 
 
-def _interruption(state: dict[str, Any], text: str, variables: list[str]) -> TurnPlan | None:
+def _interruption(
+    state: dict[str, Any], text: str, variables: list[str], about: str | None = None
+) -> TurnPlan | None:
     """The student cut in mid-explanation, before hearing the question. Nothing they say is
     marked as an answer to a question they haven't heard. A side question, a comment or a pace
     change is dealt with briefly and the interrupted turn carries on from where it was cut
     (`resume`); anything that changes the lesson ("explain it differently", "skip") is handled
     the usual way (returns None) and the old turn is not resumed."""
     intent = intents.classify(text, None, variables, [])
-    if intent == "wait" and intents.asks_something(text):  # "wait, what is DNA?" is a question
-        intent = "ask_question"
+    if about or (intent == "wait" and intents.asks_something(text)):
+        intent = "ask_question"  # "wait, what is DNA?" or a marked board item: a question
     if intent == "dont_know":  # "I don't get it" while it's still being explained
         intent = "ask_alternative"
     if intent not in _RESUMABLE:

@@ -311,6 +311,9 @@ def offline_opening(plan: TurnPlan, state: dict[str, Any], rng: Random) -> str:
     elif plan.move == "pause":
         parts.append("Sure, take your time. I'll wait.")
         parts.append("Answer whenever you're ready, or ask me anything.")
+    elif plan.situation == "board_unclear":
+        parts.append("I couldn't tell which part of the board you meant. Tap that line, or "
+                     "circle it again, and I'll explain it.")  # fmt: skip
     elif plan.move == "skip":
         parts.append("No problem, let's look at the answer and keep going.")
     elif plan.move == "complete":
@@ -366,6 +369,11 @@ def _directive(
         after.append("ask the student a question and wait")
     if after:
         lines.append("- Right after your words the engine will " + ", then ".join(after) + ".")
+    if plan.about:
+        lines.append(
+            f'- The student marked this item on the board to ask about it: "{plan.about}". '
+            "Answer about that item, using the lesson's own facts."
+        )
     if plan.resume:
         lines.append(
             "- The student cut in while you were still explaining. Deal with it briefly; right "
@@ -419,6 +427,7 @@ def llm_opening(
     beats: list[narration.Beat] | None = None,
     taught: set[str] | None = None,
     avoid: list[str] | None = None,
+    student_action: dict[str, Any] | None = None,
 ) -> Rendered:
     """Ask the model for the in-character telling: the opening and every teaching beat, in one
     call. An unusable opening still lets good beats through, and the other way round."""
@@ -450,12 +459,19 @@ def llm_opening(
         ]
     )
     user = student_text or "(The lesson is starting. Greet the student and introduce the idea.)"
+    # Every student input reaches the model as the same object: what was said or done, how
+    # (typed, spoken, board, answer widget), the board item marked, the turn cut into (FYP-25).
+    action = _for_model(student_action)
     if lines:
         # One call performs the whole turn; the lines carry the context, so no history is needed.
-        content = json.dumps({"student_said": user, "lines": lines}, ensure_ascii=False)
+        content = json.dumps(
+            {"student_said": user, **({"student_action": action} if action else {}),
+             "lines": lines}, ensure_ascii=False,
+        )  # fmt: skip
         messages = [{"role": "user", "content": content}]
     else:
-        messages = [*history, {"role": "user", "content": user}]
+        content = user if not action else f"{user}\n\n[student_action: {json.dumps(action)}]"
+        messages = [*history, {"role": "user", "content": content}]
     while messages and messages[0]["role"] != "user":
         messages.pop(0)
     try:
@@ -600,6 +616,7 @@ def compose(
     student_text: str | None = None,
     history: list[dict[str, str]] | None = None,
     memory_summary: str | None = None,
+    student_action: dict[str, Any] | None = None,
 ) -> Composed:
     prefs = state["prefs"]
     pid, intensity = prefs["personality"], prefs.get("intensity", 2)
@@ -763,14 +780,23 @@ def compose(
         narration.retellable(b.told),
         narration.taught_terms(b.told, _answer_terms(pack)),
         narration.avoid_words(b.told, _answer_terms(pack)),
+        student_action,
     )
     opening_text, opening_speech = rendered.opening or (fallback, to_speech(fallback))
     if plan.move == "answer_question" and rendered.opening is None:
         unit = current_unit(state)
-        answer = offline_answer(pack, student_text or "") or pack.teaching_notes(unit["unit_id"])
-        opening_text = (
-            f"{fallback} {answer} If that still feels fuzzy, ask me to explain it another way."
-        ).strip()
+        if plan.about:  # a marked board item: say which, and answer about it
+            pointed = f"You marked “{_short(plan.about)}”."
+            answer = (offline_answer(pack, f"{plan.about} {student_text or ''}", exclude=plan.about)
+                      or offline_answer(pack, plan.about) or "")  # fmt: skip
+            opening_text = f"{fallback} {pointed} {answer}".strip()
+        else:
+            answer = offline_answer(pack, student_text or "") or pack.teaching_notes(
+                unit["unit_id"]
+            )
+            opening_text = (
+                f"{fallback} {answer} If that still feels fuzzy, ask me to explain it another way."
+            ).strip()
         opening_speech = to_speech(opening_text)
     if opening is not None:
         opening.event["text"], opening.event["speech_text"] = opening_text, opening_speech
@@ -815,7 +841,27 @@ _ASKING_WORDS = {
 }  # fmt: skip
 
 
-def offline_answer(pack: TopicPack, question: str, most: int = 2) -> str | None:
+def _short(text: str, limit: int = 70) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
+
+
+def _for_model(action: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The student action as the model sees it: no ids it can't use."""
+    if not action:
+        return None
+    keep = ("modality", "intent", "text", "interruption", "client_at")
+    out = {k: action[k] for k in keep if action.get(k) is not None}
+    board = action.get("board")
+    if board:
+        out["board"] = {"gesture": board["gesture"], "interpreted": board["interpreted"],
+                        "item": board.get("text"), "confidence": board["confidence"]}  # fmt: skip
+    return out
+
+
+def offline_answer(
+    pack: TopicPack, question: str, most: int = 2, exclude: str | None = None
+) -> str | None:
     """Answer a side question from the lesson's own checked sentences: the ones sharing the most
     content words with the question (key points first on a tie). None when nothing matches, so
     nothing unrelated is said with confidence."""
@@ -827,7 +873,10 @@ def offline_answer(pack: TopicPack, question: str, most: int = 2) -> str | None:
     if not words:
         return None
     scored = []
+    skip = " ".join((exclude or "").lower().split())
     for i, fact in enumerate(facts()):
+        if skip and " ".join(fact.lower().split()) == skip:
+            continue  # explaining a marked line means more than reading it back
         have = {narration._stem(w) for w in re.findall(r"[a-z]{2,}", fact.lower())}
         hits = len(words & have)
         if hits:

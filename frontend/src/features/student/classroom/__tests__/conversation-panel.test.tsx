@@ -101,6 +101,7 @@ describe("typed chat (P02 behaviour kept)", () => {
       student_id: "stu_demo_ali",
       text: "What is elimination?",
       input_mode: "text",
+      client_at: expect.any(String),
     });
     expect(box().value).toBe("");
   });

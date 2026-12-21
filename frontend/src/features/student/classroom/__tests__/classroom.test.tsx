@@ -160,7 +160,7 @@ describe("questions are answered on the board", () => {
     expect(within(dock()!).getByText("Checking…")).toBeTruthy();
     await act(async () => finish(null));
     expect(sent()).toEqual([
-      { student_id: "stu_demo_ali", text: "Mitochondria", input_mode: "text", question_id: "tq_0000000000000001" },
+      { student_id: "stu_demo_ali", text: "Mitochondria", input_mode: "text", question_id: "tq_0000000000000001", client_at: expect.any(String) },
     ]);
   });
 
@@ -434,6 +434,37 @@ describe("cutting in while the tutor talks", () => {
     } finally {
       speech.uninstall();
     }
+  });
+});
+
+describe("asking about the board", () => {
+  it("pauses the tutor, then asks about the tapped line as a cut-in, with where it came from", async () => {
+    first = twoBeatTurn(question());
+    reply = () => ok({ student_message: student("Explain this"), instructor_message: sideAnswer({ message_id: first.message_id, beat: 0 }) });
+    await start();
+    await act(async () => void (await new Promise((r) => setTimeout(r, 400)))); // Board A is written
+    fireEvent.click(screen.getByRole("button", { name: "Ask about the board" }));
+    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy(); // the tutor stopped to listen
+    fireEvent.click(screen.getByRole("button", { name: "Ask about: Board A" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Explain this" })));
+    expect(sent()).toEqual([
+      expect.objectContaining({
+        text: "Explain this",
+        board_ref: { message_id: first.message_id, action_id: "wb_001", gesture: "tap", confidence: 1 },
+        interruption: { message_id: first.message_id, beat: 0 },
+        client_at: expect.any(String),
+      }),
+    ]);
+  });
+
+  it("cancelling lets the tutor carry on", async () => {
+    first = twoBeatTurn(question());
+    await start();
+    fireEvent.click(screen.getByRole("button", { name: "Ask about the board" }));
+    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Cancel" })));
+    expect(screen.getByRole("button", { name: "Wait" })).toBeTruthy();
+    expect(sent()).toHaveLength(0);
   });
 });
 

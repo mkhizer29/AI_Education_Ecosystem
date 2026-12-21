@@ -17,6 +17,8 @@ from app.contracts.instructor import (
     StudentMessageResponse,
 )
 from app.contracts.notebook import LessonReview, MyNotes, SavedLessonList, SaveMyNotesRequest
+from app.contracts.student_actions import StudentActionList
+from app.domains.tutor import service as tutor_service
 
 from . import notebook, service
 from .llm import ModelFactory, get_model_factory
@@ -55,6 +57,17 @@ def get_session(
     if student_id is not None:
         notebook.owned_session(db, session_id, student_id)
     return service.get_session(db, session_id)
+
+
+@router.get(
+    "/sessions/{session_id}/actions",
+    response_model=StudentActionList,
+    summary="[FYP-25] Everything the student did in a lesson: typed, spoken, board, widget",
+)
+def list_student_actions(
+    session_id: SessionId, student_id: Annotated[StudentId, Query()], db: DbSession
+) -> StudentActionList:
+    return tutor_service.student_actions(db, session_id, student_id)
 
 
 @router.get(

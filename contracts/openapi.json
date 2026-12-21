@@ -1164,6 +1164,74 @@
         "title": "Board",
         "type": "object"
       },
+      "BoardItem": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "confidence": {
+            "description": "How sure the browser is that the mark means this item. Below 0.6 it is recorded but not interpreted.",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "gesture": {
+            "enum": [
+              "circle",
+              "underline",
+              "highlight",
+              "tap"
+            ],
+            "title": "Gesture",
+            "type": "string"
+          },
+          "interpreted": {
+            "description": "True when the mark was taken to mean this item.",
+            "title": "Interpreted",
+            "type": "boolean"
+          },
+          "message_id": {
+            "description": "Prefixed identifier: `msg_...` (lowercase letters, digits, _).",
+            "examples": [
+              "msg_8c21d0f4a9b34e17"
+            ],
+            "maxLength": 80,
+            "pattern": "^msg_[a-z0-9_]+$",
+            "title": "Message Id",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the item says, as written.",
+            "title": "Text"
+          }
+        },
+        "required": [
+          "message_id",
+          "action_id",
+          "gesture",
+          "confidence",
+          "interpreted"
+        ],
+        "title": "BoardItem",
+        "type": "object"
+      },
       "BoardNode": {
         "additionalProperties": false,
         "properties": {
@@ -1200,6 +1268,57 @@
           "qualifications"
         ],
         "title": "BoardNode",
+        "type": "object"
+      },
+      "BoardReference": {
+        "additionalProperties": false,
+        "description": "A mark the student made on the tutor's board, and the item the browser thinks it means.",
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "confidence": {
+            "description": "How sure the browser is that the mark means this item. Below 0.6 it is recorded but not interpreted.",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "gesture": {
+            "enum": [
+              "circle",
+              "underline",
+              "highlight",
+              "tap"
+            ],
+            "title": "Gesture",
+            "type": "string"
+          },
+          "message_id": {
+            "description": "Prefixed identifier: `msg_...` (lowercase letters, digits, _).",
+            "examples": [
+              "msg_8c21d0f4a9b34e17"
+            ],
+            "maxLength": 80,
+            "pattern": "^msg_[a-z0-9_]+$",
+            "title": "Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id",
+          "action_id",
+          "gesture",
+          "confidence"
+        ],
+        "title": "BoardReference",
         "type": "object"
       },
       "Body_upload_document_api_v1_teacher_library_documents_post": {
@@ -11835,6 +11954,177 @@
         "title": "StruggleSignal",
         "type": "object"
       },
+      "StudentAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `act_...` (lowercase letters, digits, _).",
+            "examples": [
+              "act_4b3c2d1e0f9a8b7c"
+            ],
+            "maxLength": 80,
+            "pattern": "^act_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoardItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "client_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the student acted, by the device's clock.",
+            "title": "Client At"
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "enum": [
+                  "answer",
+                  "dont_know",
+                  "ask_hint",
+                  "ask_alternative",
+                  "ask_question",
+                  "ready",
+                  "slow_down",
+                  "speed_up",
+                  "greeting",
+                  "another_example",
+                  "wait",
+                  "skip",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent"
+          },
+          "interruption": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interruption"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message_id": {
+            "description": "The student message this action produced.",
+            "examples": [
+              "msg_8c21d0f4a9b34e17"
+            ],
+            "maxLength": 80,
+            "pattern": "^msg_[a-z0-9_]+$",
+            "title": "Message Id",
+            "type": "string"
+          },
+          "modality": {
+            "enum": [
+              "text",
+              "voice",
+              "board",
+              "widget"
+            ],
+            "title": "Modality",
+            "type": "string"
+          },
+          "question_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `tq_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "tq_5b7e2a9c1d3f4e60"
+                ],
+                "maxLength": 80,
+                "pattern": "^tq_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Id"
+          },
+          "received_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "session_id": {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ses_3f9a1c2b7d4e4b0a"
+            ],
+            "maxLength": 80,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id",
+          "session_id",
+          "message_id",
+          "modality",
+          "text",
+          "received_at"
+        ],
+        "title": "StudentAction",
+        "type": "object"
+      },
+      "StudentActionList": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "description": "Oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/StudentAction"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "session_id": {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ses_3f9a1c2b7d4e4b0a"
+            ],
+            "maxLength": 80,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "actions"
+        ],
+        "title": "StudentActionList",
+        "type": "object"
+      },
       "StudentAttemptHistory": {
         "additionalProperties": false,
         "properties": {
@@ -12134,6 +12424,31 @@
       "StudentMessageRequest": {
         "additionalProperties": false,
         "properties": {
+          "board_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoardReference"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Adaptive mode: the board item the student marked to ask about (FYP-25)."
+          },
+          "client_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the student acted, by the device's clock (e.g. when they stopped speaking). Stored with the action; the server's own time is kept too.",
+            "title": "Client At"
+          },
           "input_mode": {
             "default": "text",
             "enum": [
@@ -16227,6 +16542,111 @@
           }
         },
         "summary": "[P02] Get a session with its message history",
+        "tags": [
+          "instructor"
+        ]
+      }
+    },
+    "/api/v1/instructor/sessions/{session_id}/actions": {
+      "get": {
+        "operationId": "list_student_actions_api_v1_instructor_sessions__session_id__actions_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+              "examples": [
+                "ses_3f9a1c2b7d4e4b0a"
+              ],
+              "maxLength": 80,
+              "pattern": "^ses_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "in": "query",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentActionList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[FYP-25] Everything the student did in a lesson: typed, spoken, board, widget",
         "tags": [
           "instructor"
         ]

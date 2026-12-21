@@ -63,6 +63,8 @@ export function ClassroomView({
   const [side, setSide] = useState(true); // wide screens: beside the board
   const [sheet, setSheet] = useState(false); // small screens: over the board, on request
   const [notes, setNotes] = useState(false);
+  // Asking about the board pauses the tutor; cancelling lets it carry on (FYP-25).
+  const pausedForMark = useRef(false);
 
   const { playback, player } = classroom;
   const { held } = classroom;
@@ -230,6 +232,15 @@ export function ClassroomView({
                   )
                 }
                 caption={active ? <Captions classroom={classroom} /> : null}
+                onAsk={active ? (text, ref) => void classroom.askAboutBoard(text, ref) : undefined}
+                onMarkStart={() => {
+                  pausedForMark.current = classroom.player.playing && !classroom.player.paused;
+                  if (pausedForMark.current) classroom.player.pause();
+                }}
+                onMarkEnd={(asked) => {
+                  if (!asked && pausedForMark.current) classroom.player.resume();
+                  pausedForMark.current = false;
+                }}
                 dock={
                   active && !asking ? (
                     done ? (

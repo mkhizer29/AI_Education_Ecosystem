@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import type {
+  BoardReference,
   ChatMessage,
   LessonContext,
   LessonSession,
@@ -151,8 +152,12 @@ export function useLessonSession(
     questionId?: string | null,
     /** Set when the student cut in while the tutor was presenting this turn (FYP-21). */
     interruption?: { message_id: string; beat: number } | null,
+    /** The board item the student marked to ask about (FYP-25). */
+    boardRef?: BoardReference | null,
   ): Promise<ChatMessage | null> {
     if (state.status !== "active" || inFlight.current) return null;
+    // When the student acted, by this device's clock (kept with the action on the server).
+    const clientAt = new Date().toISOString();
     inFlight.current = true;
     setPendingText(text);
     setSendError(null);
@@ -166,6 +171,8 @@ export function useLessonSession(
             input_mode: inputMode,
             ...(questionId ? { question_id: questionId } : {}),
             ...(interruption ? { interruption } : {}),
+            ...(boardRef ? { board_ref: boardRef } : {}),
+            client_at: clientAt,
           },
         }),
       );

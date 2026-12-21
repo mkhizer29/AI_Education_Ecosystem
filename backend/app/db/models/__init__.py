@@ -40,6 +40,7 @@ from app.db.models.teacher import (
     TranscriptViewSegmentRow,
 )
 from app.db.models.tutor import (
+    StudentActionRow,
     TutorLearningEventRow,
     TutorLearningProfileRow,
     TutorMessageTurnRow,
@@ -90,6 +91,7 @@ __all__ = [
     "TranscriptSegmentRow",
     "TutorLearningEventRow",
     "TutorLearningProfileRow",
+    "StudentActionRow",
     "TutorMessageTurnRow",
     "TutorSessionStateRow",
     "UserRow",
