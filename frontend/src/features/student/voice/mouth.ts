@@ -7,17 +7,29 @@
 
 export const MOUTH_EVENT = "classroom:mouth";
 
+let lipsync = false;
+let published = -1;
+
+/**
+ * Publish the mouth level. Writes go to the tutor SVGs only (never the document root, which would
+ * restyle the whole page on every frame), and only when the level visibly changes.
+ */
 export function setMouth(level: number | null): void {
   if (typeof document === "undefined") return;
-  const root = document.documentElement;
-  if (level === null) {
-    root.removeAttribute("data-lipsync");
-    root.style.removeProperty("--mouth");
-  } else {
-    root.setAttribute("data-lipsync", "true");
-    root.style.setProperty("--mouth", level.toFixed(2));
+  const on = level !== null;
+  if (on !== lipsync) {
+    lipsync = on;
+    if (on) document.documentElement.setAttribute("data-lipsync", "true");
+    else document.documentElement.removeAttribute("data-lipsync");
   }
-  window.dispatchEvent(new CustomEvent<number | null>(MOUTH_EVENT, { detail: level }));
+  const value = level === null ? 0 : Math.round(level * 20) / 20;
+  if (on && Math.abs(value - published) < 0.05) return;
+  published = on ? value : -1;
+  for (const svg of document.querySelectorAll<SVGElement>(".tutor-svg")) {
+    if (on) svg.style.setProperty("--mouth", value.toFixed(2));
+    else svg.style.removeProperty("--mouth");
+  }
+  window.dispatchEvent(new CustomEvent<number | null>(MOUTH_EVENT, { detail: level === null ? null : value }));
 }
 
 let context: AudioContext | null = null;
@@ -58,14 +70,17 @@ export function followMouth(audio: HTMLAudioElement): () => void {
   }
   const samples = new Uint8Array(analyser.fftSize);
   let smooth = 0;
+  let odd = false;
   const tick = () => {
+    frame = requestAnimationFrame(tick);
+    odd = !odd;
+    if (odd) return; // about 30 updates a second is plenty for a mouth
     analyser.getByteTimeDomainData(samples);
     let sum = 0;
     for (const s of samples) sum += ((s - 128) / 128) ** 2;
     const level = Math.min(1, Math.sqrt(sum / samples.length) * 5);
-    smooth = level > smooth ? level : smooth * 0.72 + level * 0.28; // open fast, close softly
+    smooth = level > smooth ? level : smooth * 0.55 + level * 0.45; // open fast, close softly
     setMouth(smooth);
-    frame = requestAnimationFrame(tick);
   };
   frame = requestAnimationFrame(tick);
   return () => {

@@ -8,15 +8,16 @@ import { VerdictLine } from "./tutor-turn";
 import type { Classroom } from "./use-classroom";
 
 /**
- * The student's turn, at the bottom of the whiteboard: the question the tutor is waiting on, the
- * right way to answer it, and help (hint, explain differently, skip). Appears when the tutor
- * finishes presenting (or is skipped), so it never interrupts the explanation.
+ * The student's turn: the question the tutor is waiting on, the right way to answer it, and help
+ * (hint, explain differently, skip). Appears when the tutor finishes presenting (or is skipped),
+ * so it never interrupts the explanation. `panel`: the right half of a split screen beside the
+ * board, with large options; `dock`: a strip at the bottom of the board.
  */
-export function AnswerDock({ classroom }: { classroom: Classroom }) {
+export function AnswerDock({ classroom, layout = "dock" }: { classroom: Classroom; layout?: "dock" | "panel" }) {
   const { question, player, session, recognition, turn } = classroom;
   const sending = session.sending;
   if (!classroom.active || player.playing) return null;
-  if (!question) return sending ? null : <Wrap><QuickReplies classroom={classroom} /></Wrap>;
+  if (!question) return sending ? null : <Wrap layout={layout}><QuickReplies classroom={classroom} /></Wrap>;
 
   const hearing = classroom.micTarget === "answer" && classroom.listening;
   const spoken = classroom.micTarget === "answer" && classroom.autoSending ? classroom.spokenAnswer : null;
@@ -24,8 +25,9 @@ export function AnswerDock({ classroom }: { classroom: Classroom }) {
   const retry = (question.attempt ?? 1) > 1;
 
   const picture = ["label_diagram", "graph_point"].includes(widgetFor(question));
+  const large = layout === "panel";
   return (
-    <Wrap tall={picture}>
+    <Wrap tall={picture} layout={layout}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="text-xs font-semibold text-brand-700 dark:text-brand-300">
           {sending ? "Checking…" : retry ? "Try again" : "Your turn"}
@@ -37,8 +39,9 @@ export function AnswerDock({ classroom }: { classroom: Classroom }) {
           </div>
         )}
       </div>
-      <QuestionPrompt question={question} />
+      <QuestionPrompt question={question} large={large} />
       <AnswerWidget
+        large={large}
         // A new attempt starts with an empty widget.
         key={`${question.question_id}:${question.attempt}:${session.messages.length}`}
         question={question}
@@ -85,13 +88,18 @@ export function AnswerDock({ classroom }: { classroom: Classroom }) {
   );
 }
 
-function Wrap({ children, tall = false }: { children: React.ReactNode; tall?: boolean }) {
+function Wrap({ children, tall = false, layout = "dock" }: { children: React.ReactNode; tall?: boolean; layout?: "dock" | "panel" }) {
   return (
     <section
       aria-label="Your answer"
-      className={`board-surface relative z-10 min-h-0 space-y-3 overflow-y-auto border-t-2 border-dashed border-brand-200 px-4 py-3 sm:px-6 dark:border-brand-900 ${
-        tall ? "max-h-[72%]" : "max-h-[58%]"
-      }`}
+      data-layout={layout}
+      className={
+        layout === "panel"
+          ? "board-surface relative z-10 h-full min-h-0 space-y-4 overflow-y-auto px-5 py-5 sm:px-6"
+          : `board-surface relative z-10 min-h-0 space-y-3 overflow-y-auto border-t-2 border-dashed border-brand-200 px-4 py-3 sm:px-6 dark:border-brand-900 ${
+              tall ? "max-h-[72%]" : "max-h-[58%]"
+            }`
+      }
     >
       {children}
     </section>

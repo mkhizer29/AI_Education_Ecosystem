@@ -117,6 +117,8 @@ def vocabulary(beats: list[Beat], extra: list[str]) -> set[str]:
     texts = list(extra)
     for beat in beats:
         for a in beat.board:
+            if a.get("style") == "heading":
+                continue  # "Today's lesson", or a unit title (already in `extra`)
             texts += [str(a.get(k) or "") for k in ("text", "label", "title", "note")]
             texts += [str(p.get("label") or "") for p in a.get("parts") or []]
     words = re.findall(r"[A-Za-z][A-Za-z']{3,}", " ".join(texts))
@@ -186,6 +188,7 @@ def rejection(
     vocab: set[str],
     forbidden: list[str],
     names: list[str] | None = None,
+    mild_language: bool = False,
 ) -> str | None:
     """Why this retelling can't be used, or None if it is faithful. Both are tokenised."""
     if not retold.strip():
@@ -244,7 +247,7 @@ def rejection(
                 return "negated a key term"
     if _ASKS_STUDENT.search(plain_r) or plain_r.rstrip().endswith("?"):
         return "asked the student"
-    if safety.is_unsafe_output(_without_words(plain_r, plain_c)):
+    if safety.is_unsafe_output(_without_words(plain_r, plain_c), mild_language):
         return "unsafe wording"
     if safety.reveals_answer(plain_r, forbidden):
         return "reveals the answer"
@@ -310,11 +313,22 @@ def speech_for(text: str, canonical_text: str, canonical_speech: str) -> str:
 
 
 # --- Built-in telling --------------------------------------------------------------------------
+def opener(text: str) -> str:
+    """How a line starts (its first two words): no catchphrase opens two lines of one turn."""
+    return " ".join(re.findall(r"[a-z']+", text.lower())[:2])
+
+
 def _pick(
-    options: list[str], key: str, rng: Random, seen: dict[str, list[int]], focus: str | None
+    options: list[str],
+    key: str,
+    rng: Random,
+    seen: dict[str, list[int]],
+    focus: str | None,
+    avoid: set[str] | None = None,
 ) -> str:
     """A line not used recently (a shuffle bag kept in the session, so lines don't repeat)."""
-    usable = [i for i, o in enumerate(options) if focus or "{focus}" not in o]
+    usable = [i for i, o in enumerate(options) if (focus or "{focus}" not in o)
+              and opener(o) not in (avoid or ())]  # fmt: skip
     if not usable:
         return ""
     used = seen.setdefault(key, [])
@@ -334,30 +348,55 @@ def _pick(
     return line
 
 
-def lead_in(personality: str, role: str, rng: Random, seen: dict[str, list[int]]) -> str:
-    """The personality's own line before a hint, a question, an example, ..."""
+def lead_in(
+    personality: str, role: str, rng: Random, seen: dict[str, list[int]], intensity: int = 2
+) -> str:
+    """The personality's own line before a hint, a question, the plan, ... At intensity 1 it is
+    always the shortest, plainest one."""
     options = delivery.get(personality).leads.get(role) or []
+    if intensity <= 1 and options:
+        return min(options, key=len)
     return _pick(options, f"{personality}.{role}.lead", rng, seen, None)
 
 
+# The block already announces itself ("Watch how I'd answer one", "Here's another one"): an
+# opener in front of it would say the same thing twice.
+_ANNOUNCES = re.compile(r"^\s*(?:watch\b|here'?s\b|here is\b|let me (?:show|tell)\b)", re.I)
+
+
 def wrap_offline(
-    beat: Beat, personality: str, intensity: int, rng: Random, seen: dict[str, list[int]]
+    beat: Beat,
+    personality: str,
+    intensity: int,
+    rng: Random,
+    seen: dict[str, list[int]],
+    mild_language: bool = False,
+    avoid: set[str] | None = None,
 ) -> tuple[str, str]:
-    """Checked sentences, word for word, with the personality's lines around them."""
+    """Checked sentences, word for word, with the personality's lines around them.
+
+    The lines are transitions, never padding: an opener leads into a block (its first beat), a
+    short link carries a long explanation on from one drawing to the next, and a tail lands the
+    block (its last beat). An opener never names the part being drawn, so nothing is announced
+    before the block's own first sentence sets it up.
+
+    Intensity 1 (subtle): openers only. 2 (expressive): openers and tails. 3 (full): openers,
+    links between every beat of an explanation, and tails.
+    """
     d = delivery.get(personality)
     text, speech = beat.event["text"], beat.event["speech_text"]
-    leads, tails = d.leads.get(beat.role) or [], d.tails.get(beat.role) or []
-    index = beat.event["beat"]
-    focus = focus_of(beat)
-    if intensity <= 1:
-        use_lead, use_tail = beat.first, False
-    elif intensity == 2:
-        use_lead, use_tail = beat.first or (index % 2 == 0 and not beat.last), beat.last
-    else:
-        use_lead, use_tail = True, beat.last or not beat.first
     key = f"{personality}.{beat.role}"
-    lead = _pick(leads, key + ".lead", rng, seen, focus) if use_lead else ""
-    tail = _pick(tails, key + ".tail", rng, seen, focus) if use_tail else ""
+    lead = tail = ""
+    if beat.first:
+        if beat.role not in ("example", "worked") or not _ANNOUNCES.search(text):
+            lead = _pick(d.leads.get(beat.role) or [], key + ".lead", rng, seen, None, avoid)
+    elif intensity >= 3:
+        lead = _pick(d.links.get(beat.role) or [], key + ".link", rng, seen, focus_of(beat), avoid)
+    if beat.last and intensity >= 2:
+        tails = d.tails.get(beat.role) or []
+        if mild_language and intensity >= 3:  # 18+ opt-in: now and then, at full intensity
+            tails = [*tails, *d.mild_tails.get(beat.role, [])]
+        tail = _pick(tails, key + (".tail+" if mild_language else ".tail"), rng, seen, None)
     join = lambda body: " ".join(p for p in (lead, body, tail) if p)  # noqa: E731
     return join(text), join(speech)
 
@@ -409,14 +448,22 @@ under "keep" literally;
 "most", "many" and "both" exactly as they are;
 - copy tokens like [[M1]] exactly, once each, in the same order, and write no other maths;
 - 1 to 3 sentences, up to twice the original length; never ask the student anything or end with a \
-question; plain text, no emoji."""
+question; plain text, no emoji.
+
+The lines are one continuous telling, in order. A line marked "continues" carries on from the \
+line before it: link it with a natural transition ("and then", "now", "next"), never greet, \
+restart the story or reuse the catchphrase you just used. Don't pad: no stock reassurance or \
+filler that says nothing."""
 
 
 def performance_lines(beats: list[Beat]) -> list[dict[str, Any]]:
     lines = []
     for i, beat in enumerate(beats):
         text, _ = tokenise(beat.event["text"])
-        lines.append({"id": i, "plain": text, "keep": content_words(text)})
+        line: dict[str, Any] = {"id": i, "plain": text, "keep": content_words(text)}
+        if not beat.first:
+            line["continues"] = True
+        lines.append(line)
     return lines
 
 
@@ -446,15 +493,18 @@ def apply(
     vocab: set[str],
     forbidden: list[str],
     clean: Any,
+    mild_language: bool = False,
 ) -> int:
     """Voice every beat in place. Returns how many beats use the model's retelling."""
     d = delivery.get(personality)
     candidates = retellable(beats)
     names = label_names(beats)
     used = 0
+    starts: set[str] = set()  # how this turn's lines begin so far
     for beat in beats:
         if beat.role not in RETELLABLE:
-            _stage(beat, d)
+            _stage(beat, d, intensity)
+            starts.add(opener(beat.event["text"]))
             continue
         canonical_text, canonical_speech = beat.event["text"], beat.event["speech_text"]
         i = next((n for n, c in enumerate(candidates) if c is beat), -1)
@@ -462,7 +512,7 @@ def apply(
         if i in retold:
             tokens, spans = tokenise(canonical_text)
             candidate = clean(retold[i])
-            reason = rejection(tokens, candidate, vocab, forbidden, names)
+            reason = rejection(tokens, candidate, vocab, forbidden, names, mild_language)
             if reason is None and personality != "professional_teacher":
                 reason = "copied the original" if is_copy(tokens, candidate) else None
             if reason is None:
@@ -475,19 +525,42 @@ def apply(
             beat.event["speech_text"] = speech_for(text, canonical_text, canonical_speech)
         else:
             beat.event["text"], beat.event["speech_text"] = wrap_offline(
-                beat, personality, intensity, rng, seen
+                beat, personality, intensity, rng, seen, mild_language, starts
             )
-        _stage(beat, d)
+        starts.add(opener(beat.event["text"]))
+        _stage(beat, d, intensity)
     return used
 
 
-def _stage(beat: Beat, d: delivery.Delivery) -> None:
-    """Tone of voice, pause and body language for the beat's role."""
+# Intensity changes how the tutor behaves, not only what it says: how long it holds a dramatic
+# pause, how much its voice colours each beat, and how much it acts with its body.
+PAUSE_SCALE = {1: 0.4, 2: 1.0, 3: 1.6}
+_TEACHING = {"hook", "agenda", "explain", "example", "worked", "remediate", "skipped", "set_up"}
+_CALM_GESTURES = {"explain", "point", "write", "listen", "idle", "encourage", "wave"}
+_CALMER = {"celebrate": "encourage", "think": "explain"}
+
+
+def _stage(beat: Beat, d: delivery.Delivery, intensity: int = 2) -> None:
+    """Tone of voice, pause and body language for the beat's role, scaled by intensity.
+
+    1 (subtle): teaching beats in a neutral voice, calm gestures only, short pauses.
+    2 (expressive): the personality's tones, gestures and pauses.
+    3 (full): longer dramatic pauses, plus a beat of suspense inside long explanations, and the
+    personality's gesture even on beats that draw (the hand comes off the board to perform).
+    """
     event = beat.event
     tone = d.tones.get(beat.role)
     if tone and beat.role != "opening":
         event["tone"] = tone
+    if intensity <= 1 and beat.role in _TEACHING:
+        event["tone"] = "neutral"
     gesture = d.gestures.get(beat.role)
-    if gesture and not beat.board and beat.role not in ("opening", "recap"):
+    drawing = bool(beat.board) and intensity < 3
+    if gesture and not drawing and beat.role not in ("opening", "recap"):
         event["gesture"] = gesture  # while drawing, the hand stays on the board
-    event["pause_after_ms"] = d.pauses.get(beat.role, 0) if beat.last else 0
+    if intensity <= 1 and event.get("gesture") not in _CALM_GESTURES:
+        event["gesture"] = _CALMER.get(str(event.get("gesture")), "explain")
+    pause = d.pauses.get(beat.role, 0)
+    if not beat.last:
+        pause = pause // 3 if intensity >= 3 and beat.role in _TEACHING else 0
+    event["pause_after_ms"] = min(2000, round(pause * PAUSE_SCALE.get(intensity, 1.0)))

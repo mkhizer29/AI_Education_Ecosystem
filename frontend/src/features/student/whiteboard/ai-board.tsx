@@ -182,7 +182,8 @@ function BoardRow({
     <li
       data-key={item.key}
       data-highlight={hl?.color ?? undefined}
-      className={newGroup ? "mt-6 border-t border-dashed border-border/70 pt-6" : ""}
+      data-note={item.style}
+      className={newGroup ? "mt-6 border-t border-dashed border-border/70 pt-6" : item.style === "bullet" ? "pl-4 !mt-1.5" : ""}
     >
       {item.kind === "visual" && item.spec ? (
         <div
@@ -205,6 +206,15 @@ function BoardRow({
               {item.kind === "math" ? (
                 <span className="block overflow-x-auto text-xl">
                   <MathExpr latex={item.latex!} display className="!my-0.5 !text-left" />
+                </span>
+              ) : item.style === "heading" ? (
+                <span className="font-hand text-[25px] font-bold leading-snug underline decoration-2 underline-offset-4">
+                  {item.text}
+                </span>
+              ) : item.style === "bullet" ? (
+                <span className="font-hand text-[21px] leading-snug">
+                  <span aria-hidden className="mr-2">•</span>
+                  {item.text}
                 </span>
               ) : (
                 <span className="font-hand text-[22px] leading-snug">{item.text}</span>

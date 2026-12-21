@@ -4,10 +4,10 @@ import Image from "next/image";
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import type { CharacterState } from "../character/character-state";
-import { CHARACTERS, selectCharacter, useCharacter, type Character } from "../character/characters";
+import { CHARACTERS, selectCharacter, setAvatarHidden, useAvatarHidden, useCharacter, type Character } from "../character/characters";
 import { SvgTutor } from "../character/svg-tutor";
-import { getSpeechSynthesis } from "../voice/speech-synthesis";
-import type { Narrator } from "../voice/use-narrator";
+import { assignVoices, getSpeechSynthesis } from "../voice/speech-synthesis";
+import type { Narrator, VoiceDiagnostic } from "../voice/use-narrator";
 import { MAX_RATE, MIN_RATE, updateVoiceSettings, useVoiceSettings } from "../voice/voice-settings";
 import { CharacterView } from "./tutor-avatar";
 import { PERSONALITIES, useTutorCatalog, type Personality, type TutorPreferencesApi } from "./use-tutor-preferences";
@@ -157,6 +157,7 @@ function CharacterTab({
   onBeforePreview: () => void;
 }) {
   const chosen = useCharacter();
+  const hidden = useAvatarHidden();
   const [shown, setShown] = useState<Character>(chosen);
   const [move, setMove] = useState<CharacterState>("happy");
   const [talking, setTalking] = useState(false);
@@ -187,6 +188,10 @@ function CharacterTab({
   return (
     <div className="grid gap-6 md:grid-cols-[17rem_1fr]">
       <div className="space-y-3">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={!hidden} onChange={(e) => setAvatarHidden(!e.target.checked)} />
+          Show character on the board
+        </label>
         <div className="grid h-64 place-items-center rounded-xl bg-[var(--background)]" data-testid="character-preview" data-state={move}>
           <CharacterView character={shown} state={move} talking={talking} size={170} />
         </div>
@@ -265,7 +270,7 @@ function CharacterTab({
 const SAMPLE_LINES: Record<Personality, string> = {
   supportive_friend: "Hey, that's so close! You've got the hard part. Let's fix one tiny sign together.",
   playful_savage: "That minus sign just packed its bags and disappeared. Bold. Let's bring it back.",
-  juicy_gossip: "Girl, wait till you hear this. Plus y and minus y showed up together and completely cancelled each other. The drama!",
+  juicy_gossip: "Girl, you need to hear this. So there's this queen called the nucleus. She holds all the DNA and runs the whole cell. But here's the tea: she does not make the energy.",
   professional_teacher: "Observe that the two terms are opposites. It follows that they cancel when the equations are added.",
   exam_focused: "Write the addition line. Name the step. That wording is what examiners look for.",
 };
@@ -355,6 +360,26 @@ function PersonalityTab({
         </div>
       </fieldset>
 
+      <div className="rounded-lg border border-border px-3 py-2.5">
+        <label className="flex items-start gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            checked={prefs.mild_language}
+            onChange={(e) => void update({ mild_language: e.target.checked })}
+            className="mt-0.5 size-4 accent-accent"
+          />
+          <span>
+            <span className="font-medium">
+              Allow mild language <span className="ml-1 rounded bg-[#b42318] px-1.5 py-px text-[11px] font-bold text-white">18+</span>
+            </span>
+            <span className="mt-0.5 block text-xs text-muted">
+              Off by default (school-safe). When on, the playful personalities may say an occasional &quot;damn&quot; or
+              &quot;hell&quot; about the situation or the mistake, never about you. Only turn this on if you are 18 or older.
+            </span>
+          </span>
+        </label>
+      </div>
+
       <div>
         <label htmlFor="tutor-wishes" className="text-sm font-medium">
           Anything your tutor should know? (optional)
@@ -396,6 +421,22 @@ function Chip({ selected, onClick, children }: { selected: boolean; onClick: () 
 }
 
 // --- Voice -------------------------------------------------------------------------------------
+/** What is really producing the sound, e.g. "Voice: Nicole · Provider: Kokoro · Status: Active". */
+function VoiceLine({ diagnostic }: { diagnostic: VoiceDiagnostic }) {
+  return (
+    <p role="status" data-testid="voice-diagnostic" className="rounded-md bg-border/40 px-2.5 py-1.5 text-[13px]">
+      <span className="font-medium">Voice:</span> {diagnostic.voice} · <span className="font-medium">Provider:</span>{" "}
+      {diagnostic.provider} · <span className="font-medium">Status:</span> {diagnostic.status}
+      {diagnostic.reason && (
+        <>
+          {" "}
+          · <span className="font-medium">Reason:</span> {diagnostic.reason}
+        </>
+      )}
+    </p>
+  );
+}
+
 const TONE_SAMPLES: Record<string, [string, string, string][]> = {
   default: [
     ["neutral", "Explaining", "Let's draw an animal cell. This is the nucleus."],
@@ -428,8 +469,8 @@ function VoiceTab({
 }) {
   const settings = useVoiceSettings();
   const { catalog } = narrator;
-  const naturalReady = Boolean(catalog?.available);
-  const natural = naturalReady && settings.engine === "auto";
+  // What is really speaking (the lesson's voice is fixed once it starts), not just what is wanted.
+  const natural = narrator.mode === "natural";
   const samples = TONE_SAMPLES[personality] ?? TONE_SAMPLES.default;
   const [playing, setPlaying] = useState<number | null>(null);
   const [browserVoices, setBrowserVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -448,6 +489,7 @@ function VoiceTab({
 
   const own = catalog?.defaults?.find((d) => d.personality === personality);
   const ownName = catalog?.voices?.find((v) => v.voice_id === own?.voice_id)?.name;
+  const ownBrowser = browserVoices.length > 0 ? assignVoices(browserVoices)[personality]?.name : undefined;
 
   const hear = (index: number) => {
     if (playing === index) {
@@ -470,6 +512,18 @@ function VoiceTab({
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div className="space-y-4">
+        <label className="block space-y-1 text-sm">
+          <span>Explanation language</span>
+          <select className="block w-full rounded border border-border bg-surface p-2"
+            value={settings.bilingual ? "en-ur" : "en"} onChange={(e) => change({ bilingual: e.target.value === "en-ur" })}>
+            <option value="en">English</option>
+            <option value="en-ur">English + اردو</option>
+          </select>
+        </label>
+        <p className="text-xs text-muted">
+          Bilingual lessons add an Urdu explanation before the question. Urdu audio uses an installed Urdu voice.
+          Without one, read the Urdu subtitles. Other topics continue in English. Changes apply on replay or the next turn.
+        </p>
         <div className="space-y-1.5" role="radiogroup" aria-label="Voice type">
           <p className="text-sm font-medium">Voice</p>
           <div className="flex gap-2">
@@ -477,14 +531,22 @@ function VoiceTab({
               Natural
             </Chip>
             <Chip selected={settings.engine === "browser"} onClick={() => change({ engine: "browser" })}>
-              This browser&apos;s
+              Smooth
             </Chip>
+            {narrator.catalog?.expressive && (
+              <Chip selected={settings.engine === "expressive"} onClick={() => change({ engine: "expressive" })}>
+                Expressive
+              </Chip>
+            )}
           </div>
-          {!naturalReady && settings.engine === "auto" && (
-            <p className="text-[13px] text-muted">
-              {catalog?.reason ?? "The natural voice can't be reached."} Your browser&apos;s voice is used instead.
-            </p>
-          )}
+          <p className="text-[13px] text-muted">
+            Natural: a lifelike voice made on this computer (Kokoro); it needs a moment per line. Smooth: your
+            browser&apos;s own voice, instant and light.
+            {narrator.catalog?.expressive &&
+              " Expressive: an acted cloud voice that whispers, gasps and laughs with the personality; it uses a free daily allowance."}{" "}
+            The voice stays the same for the whole lesson unless you change it here.
+          </p>
+          <VoiceLine diagnostic={narrator.diagnose(personality)} />
         </div>
 
         {natural ? (
@@ -513,7 +575,7 @@ function VoiceTab({
               value={settings.browserVoice ?? ""}
               onChange={(e) => change({ browserVoice: e.target.value || null })}
             >
-              <option value="">Automatic</option>
+              <option value="">This personality&apos;s own voice{ownBrowser ? ` (${ownBrowser})` : ""}</option>
               {browserVoices.map((v) => (
                 <option key={v.voiceURI} value={v.voiceURI}>
                   {v.name} · {v.lang}
@@ -577,9 +639,9 @@ function VoiceTab({
 
 // --- Teaching ----------------------------------------------------------------------------------
 const PACES = [
-  ["auto", "Adapts to me"],
-  ["slower", "Slower"],
-  ["faster", "Faster"],
+  ["auto", "Normal (adaptive)"],
+  ["slower", "Slower · detailed"],
+  ["faster", "Faster · concise"],
 ] as const;
 
 function TeachingTab({ preferences }: { preferences: TutorPreferencesApi }) {
@@ -597,7 +659,7 @@ function TeachingTab({ preferences }: { preferences: TutorPreferencesApi }) {
           ))}
         </div>
         <p className="mt-1.5 text-[13px] text-muted">
-          Slower asks for more practice before moving on; faster skips examples you don&apos;t need.
+          Slower adds a worked example when you ask for another explanation. Faster introduces each idea and goes straight to its question.
         </p>
       </fieldset>
       <fieldset>

@@ -22,7 +22,9 @@ from app.contracts.common import (
     ConceptId,
     Confidence,
     ContractModel,
+    MessageId,
     MisconceptionId,
+    ObjectiveId,
     SessionId,
     StudentId,
     TopicId,
@@ -78,6 +80,7 @@ TutorMove = Literal[
     "example",
     "pause",
     "skip",
+    "resume",
 ]
 Tone = Literal["neutral", "encouraging", "celebrating", "playful", "serious", "curious"]
 Gesture = Literal[
@@ -118,6 +121,12 @@ class TutorPreferences(ContractModel):
         default_factory=lambda: 2, ge=1, le=3, description="How strongly the personality shows."
     )
     pace: PacePreference = Field(default_factory=lambda: "auto")
+    mild_language: bool = Field(
+        default_factory=lambda: False,
+        description="18+ opt-in, off by default (school-safe). Lets playful personalities use "
+        "occasional mild swearing ('damn', 'hell', 'crap') aimed at the situation or the mistake, "
+        "never at the student. Strong profanity, slurs and put-downs stay blocked.",
+    )
 
 
 class UpdateTutorPreferencesRequest(ContractModel):
@@ -129,6 +138,7 @@ class UpdateTutorPreferencesRequest(ContractModel):
     custom_instructions: str | None = Field(default=None, max_length=500)
     intensity: int | None = Field(default=None, ge=1, le=3)
     pace: PacePreference | None = None
+    mild_language: bool | None = None
 
 
 class VoiceHints(ContractModel):
@@ -345,6 +355,14 @@ TutorEvent = Annotated[
 ]
 
 
+class Interruption(ContractModel):
+    """Where the student cut the tutor off: the instructor message being played and the beat
+    being said (0-based `SpeakEvent.beat`)."""
+
+    message_id: MessageId
+    beat: int = Field(ge=0, le=200)
+
+
 class TutorTurn(ContractModel):
     """Attached to every instructor message of an adaptive session (`ChatMessage.tutor`)."""
 
@@ -373,6 +391,15 @@ class TutorTurn(ContractModel):
     awaiting_question_id: TutorQuestionId | None = None
     assessment: TutorAssessment | None = None
     events: list[TutorEvent]
+    interruption: Interruption | None = Field(
+        default=None, description="The turn the student interrupted to say this, if any."
+    )
+    resumes: Interruption | None = Field(
+        default=None,
+        description="After playing this turn, carry on with the interrupted turn from this beat "
+        "(its earlier beats were heard; replaying them would be stale). Null: the lesson moved on "
+        "and the interrupted turn must not be resumed.",
+    )
 
 
 # --- Session state -----------------------------------------------------------------------------
@@ -384,6 +411,45 @@ class TutorUnitProgress(ContractModel):
     mastery: Confidence
     questions_asked: int = Field(ge=0)
     correct_answers: int = Field(ge=0)
+
+
+PlanStatus = Literal["done", "current", "upcoming", "skipped"]
+
+
+class PlanPhase(ContractModel):
+    """One teaching phase of a lesson part, in order: explain, demonstrate, check."""
+
+    phase: Literal["explain", "demonstrate", "check"]
+    status: PlanStatus
+
+
+class LessonPlanStep(ContractModel):
+    kind: Literal["intro", "concept", "practice", "recap"]
+    unit_id: TutorUnitId | None = None
+    title: str
+    goal: str | None = None
+    status: PlanStatus
+    phases: list[PlanPhase] = Field(default_factory=list)
+
+
+class PlanObjective(ContractModel):
+    objective_id: ObjectiveId | None = None
+    description: str
+    focus: bool = Field(default=False, description="The objective this session was started for.")
+
+
+class LessonPlan(ContractModel):
+    """The tutor's plan for the whole lesson and where the student is in it."""
+
+    objectives: list[PlanObjective] = Field(default_factory=list)
+    source: Literal["authored", "generated", "curriculum", "topic_pack"]
+    fallback_reason: str | None = Field(
+        default=None,
+        description="Why a planned lesson wasn't used (no model, model error, invalid plan); "
+        "the lesson was then built from the curriculum.",
+    )
+    steps: list[LessonPlanStep]
+    resume_at: str = Field(description="Where the lesson carries on, in words for the student.")
 
 
 class TutorSessionState(ContractModel):
@@ -401,6 +467,9 @@ class TutorSessionState(ContractModel):
     lesson_state: LessonState = Field(default_factory=lambda: "WAIT_FOR_ANSWER")
     lesson_title: str | None = Field(
         default=None, description="Blueprint lessons: the lesson's title (authored or planned)."
+    )
+    plan: LessonPlan | None = Field(
+        default=None, description="The lesson plan and progress through it (null for old sessions)."
     )
 
 

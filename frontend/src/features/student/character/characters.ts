@@ -85,6 +85,31 @@ function subscribe(refresh: () => void) {
   };
 }
 
+const VISIBILITY = "classroom-avatar-hidden";
+let hiddenInMemory = false;
+
+function avatarHidden(): boolean {
+  try {
+    return localStorage.getItem(VISIBILITY) === "true";
+  } catch {
+    return hiddenInMemory;
+  }
+}
+
+export function setAvatarHidden(hidden: boolean): void {
+  hiddenInMemory = hidden;
+  try {
+    localStorage.setItem(VISIBILITY, String(hidden));
+  } catch {
+    // Still applies to this lesson if storage is unavailable.
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
+
+export function useAvatarHidden(): boolean {
+  return useSyncExternalStore(subscribe, avatarHidden, () => false);
+}
+
 export function selectCharacter(id: string): void {
   if (!CHARACTERS.some((c) => c.id === id)) return;
   sessionSelection = id;

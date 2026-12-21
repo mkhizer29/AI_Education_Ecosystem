@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChatMessage, Lesson, LessonSession, TutorQuestion } from "@/lib/api/types";
 
+import { FakeRecognition, installSpeechFakes } from "../../voice/__tests__/fakes";
 import { boardPages, buildTimeline } from "../../whiteboard/board-model";
 import { ClassroomView } from "../classroom";
 
@@ -116,6 +117,22 @@ const dock = () => screen.queryByRole("region", { name: "Your answer" });
 const skip = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "Skip to the end" })));
 
 describe("questions are answered on the board", () => {
+  it("hides and restores the presenter without losing the board or the selected answer", async () => {
+    await start();
+    await skip();
+    const selected = within(dock()!).getByRole("radio", { name: /Mitochondria/ });
+    fireEvent.click(selected);
+    const board = document.querySelector("[data-board-root]")!;
+    const before = board.querySelectorAll("[data-key]").length;
+    fireEvent.click(screen.getByRole("button", { name: "Hide tutor character" }));
+    expect(board.querySelector("[data-character-state]")).toBeNull();
+    expect(board.querySelectorAll("[data-key]")).toHaveLength(before);
+    expect(selected.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Show tutor character" }));
+    expect(board.querySelector("[data-character-state]")).toBeTruthy();
+    expect(sent()).toEqual([]);
+  });
+
   it("waits until the tutor has finished, then shows the options; nothing is sent until chosen", async () => {
     await start();
     expect(dock()).toBeNull();
@@ -295,6 +312,144 @@ describe("when things go wrong", () => {
   });
 });
 
+/** A two-beat turn: "Board A" is written in beat 0, "Board B" in beat 1, then the question. */
+function twoBeatTurn(q: TutorQuestion): ChatMessage {
+  const m = tutorMessage(q) as unknown as { message_id: string; whiteboard_actions: unknown[]; tutor: { events: unknown[] } };
+  m.whiteboard_actions = [
+    { type: "write_text", action_id: "wb_001", text: "Board A" },
+    { type: "write_text", action_id: "wb_002", text: "Board B" },
+  ];
+  m.tutor.events = [
+    { type: "speak", event_id: "ev_001", beat: 0, text: "Line one, the nucleus.", speech_text: "a", tone: "playful", gesture: "explain", pause_after_ms: 0 },
+    { type: "write_board", event_id: "ev_002", beat: 0, action_id: "wb_001", gesture: "write" },
+    { type: "speak", event_id: "ev_003", beat: 1, text: "Line two, the mitochondria.", speech_text: "b", tone: "playful", gesture: "explain", pause_after_ms: 0 },
+    { type: "write_board", event_id: "ev_004", beat: 1, action_id: "wb_002", gesture: "write" },
+    { type: "speak", event_id: "ev_005", beat: 2, text: "Over to you.", speech_text: "c", tone: "curious", gesture: "listen", pause_after_ms: 0 },
+    { type: "ask_question", event_id: "ev_006", question: q },
+    { type: "await_input", event_id: "ev_007", question_id: q.question_id, accepts: ["text", "voice"], placeholder: null, suggestions: [] },
+  ];
+  return m as unknown as ChatMessage;
+}
+
+function sideAnswer(resumes: { message_id: string; beat: number } | null): ChatMessage {
+  const m = tutorMessage(null, { move: "answer_question", resumes }) as unknown as { tutor: { events: unknown[] } };
+  m.tutor.events = [
+    { type: "speak", event_id: "ev_001", beat: 0, text: "DNA is the genetic material.", speech_text: "x", tone: "neutral", gesture: "explain", pause_after_ms: 0 },
+    { type: "speak", event_id: "ev_002", beat: 1, text: "Back to where we were.", speech_text: "y", tone: "neutral", gesture: "point", pause_after_ms: 0 },
+    { type: "await_input", event_id: "ev_003", question_id: null, accepts: ["text", "voice"], placeholder: null, suggestions: [] },
+  ];
+  return m as unknown as ChatMessage;
+}
+
+const boardText = () => document.querySelector("[data-board-root]")?.textContent ?? "";
+const ask = (text: string) => {
+  fireEvent.change(screen.getAllByRole("textbox", { name: "Message the AI instructor" })[0], { target: { value: text } });
+  return act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Send" })[0]));
+};
+
+describe("cutting in while the tutor talks", () => {
+  it("stops, answers, then carries on from the beat that was cut, never replaying the rest", async () => {
+    first = twoBeatTurn(question());
+    reply = () => ok({ student_message: student("what is DNA?"), instructor_message: sideAnswer({ message_id: first.message_id, beat: 0 }) });
+    await start();
+    expect(screen.getByTestId("subtitles").textContent).toContain("Line one, the nucleus.");
+    await ask("what is DNA?");
+    expect(sent()).toEqual([
+      expect.objectContaining({ text: "what is DNA?", interruption: { message_id: first.message_id, beat: 0 } }),
+    ]);
+    // The side answer plays; what the student hadn't reached yet stays off the board.
+    expect(screen.getByTestId("subtitles").textContent).toContain("DNA is the genetic material.");
+    expect(boardText()).not.toContain("Board B");
+    expect(screen.getByTestId("transcript").textContent).not.toContain("Line two"); // not heard yet
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Skip to the end" })));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 5)))); // the reply has ended
+    // Then the interrupted turn carries on from the cut beat.
+    expect(screen.getByTestId("subtitles").textContent).toContain("Line one, the nucleus.");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next part" })));
+    expect(screen.getByTestId("subtitles").textContent).toContain("Line two, the mitochondria.");
+    expect(sent()).toHaveLength(1);
+  });
+
+  it("drops the interrupted turn when the lesson has moved on", async () => {
+    first = twoBeatTurn(question());
+    reply = () => ok({ student_message: student("explain differently"), instructor_message: sideAnswer(null) });
+    await start();
+    await ask("explain it differently");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Skip to the end" })));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 5))));
+    expect(boardText()).toContain("Board B"); // nothing held back any more
+    expect(screen.queryByRole("button", { name: "Skip to the end" })).toBeNull(); // no stale replay
+  });
+
+  it("pauses as soon as the student starts typing, and 'wait' / 'carry on' need no round trip", async () => {
+    first = twoBeatTurn(question());
+    await start();
+    fireEvent.change(screen.getAllByRole("textbox", { name: "Message the AI instructor" })[0], { target: { value: "w" } });
+    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
+    await ask("carry on");
+    expect(screen.getByRole("button", { name: "Wait" })).toBeTruthy();
+    await ask("wait");
+    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
+    expect(sent()).toHaveLength(0);
+  });
+
+  it("hands-free: talking over the tutor cuts in, its own voice doesn't, and the words are sent", async () => {
+    const speech = installSpeechFakes();
+    try {
+      first = twoBeatTurn(question());
+      reply = () => ok({ student_message: student("hang on why"), instructor_message: sideAnswer({ message_id: first.message_id, beat: 0 }) });
+      await start();
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Hands-free" })));
+      expect(screen.getByRole("button", { name: "Hands-free" }).getAttribute("aria-pressed")).toBe("true");
+      const rec = FakeRecognition.last;
+      act(() => rec.result([["line one the nucleus", false]])); // the tutor heard through the speakers
+      expect(screen.getByRole("button", { name: "Wait" })).toBeTruthy();
+      act(() => rec.result([["hang on why", false]]));
+      expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy(); // stopped mid-beat
+      await act(async () => {
+        rec.result([["hang on why does it need DNA", true]]);
+        rec.end();
+      });
+      expect(sent()).toEqual([
+        expect.objectContaining({ text: "hang on why does it need DNA", input_mode: "voice", interruption: { message_id: first.message_id, beat: 0 } }),
+      ]);
+    } finally {
+      speech.uninstall();
+    }
+  });
+
+  it("hands-free falls back to typing when the microphone can't be used", async () => {
+    const speech = installSpeechFakes();
+    try {
+      await start();
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Hands-free" })));
+      await act(async () => {
+        FakeRecognition.last.error("not-allowed");
+        FakeRecognition.last.end();
+        await new Promise((r) => setTimeout(r, 5));
+      });
+      await act(async () => void (await new Promise((r) => setTimeout(r, 5))));
+      expect(screen.getAllByRole("alert").some((a) => /microphone isn't allowed\. You can type instead\./.test(a.textContent ?? ""))).toBe(true);
+      expect(screen.getByRole("button", { name: "Hands-free" }).getAttribute("aria-pressed")).toBe("false");
+    } finally {
+      speech.uninstall();
+    }
+  });
+});
+
+describe("continuing a saved lesson", () => {
+  it("opens the session from the link on a device that never saw it, only for its own student", async () => {
+    mocks.GET.mockImplementation((path: string) => (path.includes("/sessions/") ? ok(session([first])) : fail(503, "service_unavailable")));
+    render(<ClassroomView lesson={LESSON} resumeSessionId="ses_0123456789abcdef" />);
+    expect(await screen.findByRole("region", { name: "Your answer" })).toBeTruthy();
+    const call = mocks.GET.mock.calls.find(([p]) => String(p).includes("/sessions/{session_id}"));
+    expect(call?.[1].params).toEqual({ path: { session_id: "ses_0123456789abcdef" }, query: { student_id: "stu_demo_ali" } });
+    expect(window.localStorage.getItem(KEY)).toBe("ses_0123456789abcdef"); // a refresh keeps it
+    expect(screen.getByRole("link", { name: "Notes" }).getAttribute("href")).toBe("/student/notes/ses_0123456789abcdef");
+    expect(mocks.POST).not.toHaveBeenCalled();
+  });
+});
+
 describe("subtitles and transcript", () => {
   it("shows the line being said, and the transcript only what has been said so far", async () => {
     await start();
@@ -303,7 +458,18 @@ describe("subtitles and transcript", () => {
     expect(transcript.textContent).not.toContain("Over to you 1.");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next part" })));
     expect(screen.getByTestId("subtitles").textContent).toContain("Over to you 1.");
+    expect(screen.getByTestId("subtitles").textContent).not.toContain("Line one of 1.");
     expect(transcript.textContent).toContain("Over to you 1.");
+  });
+
+  it("puts subtitles over the bottom of the board on a plain strip of fixed height", async () => {
+    await start();
+    const strip = screen.getByTestId("subtitles");
+    expect(strip.closest("[data-board-root]")).toBeTruthy();
+    expect(strip.className).toMatch(/h-\[3\.6rem\]/);
+    expect(strip.className).toMatch(/bg-white\/85/);
+    expect(strip.className).not.toMatch(/backdrop-blur/);
+    expect(strip.querySelector(".line-clamp-2")).toBeTruthy();
   });
 
   it("stops following while the student reads back, and jumps to live on request", async () => {
@@ -331,7 +497,77 @@ describe("subtitles and transcript", () => {
   });
 });
 
+describe("split screen for questions", () => {
+  it("puts the question beside the board while it waits, then gives the board the full width", async () => {
+    reply = () => ok({ student_message: student("B"), instructor_message: tutorMessage(null) });
+    await start();
+    const stage = screen.getByTestId("lesson-stage");
+    const board = document.querySelector("[data-board-root]");
+    expect(stage.getAttribute("data-split")).toBe("board"); // presenting: the board has the room
+    await skip();
+    expect(stage.getAttribute("data-split")).toBe("question");
+    const panel = screen.getByRole("region", { name: "Your answer" });
+    expect(panel.getAttribute("data-layout")).toBe("panel");
+    expect(panel.closest("[data-board-root]")).toBeNull();
+    fireEvent.click(within(panel).getByRole("radio", { name: /Mitochondria/ }));
+    await act(async () => fireEvent.click(within(panel).getByRole("button", { name: "Check my answer" })));
+    expect(sent()).toEqual([expect.objectContaining({ text: "Mitochondria", question_id: "tq_0000000000000001" })]);
+    expect(stage.getAttribute("data-split")).toBe("board");
+    expect(document.querySelector("[data-board-root]")).toBe(board);
+  });
+});
+
 describe("full screen", () => {
+  it("keeps the board, subtitles, controls, ask box and answers in reach without leaving it", async () => {
+    await start();
+    const root = screen.getByTestId("classroom");
+    const board = document.querySelector("[data-board-root]");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Full screen" })));
+    expect(root.getAttribute("data-immersive")).toBe("expanded");
+    const controls = screen.getByRole("region", { name: "Lesson controls" });
+    for (const name of ["Wait", /Mute the tutor|Turn the tutor's voice on/, "Ask by voice", "Send"]) {
+      expect(within(controls).getByRole("button", { name })).toBeTruthy();
+    }
+    expect(within(controls).getByRole("textbox", { name: "Message the AI instructor" })).toBeTruthy();
+    expect(screen.getAllByRole("textbox", { name: "Message the AI instructor" })).toHaveLength(1);
+    expect(screen.getByTestId("subtitles")).toBeTruthy();
+    await act(async () => fireEvent.click(within(controls).getByRole("button", { name: "Wait" })));
+    expect(within(controls).getByRole("button", { name: "Continue" })).toBeTruthy();
+    await skip();
+    const panel = screen.getByRole("region", { name: "Your answer" });
+    fireEvent.click(within(panel).getByRole("radio", { name: /Nucleus/ }));
+    await act(async () => fireEvent.click(within(panel).getByRole("button", { name: "Check my answer" })));
+    expect(sent()).toEqual([expect.objectContaining({ text: "Nucleus", question_id: "tq_0000000000000001" })]);
+    expect(root.getAttribute("data-immersive")).toBe("expanded");
+    expect(document.querySelector("[data-board-root]")).toBe(board);
+    expect(screen.getByRole("button", { name: "Exit full screen" })).toBeTruthy();
+  });
+
+  it("shows a spoken question in the box as it is heard, and sends only when the student does", async () => {
+    const speech = installSpeechFakes();
+    try {
+      await start();
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Full screen" })));
+      const controls = screen.getByRole("region", { name: "Lesson controls" });
+      const box = within(controls).getByRole("textbox", { name: "Message the AI instructor" }) as HTMLTextAreaElement;
+      await act(async () => fireEvent.click(within(controls).getByRole("button", { name: "Ask by voice" })));
+      act(() => FakeRecognition.last.result([["why does the", false]]));
+      expect(box.value).toBe("why does the");
+      act(() => {
+        FakeRecognition.last.result([["why does the nucleus not release energy", true]]);
+        FakeRecognition.last.end();
+      });
+      expect(box.value).toBe("why does the nucleus not release energy");
+      await act(async () => void (await new Promise((r) => setTimeout(r, 50))));
+      expect(sent()).toHaveLength(0);
+      expect(screen.queryByText(/Sending your spoken/)).toBeNull();
+      await act(async () => fireEvent.click(within(controls).getByRole("button", { name: "Send" })));
+      expect(sent()).toEqual([expect.objectContaining({ text: "why does the nucleus not release energy", input_mode: "voice" })]);
+    } finally {
+      speech.uninstall();
+    }
+  });
+
   it("expands in place without the Fullscreen API, keeps the lesson, and leaves on Escape", async () => {
     await start();
     const root = screen.getByTestId("classroom");
@@ -372,8 +608,22 @@ describe("your tutor", () => {
     expect(mocks.POST.mock.calls[0][1].body.preferences).toMatchObject({ personality: "playful_savage", intensity: 3 });
     fireEvent.click(screen.getByRole("button", { name: "Your tutor" }));
     fireEvent.click(screen.getByRole("tab", { name: "Personality" }));
-    await act(async () => fireEvent.click(screen.getByRole("radio", { name: /Juicy gossip/ })));
+    await act(async () => fireEvent.click(screen.getByRole("radio", { name: /Juicy tea/ })));
     expect(mocks.PATCH.mock.calls[0][1].body).toEqual({ student_id: "stu_demo_ali", personality: "juicy_gossip", intensity: 3 });
+  });
+
+  it("keeps language school-safe unless an 18+ student opts in", async () => {
+    mocks.PATCH.mockImplementation(() => ok({ custom_instructions_adjusted: false }));
+    render(<ClassroomView lesson={LESSON} />);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start lesson" })));
+    expect(mocks.POST.mock.calls[0][1].body.preferences).toMatchObject({ mild_language: false });
+    fireEvent.click(screen.getByRole("button", { name: "Your tutor" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Personality" }));
+    const optIn = screen.getByRole("checkbox", { name: /Allow mild language\s*18\+/ }) as HTMLInputElement;
+    expect(optIn.checked).toBe(false);
+    await act(async () => fireEvent.click(optIn));
+    expect(mocks.PATCH.mock.calls[0][1].body).toEqual({ student_id: "stu_demo_ali", mild_language: true });
   });
 
   it("says so when a change couldn't be saved, and puts it back", async () => {
@@ -381,9 +631,9 @@ describe("your tutor", () => {
     await start();
     fireEvent.click(screen.getByRole("button", { name: "Your tutor" }));
     fireEvent.click(screen.getByRole("tab", { name: "Teaching" }));
-    await act(async () => fireEvent.click(screen.getByRole("radio", { name: "Slower" })));
+    await act(async () => fireEvent.click(screen.getByRole("radio", { name: /Slower/ })));
     expect(screen.getByRole("alert").textContent).toMatch(/couldn't be saved/);
-    expect(screen.getByRole("radio", { name: "Adapts to me" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Normal (adaptive)" }).getAttribute("aria-checked")).toBe("true");
   });
 });
 

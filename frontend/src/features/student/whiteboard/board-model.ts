@@ -14,11 +14,13 @@ import type { ChatMessage, WhiteboardAction } from "@/lib/api/types";
 import { activePart, isVisualType, parseVisual, type DrawFigureSpec, type VisualSpec } from "./visuals/registry";
 
 export type HighlightColor = "yellow" | "green" | "red" | "blue";
+/** Revision-note layout of a written line: a section heading or a bullet point. */
+export type NoteStyle = "heading" | "bullet";
 const COLORS: readonly HighlightColor[] = ["yellow", "green", "red", "blue"];
 
 export type BoardOp =
   | { kind: "math"; key: string; messageId: string; latex: string; label: string | null }
-  | { kind: "text"; key: string; messageId: string; text: string }
+  | { kind: "text"; key: string; messageId: string; text: string; style?: NoteStyle }
   | { kind: "highlight"; key: string; messageId: string; targetKey: string; color: HighlightColor; note: string | null }
   | { kind: "clear"; key: string; messageId: string }
   /** PROPOSED contract extension (plot_function, draw_geometry): see docs/proposals. */
@@ -32,6 +34,7 @@ export type BoardItem = {
   latex?: string;
   label?: string | null;
   text?: string;
+  style?: NoteStyle;
   highlight: { color: HighlightColor; note: string | null } | null;
 };
 
@@ -50,7 +53,10 @@ export function toOp(messageId: string, action: unknown): BoardOp | null {
         ? { kind: "math", key, messageId, latex: a.latex, label: nonEmpty(a.label) ? a.label : null }
         : null;
     case "write_text":
-      return nonEmpty(a.text) ? { kind: "text", key, messageId, text: a.text } : null;
+      if (!nonEmpty(a.text)) return null;
+      return a.style === "heading" || a.style === "bullet"
+        ? { kind: "text", key, messageId, text: a.text, style: a.style }
+        : { kind: "text", key, messageId, text: a.text };
     case "highlight":
       if (!nonEmpty(a.target_action_id)) return null;
       return {
@@ -149,7 +155,7 @@ export function boardAt(timeline: readonly BoardOp[], upTo: number = timeline.le
         items.push({ key: op.key, messageId: op.messageId, kind: "math", latex: op.latex, label: op.label, highlight: null });
         break;
       case "text":
-        items.push({ key: op.key, messageId: op.messageId, kind: "text", text: op.text, highlight: null });
+        items.push({ key: op.key, messageId: op.messageId, kind: "text", text: op.text, style: op.style, highlight: null });
         break;
       case "highlight":
         items = items.map((item) =>

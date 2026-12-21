@@ -687,3 +687,24 @@ body:has(.student-theme) {
     transform: none;
   }
 }
+
+/* Printing a revision notebook prints only the notebook, not the app around it. */
+@media print {
+  body:has([data-print-root]) * {
+    visibility: hidden;
+  }
+  body:has([data-print-root]) [data-print-root],
+  body:has([data-print-root]) [data-print-root] * {
+    visibility: visible;
+  }
+  /* Its containers stop positioning it, so it starts at the top left of the page. */
+  body:has([data-print-root]) :has([data-print-root]) {
+    position: static !important;
+  }
+  body:has([data-print-root]) [data-print-root] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+}

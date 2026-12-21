@@ -14,6 +14,8 @@ Who writes what
 import json
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field
 from random import Random
 from typing import Any
@@ -24,6 +26,7 @@ from app.contracts.instructor import WhiteboardAction
 from app.contracts.tutor import TutorEvent
 from app.domains.instructor.replies import UnusableReplyError, parse_reply, to_speech
 from app.domains.tutor import narration, personality, safety
+from app.domains.tutor import plan as lesson_plan
 from app.domains.tutor.engine import TurnPlan, current_unit, pace_label, pending_question
 from app.domains.tutor.topics.base import Explanation, TopicPack
 
@@ -43,14 +46,44 @@ _EVENT_FOR = {
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9'\"$(])")
 OPENING_WORDS = 45
 ANSWER_WORDS = 110
-MAX_ACTIONS = 24
+# How long a student waits for the in-character telling before the built-in personality wording
+# is used instead (same facts, same board). The model may otherwise take up to 2 x 60 s.
+MODEL_BUDGET_S = 7.0
+_MODEL_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tutor-model")
+
+
+def _generate(model: Any, **kw: Any) -> str:
+    """The tutor always has built-in wording ready, so it never queues for the free-tier budget:
+    if this minute's budget is used up, it says its own lines straight away."""
+    import inspect
+
+    try:
+        params = inspect.signature(model.generate).parameters
+    except (TypeError, ValueError):
+        params = {}
+    if "max_wait" in params or any(p.kind is p.VAR_KEYWORD for p in params.values()):
+        kw["max_wait"] = 0
+    return model.generate(**kw)
+
+
+def _within_budget(call: Any, budget: float | None = None) -> Any:
+    """Run a model call, but stop waiting after `budget` seconds (TimeoutError)."""
+    future = _MODEL_POOL.submit(call)
+    try:
+        return future.result(timeout=MODEL_BUDGET_S if budget is None else budget)
+    except FutureTimeout as exc:
+        future.cancel()  # a late answer is simply dropped
+        raise TimeoutError(f"no answer within {budget or MODEL_BUDGET_S:.0f} s") from exc
+
+
+MAX_ACTIONS = 32
 
 GESTURE = {
     "example": "point", "pause": "listen", "skip": "explain",
     "introduce": "wave", "praise_advance": "celebrate", "praise_practice": "celebrate",
     "targeted_feedback": "encourage", "hint": "think", "reteach": "explain",
     "worked_step": "encourage", "answer_question": "explain", "clarify": "listen",
-    "teach": "explain", "complete": "celebrate",
+    "teach": "explain", "complete": "celebrate", "resume": "listen",
 }  # fmt: skip
 
 
@@ -174,15 +207,49 @@ class _Builder:
         self._event(payload)
 
 
+def _is_note(item: dict[str, Any]) -> bool:
+    return item.get("style") in ("heading", "bullet")
+
+
 def _board_groups(board: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
-    """Group each visible item with the highlights that follow it."""
+    """Group each visible item with what belongs to its beat: the highlights that follow it, and
+    the revision-note bullet written beside a drawing or line. A heading leads into the next item.
+    """
     groups: list[list[dict[str, Any]]] = []
     for item in board:
-        if item.get("type") == "highlight" and groups:
-            groups[-1].append(item)
+        last = groups[-1] if groups else None
+        joins = last is not None and (
+            item.get("type") == "highlight"
+            or all(i.get("style") == "heading" for i in last)
+            or (item.get("style") == "bullet" and any(not _is_note(i) for i in last))
+        )
+        if joins and last is not None:
+            last.append(item)
         else:
             groups.append([item])
     return groups
+
+
+def with_notes(exp: Explanation, notes: list[dict[str, Any]]) -> Explanation:
+    """The explanation with its revision notes written in step with it: the heading before the
+    first item, and each bullet straight after the drawing or line it goes with (bullet i with
+    board group i, spread evenly when the counts differ). Bullets join their group's beat, so the
+    beats stay as long as before."""
+    if not notes:
+        return exp
+    heading = [n for n in notes if n.get("style") == "heading"][:1]
+    bullets = [n for n in notes if n.get("style") != "heading"]
+    groups = _board_groups(exp.board)
+    if not groups:
+        groups = [[b] for b in bullets]
+    else:
+        many = len(bullets) >= len(groups)
+        for j, bullet in enumerate(bullets):
+            at = j if many else (j + 1) * len(groups) // len(bullets) - 1
+            groups[max(0, min(at, len(groups) - 1))].append(bullet)
+    if heading:
+        groups = [[*heading, *groups[0]], *groups[1:]] if groups else [heading]
+    return Explanation(exp.text, exp.speech, [item for g in groups for item in g])
 
 
 def _chunks(items: list[Any], n: int) -> list[list[Any]]:
@@ -223,14 +290,16 @@ def offline_opening(plan: TurnPlan, state: dict[str, Any], rng: Random) -> str:
 
     topic = state.get("topic_name") or "this topic"
 
+    mild = bool(prefs.get("mild_language"))
+
     def say(situation: str, **values: str) -> str:
-        return personality.line(
-            pid, situation, rng, intensity, maths=_is_maths(state), name=name, topic=topic, **values
-        )
+        return personality.line(pid, situation, rng, intensity, maths=_is_maths(state), mild=mild,
+                                name=name, topic=topic, **values)  # fmt: skip
 
     parts: list[str] = []
     if plan.move == "introduce":
-        parts += [say("greeting"), say("intro", title=_mid_sentence(unit["title"]))]
+        # Greeting only: the hook, the plan and the first idea follow in that order.
+        parts.append(say("greeting"))
     elif plan.move == "praise_advance":
         parts += [
             say(plan.situation if plan.situation != "advance" else "correct"),
@@ -266,6 +335,8 @@ def _student_profile(state: dict[str, Any], memory_summary: str | None) -> str:
     lines = [f"Pace: {pace_label(state)}."]
     if memory_summary:
         lines.append(memory_summary)
+    # Only the last few messages are sent; this keeps a long lesson's context.
+    lines.append(lesson_plan.digest(state, _misconception_label))
     return " ".join(lines)
 
 
@@ -295,6 +366,11 @@ def _directive(
         after.append("ask the student a question and wait")
     if after:
         lines.append("- Right after your words the engine will " + ", then ".join(after) + ".")
+    if plan.resume:
+        lines.append(
+            "- The student cut in while you were still explaining. Deal with it briefly; right "
+            "after your words the explanation carries on from where it stopped, so don't repeat it."
+        )
     if plan.move == "answer_question":
         lines.append(
             f"Answer the student's latest message helpfully in at most {words} words, using "
@@ -384,9 +460,11 @@ def llm_opening(
         messages.pop(0)
     try:
         if lines:
-            raw = model.generate(system=system, messages=messages, schema=narration.SCHEMA)
+            raw = _within_budget(
+                lambda: _generate(model, system=system, messages=messages, schema=narration.SCHEMA)
+            )
         else:
-            raw = model.generate(system=system, messages=messages)
+            raw = _within_budget(lambda: _generate(model, system=system, messages=messages))
     except Exception as exc:  # provider errors must never stop the lesson
         logger.warning("Tutor model unavailable (%s); using built-in wording", exc)
         return Rendered()
@@ -434,10 +512,11 @@ def _checked_opening(
         return None
     pending = pending_question(state)
     forbidden = pending.forbidden if pending else []
-    if safety.is_unsafe_output(text) or safety.reveals_answer(text, forbidden):
+    mild = bool(state["prefs"].get("mild_language"))
+    if safety.is_unsafe_output(text, mild) or safety.reveals_answer(text, forbidden):
         logger.warning("Tutor opening rejected by the safety/answer guard")
         return None
-    if not speech or len(speech.split()) > words * 2 or safety.is_unsafe_output(speech):
+    if not speech or len(speech.split()) > words * 2 or safety.is_unsafe_output(speech, mild):
         speech = to_speech(text)
     return text, speech
 
@@ -527,8 +606,21 @@ def compose(
     p = personality.get(pid)
     seen: dict[str, list[int]] = state.setdefault("lines_used", {})
 
+    said: set[str] = set()  # how this turn's lines start: no catchphrase twice in one turn
+
+    def start_of(text: str) -> str:
+        return " ".join(re.findall(r"[a-z']+", text.lower())[:2])
+
     def lead_in(role: str) -> str:
-        return narration.lead_in(pid, role, rng, seen)
+        for _ in range(4):
+            line = narration.lead_in(pid, role, rng, seen, intensity)
+            if not line or start_of(line) not in said:
+                break
+        else:
+            line = ""  # every option opens like something already said: say nothing extra
+        if line:
+            said.add(start_of(line))
+        return line
 
     b = _Builder()
     if plan.assessment and plan.assessment.verdict != "unclear":
@@ -554,6 +646,7 @@ def compose(
     if plan.clear_board:
         b.board([{"type": "clear"}])
     fallback = offline_opening(plan, state, rng)
+    said.add(start_of(fallback))
     b.speak(fallback, to_speech(fallback), GESTURE.get(plan.move, "explain"), tone)
     opening = b.told[-1] if b.told else None
 
@@ -561,10 +654,27 @@ def compose(
         intro = getattr(pack, "intro", None)
         if callable(intro):
             b.explanation(intro(), "wave", "hook")
+        agenda = getattr(pack, "agenda", None)
+        if callable(agenda):
+            # What we'll cover: said plainly and written as the first notes.
+            plan_of = agenda()
+            lead = lead_in("agenda") or "Here's the plan."
+            b.speak(f"{lead} {plan_of.text}".strip(), f"{lead} {plan_of.speech}".strip(),
+                    "point", role="agenda")  # fmt: skip
+            b.board(plan_of.board)
+        elif plan.move == "introduce":
+            line = personality.line(pid, "intro", rng, intensity, maths=_is_maths(state),
+                                    title=_mid_sentence(current_unit(state)["title"]))  # fmt: skip
+            b.speak(line, to_speech(line), "point", role="transition")
     if plan.skipped is not None:
         b.explanation(plan.skipped.worked, "write", "skipped")
     if plan.explain_unit:
-        b.explanation(pack.explain(plan.explain_unit, state["strategy"]))
+        explanation = pack.explain(plan.explain_unit, state["strategy"])
+        notes = getattr(pack, "notes", None)
+        if plan.clear_board and callable(notes):
+            # First time this idea is taught on a fresh board: build its revision notes too.
+            explanation = with_notes(explanation, notes(plan.explain_unit))
+        b.explanation(explanation)
     if plan.worked and plan.demo:
         demo = plan.demo
         intro_line = _demo_intro(demo.prompt) if plan.move == "teach" else ""
@@ -599,13 +709,22 @@ def compose(
     if plan.completed:
         recap_block = getattr(pack, "recap", None)
         if callable(recap_block):
-            b.explanation(recap_block(), "celebrate", "recap")
+            recap = recap_block()
+            if any(a.get("style") == "heading" for a in recap.board):
+                b.board([{"type": "clear"}])  # the recap notes get a page of their own
+            b.explanation(recap, "celebrate", "recap")
             mastered = _mastered_line(state)
             if mastered:
                 b.speak(mastered, to_speech(mastered), "celebrate", "celebrating", "summary")
         else:
             recap = _recap(state)
             b.speak(recap, to_speech(recap), "celebrate", "celebrating", "recap")
+
+    if plan.resume:
+        # Cut in mid-explanation: after dealing with it, lead back into the interrupted turn,
+        # which the classroom then carries on from the beat that was cut (FYP-21).
+        back = lead_in("resume") or "Back to where we were."
+        b.speak(back, to_speech(back), "point", role="resume")
 
     question_id = None
     if plan.ask and state.get("pending"):
@@ -648,16 +767,17 @@ def compose(
     opening_text, opening_speech = rendered.opening or (fallback, to_speech(fallback))
     if plan.move == "answer_question" and rendered.opening is None:
         unit = current_unit(state)
+        answer = offline_answer(pack, student_text or "") or pack.teaching_notes(unit["unit_id"])
         opening_text = (
-            f"{fallback} {pack.teaching_notes(unit['unit_id'])} If that still feels "
-            "fuzzy, ask me to explain it another way."
+            f"{fallback} {answer} If that still feels fuzzy, ask me to explain it another way."
         ).strip()
         opening_speech = to_speech(opening_text)
     if opening is not None:
         opening.event["text"], opening.event["speech_text"] = opening_text, opening_speech
     retold = narration.apply(
-        b.told, pid, intensity, rng, seen, rendered.beats, vocab, forbidden, _plain
-    )
+        b.told, pid, intensity, rng, seen, rendered.beats, vocab, forbidden, _plain,
+        mild_language=bool(prefs.get("mild_language")),
+    )  # fmt: skip
 
     suggestions = (
         ["Give me a hint", "Explain it differently", "Another example", "Skip"]
@@ -685,6 +805,40 @@ def compose(
         events=b.events,
         rendered_by="llm" if rendered.opening or retold else "offline",
     )
+
+
+_ASKING_WORDS = {
+    "what", "whats", "why", "how", "when", "where", "which", "who", "does", "do", "is", "are",
+    "the", "a", "an", "of", "in", "it", "its", "that", "this", "mean", "means", "meaning", "can",
+    "you", "explain", "tell", "me", "about", "again", "wait", "please", "so", "and", "to", "for",
+    "was", "were", "be", "did", "there", "they", "them", "i", "dont", "understand", "get",
+}  # fmt: skip
+
+
+def offline_answer(pack: TopicPack, question: str, most: int = 2) -> str | None:
+    """Answer a side question from the lesson's own checked sentences: the ones sharing the most
+    content words with the question (key points first on a tie). None when nothing matches, so
+    nothing unrelated is said with confidence."""
+    facts = getattr(pack, "facts", None)
+    if not callable(facts):
+        return None
+    words = {narration._stem(w) for w in re.findall(r"[a-z]{2,}", question.lower())
+             if w not in _ASKING_WORDS}  # fmt: skip
+    if not words:
+        return None
+    scored = []
+    for i, fact in enumerate(facts()):
+        have = {narration._stem(w) for w in re.findall(r"[a-z]{2,}", fact.lower())}
+        hits = len(words & have)
+        if hits:
+            scored.append((-hits, i, fact.strip()))
+    if not scored:
+        return None
+    best = sorted(scored)[:most]
+    top = best[0][0]
+    chosen = [f for score, _, f in best if score == top or len(best) == 1][:most]
+    text = " ".join(f if f.endswith((".", "!", "?")) else f + "." for f in chosen)
+    return text[:400]
 
 
 def _one_line(prompt: str) -> str:

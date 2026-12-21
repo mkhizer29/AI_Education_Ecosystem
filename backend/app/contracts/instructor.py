@@ -16,6 +16,7 @@ from app.contracts.common import (
     LessonId,
     MessageId,
     MisconceptionId,
+    ObjectiveId,
     QuestionId,
     SessionId,
     StudentId,
@@ -24,6 +25,7 @@ from app.contracts.common import (
     WhiteboardActionId,
 )
 from app.contracts.tutor import (
+    Interruption,
     TutorMode,
     TutorPreferences,
     TutorQuestionId,
@@ -46,6 +48,11 @@ class LessonContext(ContractModel):
     focus_misconception_id: MisconceptionId | None = Field(
         default=None, description="Misconception the lesson should address (revision lessons)."
     )
+    objective_id: ObjectiveId | None = Field(
+        default=None,
+        description="Learning objective to plan the lesson around. Without `lesson_id`, the "
+        "lesson that covers it is chosen; if none does, one is planned for it.",
+    )
 
 
 # --- Whiteboard actions (discriminated by `type`; extended by L03 later) ---
@@ -60,6 +67,10 @@ class WriteTextAction(ContractModel):
     type: Literal["write_text"] = "write_text"
     action_id: WhiteboardActionId
     text: str
+    style: Literal["heading", "bullet"] | None = Field(
+        default=None,
+        description="Revision-note layout: a section heading or a bullet point. Null = a line.",
+    )
 
 
 class HighlightAction(ContractModel):
@@ -261,6 +272,11 @@ class StudentMessageRequest(ContractModel):
         default=None,
         description="Adaptive mode: set when the text is an answer submitted through the answer "
         "widget of this question. 409 `conflict` when the tutor has already moved on from it.",
+    )
+    interruption: Interruption | None = Field(
+        default=None,
+        description="Adaptive mode: sent while the tutor was still presenting a turn (the student "
+        "cut in). Ignored unless it names the session's latest tutor turn.",
     )
 
 

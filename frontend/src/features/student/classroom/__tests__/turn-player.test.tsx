@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatMessage } from "@/lib/api/types";
 
 import type { NarrationCallbacks } from "../../voice/use-narrator";
-import { sentenceAt, sentencesOf, useTurnPlayer } from "../turn-player";
+import { CAPTION_CHARS, WRITE_GRACE_MS, beatsOf, captionsOf, sentenceAt, sentencesOf, useTurnPlayer } from "../turn-player";
 
 const speak = (beat: number, text: string, over: object = {}) => ({
   type: "speak",
@@ -67,10 +67,49 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+describe("bilingual lesson replay", () => {
+  const unit = (id: string) => ({
+    ...MESSAGE,
+    tutor: { ...MESSAGE.tutor!, unit_id: id, lesson_states: ["EXPLAIN", "ASK"],
+      events: [...MESSAGE.tutor!.events, { type: "ask_question", question: { choices: [] } }] },
+  } as unknown as ChatMessage);
+
+  it.each(["unit_sle_scaling", "unit_cell_energy_demand"])("adds one Urdu explanation before the same question for %s", (id) => {
+    const message = unit(id);
+    const english = beatsOf(message);
+    const mixed = beatsOf(message, true);
+    expect(mixed.filter((b) => b.language)).toHaveLength(1);
+    expect(mixed.at(-2)?.speak?.text).toMatch(/[ء-ی]/);
+    expect(mixed.at(-1)).toEqual(english.at(-1));
+    expect(mixed.flatMap((b) => b.board)).toEqual(english.flatMap((b) => b.board));
+    expect(beatsOf(message, true)).toEqual(mixed);
+  });
+
+  it("keeps unsupported units and assessment-only turns in English", () => {
+    const unknown = unit("unit_unknown");
+    expect(beatsOf(unknown, true)).toEqual(beatsOf(unknown));
+    const quiz = unit("unit_sle_scaling");
+    quiz.tutor!.lesson_states = ["ASK", "WAIT_FOR_ANSWER"];
+    expect(beatsOf(quiz, true)).toEqual(beatsOf(quiz));
+  });
+});
+
 describe("subtitles", () => {
   it("splits sentences but never inside maths", () => {
     expect(sentencesOf("So $x. Y$ is 3. Then add! Why? Because.")).toEqual(["So $x. Y$ is 3.", "Then add!", "Why?", "Because."]);
     expect(sentencesOf("The speed is 3.5 m/s. Good.")).toEqual(["The speed is 3.5 m/s.", "Good."]);
+  });
+
+  it("cuts subtitles into cues of at most two lines, at a clause if it can, never inside maths", () => {
+    const long =
+      "And these are mitochondria, the small oval parts with folds inside, where aerobic respiration happens, releasing energy from glucose for the cell to use.";
+    const cues = captionsOf(`Short one. ${long}`);
+    expect(cues[0]).toBe("Short one.");
+    expect(cues.slice(1).join(" ")).toBe(long);
+    expect(cues.every((c) => c.length <= CAPTION_CHARS)).toBe(true);
+    expect(cues[1].endsWith(",")).toBe(true);
+    const maths = captionsOf(`Try ${"$x + y = 10$ and ".repeat(5)}check both of them in the two equations please.`);
+    expect(maths.every((c) => (c.match(/\$/g) ?? []).length % 2 === 0)).toBe(true);
   });
   it("finds the sentence for how much has been said", () => {
     const s = ["aaaa", "bbbb", "cc"];
@@ -92,7 +131,7 @@ describe("voice, board and subtitles stay together", () => {
     await tick(250);
     expect(result.current.playback?.beat).toBe(1);
 
-    await tick(3000); // the voice is still being prepared: nothing is written yet
+    await tick(800); // the voice is still being prepared: nothing is written yet
     expect(result.current.playback?.revealed).toEqual([]);
     act(() => spoken[1].cb.onStart?.());
     await tick(300);
@@ -100,6 +139,15 @@ describe("voice, board and subtitles stay together", () => {
     expect(result.current.playback?.cue).toBe("write");
     await tick(2000);
     expect(result.current.playback?.revealed).toEqual(["wb_001", "wb_002"]);
+  });
+
+  it("never freezes the board waiting for a slow voice", async () => {
+    const { result } = setup();
+    act(() => result.current.play(MESSAGE, 1));
+    expect(result.current.playback).toMatchObject({ beat: 1, preparing: true });
+    await tick(WRITE_GRACE_MS + 300); // no sound yet: the tutor writes anyway
+    expect(result.current.playback?.revealed).toEqual(["wb_001"]);
+    expect(result.current.playback?.talking).toBe(true);
   });
 
   it("holds the pause a beat asks for", async () => {

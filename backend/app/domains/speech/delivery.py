@@ -1,7 +1,10 @@
 """Who speaks and how, for each personality. Provider-neutral; providers map voices to their own.
 
 Voices were chosen by measurement on the same line (docs/speech.md): five different speakers, with
-the widest pitch range for Playful Savage and the calmest voice for Professional Teacher. `rate` is
+the widest pitch range for Playful Savage and the calmest voice for Professional Teacher. No two
+share gender, accent and style: the three women differ in accent (American / British) or in
+character (warm full voice vs. soft, close-up "come here, listen" voice for Juicy tea), because
+af_heart, af_sarah and bf_emma measured within 20 Hz of each other and sounded alike. `rate` is
 a multiplier on the voice's natural speed; `tone` nudges it (excited faster, serious slower).
 Kokoro has no emotion control, so expression comes from the voice, the speed, the punctuation
 (`express`) and the pauses the lesson puts between beats.
@@ -27,7 +30,7 @@ PROFILES: dict[str, SpeechProfile] = {
         "am_fenrir", 1.08, {"celebrating": 0.08, "playful": 0.03, "curious": -0.04}, 0.8
     ),
     "juicy_gossip": SpeechProfile(
-        "af_sarah", 1.07, {"playful": 0.04, "curious": -0.09, "celebrating": 0.08}, 0.85
+        "af_nicole", 1.05, {"playful": 0.04, "curious": -0.09, "celebrating": 0.08}, 0.85
     ),
     "professional_teacher": SpeechProfile("bf_emma", 0.94, {"serious": -0.03}, 0.3),
     "exam_focused": SpeechProfile("bm_george", 1.04, {"serious": 0.02, "celebrating": 0.04}, 0.35),

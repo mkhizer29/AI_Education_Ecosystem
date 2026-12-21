@@ -13,7 +13,16 @@ import { ErrorNotice, LoadingBlock } from "../ui/states";
  * Lesson room (screen 2 of 3): loads one lesson and opens the classroom for it. The classroom
  * (board, tutor, subtitles, question, transcript) fits one viewport on every screen size.
  */
-export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; questionId?: string | null }) {
+export function LessonRoom({
+  lessonId,
+  questionId = null,
+  resumeSessionId = null,
+}: {
+  lessonId: string;
+  questionId?: string | null;
+  /** Open this saved lesson (from "Continue learning"), on any device. */
+  resumeSessionId?: string | null;
+}) {
   const lesson = useLesson(lessonId);
   const question = useQuestion(questionId);
   const topicId = lesson.status === "success" ? lesson.data.topic_id : null;
@@ -54,6 +63,7 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
         key={`${topicId}:${lessonId}:${questionId ?? ""}`}
         lesson={lesson.data}
         questionId={questionId}
+        resumeSessionId={resumeSessionId}
         homeHref={`/student?topic=${topicId}`}
         topicName={topic.status === "success" ? topic.data.name : null}
         objectives={topic.status === "success" ? topic.data.objectives.map((o) => o.description) : []}
@@ -66,6 +76,7 @@ export function LessonRoom({ lessonId, questionId = null }: { lessonId: string; 
 export function LessonWorkspace(props: {
   lesson: Lesson;
   questionId?: string | null;
+  resumeSessionId?: string | null;
   homeHref?: string;
   topicName?: string | null;
   objectives?: string[];
@@ -76,6 +87,14 @@ export function LessonWorkspace(props: {
 /** Route entry: reads `[lessonId]` and an optional `?question=` (from practice) from the URL. */
 export function LessonRoute() {
   const { lessonId } = useParams<{ lessonId: string }>();
-  const question = useSearchParams().get("question");
-  return <LessonRoom lessonId={lessonId} questionId={question && /^q_[a-z0-9_]+$/.test(question) ? question : null} />;
+  const params = useSearchParams();
+  const question = params.get("question");
+  const session = params.get("session");
+  return (
+    <LessonRoom
+      lessonId={lessonId}
+      questionId={question && /^q_[a-z0-9_]+$/.test(question) ? question : null}
+      resumeSessionId={session && /^ses_[a-z0-9]+$/.test(session) ? session : null}
+    />
+  );
 }

@@ -112,6 +112,21 @@ describe("SpeechPlayer", () => {
     expect(player.currentId).toBe("msg_2");
   });
 
+  it("uses an Urdu voice for Urdu beats and falls back to text when only English is available", () => {
+    const { player, synth } = makePlayer();
+    synth.loadVoices([voice("UK", "en-GB")]);
+    setPreferredVoiceURI("UK");
+    try {
+      expect(player.speak("urdu", "مساوات", undefined, undefined, { language: "ur-PK" })).toBe(false);
+      expect(synth.spoken).toHaveLength(0);
+      synth.loadVoices([voice("UK", "en-GB"), voice("Urdu", "ur-PK")]);
+      expect(player.speak("urdu", "مساوات", undefined, undefined, { language: "ur-PK" })).toBe(true);
+      expect(synth.spoken[0].voice?.name).toBe("Urdu");
+    } finally {
+      setPreferredVoiceURI(null);
+    }
+  });
+
   it("reports a real synthesis failure and stops", () => {
     const { player, synth, cb } = makePlayer();
     const done = vi.fn();

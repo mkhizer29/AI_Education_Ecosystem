@@ -16,6 +16,10 @@
       "title": "Reactants and products",
       "concept_id": "concept_ps_inputs_outputs",
       "goal": "State what goes into and comes out of photosynthesis.",
+      "key_points": [
+        "Reactants: carbon dioxide (from air) + water (from soil)",
+        "Products: glucose (a sugar) + oxygen"
+      ],
       "explain": {
         "text": "Photosynthesis is how plants make their own food. They take in carbon dioxide from the air and water from the soil. Using light energy, they turn them into glucose, a sugar, and oxygen.",
         "speech": "Photosynthesis is how plants make their own food. They take in carbon dioxide from the air and water from the soil. Using light energy, they turn them into glucose, a sugar, and oxygen.",
@@ -95,6 +99,10 @@
       "title": "Light and chlorophyll",
       "concept_id": "concept_ps_light_chlorophyll",
       "goal": "Explain why photosynthesis needs light and chlorophyll.",
+      "key_points": [
+        "Chlorophyll: green pigment that absorbs light energy",
+        "No light → no energy → no photosynthesis"
+      ],
       "explain": {
         "text": "Making glucose needs energy, and that energy comes from light. It's captured by chlorophyll, the green pigment inside chloroplasts in leaf cells. No light means no energy, so no photosynthesis.",
         "speech": "Making glucose needs energy, and that energy comes from light. It's captured by chlorophyll, the green pigment inside chloroplasts in leaf cells. No light means no energy, so no photosynthesis.",
@@ -162,6 +170,9 @@
       "title": "Limiting factors",
       "concept_id": "concept_ps_limiting_factors",
       "goal": "Explain how the factor in shortest supply limits the rate.",
+      "key_points": [
+        "Raising a factor that is not limiting does not raise the rate"
+      ],
       "explain": {
         "text": "The rate of photosynthesis depends on light intensity, carbon dioxide concentration and temperature. Whichever one is in shortest supply holds the rate back. That one is called the limiting factor.",
         "speech": "The rate of photosynthesis depends on light intensity, carbon dioxide concentration and temperature. Whichever one is in shortest supply holds the rate back. That one is called the limiting factor.",

@@ -46,6 +46,7 @@ from app.domains.tutor.topics.base import (
 MAX_QUESTIONS_PER_UNIT = 5
 MAX_ATTEMPTS_BEFORE_WORKED = 3  # wrong answers on one question before the worked step
 PACE_WINDOW = 10
+MAX_CORRECTIONS = 20  # kept per session for the revision notes
 
 
 @dataclass
@@ -78,6 +79,7 @@ class TurnPlan:
     advanced_from: str | None = None  # unit just mastered
     completed: bool = False
     situation: str = "intro"  # personality line key
+    resume: bool = False  # carry on with the interrupted turn after this one (FYP-21)
     struggles: list[Struggle] = field(default_factory=list)
     events: list[dict[str, Any]] = field(default_factory=list)  # learning events to record
 
@@ -108,6 +110,8 @@ def new_state(
             "asked": 0, "correct": 0, "alt_requests": 0, "strategies_tried": [],
             "misconceptions": {}, "independent": u.independent, "examples_shown": 0,
         })  # fmt: skip
+        # Secure from an earlier lesson: still taught in this one, as a quick review.
+        units[-1]["review"] = units[-1]["status"] == "mastered"
     start = _first_unit(units, focus_misconception_id)
     style = preferences.get("teaching_style") or chosen_style or inferred_style or "step_by_step"
     return {
@@ -133,14 +137,15 @@ def new_state(
 
 
 def _first_unit(units: list[dict[str, Any]], focus: str | None) -> int:
+    """Where a new lesson starts: the unit behind a misconception the teacher asked to focus on,
+    otherwise the beginning. A lesson the student opens is always introduced and taught; units
+    they already mastered stay mastered, so one right answer moves them on (a quick review)
+    instead of the whole lesson being skipped and its board and diagrams never drawn."""
     if focus:
         for i, u in enumerate(units):
             if focus in u["misconception_ids"]:
                 return i
-    for i, u in enumerate(units):
-        if u["status"] != "mastered":
-            return i
-    return len(units) - 1  # everything mastered: go straight to the full-solve practice
+    return 0
 
 
 def current_unit(state: dict[str, Any]) -> dict[str, Any]:
@@ -318,11 +323,15 @@ def _teach_unit(
     """EXPLAIN -> DEMONSTRATE (unless independent practice) -> ASK -> WAIT_FOR_ANSWER."""
     unit = current_unit(state)
     unit["status"] = "in_progress"
+    unit["review"] = False
     unit["strategies_tried"].append(state["strategy"])
     plan.explain_unit = unit["unit_id"]
-    if not unit.get("independent"):
+    unit["taught"] = True  # for the lesson plan: this part has been explained
+    if not unit.get("independent") and state["prefs"].get("pace") != "faster":
         plan.demo_block, plan.demo = _demo_for(state, pack, session_id, unit)
         plan.worked = plan.demo is not None
+    else:
+        unit["demo_skipped"] = True  # practice on its own, or the student asked to go faster
     _ask_new(state, pack, session_id, now, _difficulty(state))
     plan.ask = plan.new_question = True
     plan.clear_board = True
@@ -348,13 +357,20 @@ def step(
     now: datetime,
     *,
     answering: bool = False,
+    interrupted_before_question: bool = False,
 ) -> TurnPlan:
     """One student message. `answering` = submitted through the pending question's answer widget,
-    so the text is the answer even if it looks like something else ("Cells don't move on")."""
+    so the text is the answer even if it looks like something else ("Cells don't move on").
+    `interrupted_before_question` = the student cut in while the tutor was still explaining, before
+    it had asked its question (FYP-21)."""
     state["turn"] += 1
     pending = state.get("pending")
     fmt = pending["answer_format"] if pending else None
     variables = (pending or {}).get("variables") or ["x", "y"]
+    if interrupted_before_question and pending and not answering and not state.get("completed"):
+        plan = _interruption(state, text, variables)
+        if plan is not None:
+            return plan
     intent = intents.classify(text, fmt, variables, (pending or {}).get("choices") or [])
     if answering and pending and (fmt == "choice" or intent not in _WIDGET_REQUESTS):
         intent = "answer"
@@ -371,6 +387,38 @@ def step(
     else:
         plan = _without_pending(state, pack, session_id, text, intent, now)
     plan.intent = intent
+    return plan
+
+
+# Cut-ins that don't change where the lesson is: answer or acknowledge, then carry on.
+_RESUMABLE = {"ask_question", "other", "ready", "greeting", "slow_down", "speed_up", "wait"}
+
+
+def _interruption(state: dict[str, Any], text: str, variables: list[str]) -> TurnPlan | None:
+    """The student cut in mid-explanation, before hearing the question. Nothing they say is
+    marked as an answer to a question they haven't heard. A side question, a comment or a pace
+    change is dealt with briefly and the interrupted turn carries on from where it was cut
+    (`resume`); anything that changes the lesson ("explain it differently", "skip") is handled
+    the usual way (returns None) and the old turn is not resumed."""
+    intent = intents.classify(text, None, variables, [])
+    if intent == "wait" and intents.asks_something(text):  # "wait, what is DNA?" is a question
+        intent = "ask_question"
+    if intent == "dont_know":  # "I don't get it" while it's still being explained
+        intent = "ask_alternative"
+    if intent not in _RESUMABLE:
+        return None
+    if intent == "slow_down":
+        state["prefs"]["pace"] = "slower"
+    elif intent == "speed_up":
+        state["prefs"]["pace"] = "faster"
+    if intent in ("ask_question", "other"):
+        plan = TurnPlan(move="answer_question", stage=state["stage"], situation="question")
+    else:
+        situation = {"slow_down": "slow", "speed_up": "fast", "wait": "wait"}.get(intent, "resume")
+        plan = TurnPlan(move="resume", stage=state["stage"], situation=situation)
+    plan.ask, plan.resume, plan.intent = False, True, intent
+    plan.events.append({"kind": "interruption", "unit_id": current_unit(state)["unit_id"],
+                        "detail": {"intent": intent, "text": text[:300]}})  # fmt: skip
     return plan
 
 
@@ -479,6 +527,9 @@ def _with_pending(
             situation="reteach",
         )
         plan.events.append({"kind": "alternative_request", "unit_id": unit["unit_id"]})
+        if state["prefs"].get("pace") == "slower" and not unit.get("independent"):
+            plan.demo_block, plan.demo = _demo_for(state, pack, session_id, unit)
+            plan.worked = plan.demo is not None
         _alt_struggle(unit, plan)
         return plan
     if intent == "ask_question":
@@ -542,6 +593,17 @@ def _answer(
     unit["mastery"] = mastery.update(
         unit["mastery"], result.verdict, question.answer_format, pending["hint_level"]
     )
+    if result.verdict != "correct":
+        # Kept for the student's revision notes: what they said and what the right idea is.
+        # The model solution is only shown once this question is no longer being asked.
+        state.setdefault("corrections", []).append({
+            "question_id": pending["question_id"], "unit_title": unit["title"],
+            "question": question.prompt.split("\n")[0][:300], "answer": text[:300],
+            "verdict": result.verdict, "feedback": result.feedback[:400],
+            "misconception_id": result.misconception_id,
+            "solution": (question.worked.text if question.worked else "")[:600],
+        })  # fmt: skip
+        del state["corrections"][:-MAX_CORRECTIONS]
     struggles: list[Struggle] = []
     if result.misconception_id:
         events.append(
@@ -713,7 +775,7 @@ def _advance(state: dict[str, Any], pack: TopicPack, session_id: str, now: datet
         (
             i
             for i in range(state["unit_index"] + 1, len(state["units"]))
-            if state["units"][i]["status"] != "mastered"
+            if state["units"][i]["status"] != "mastered" or state["units"][i].get("review")
         ),
         None,
     )

@@ -243,6 +243,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/instructor/sessions/{session_id}/my-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** [FYP-27] Save the student's own notes for a lesson */
+        put: operations["save_my_notes_api_v1_instructor_sessions__session_id__my_notes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instructor/sessions/{session_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [FYP-27] A lesson's revision notebook: notes, summary, transcript, own notes */
+        get: operations["get_lesson_review_api_v1_instructor_sessions__session_id__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/instructor/sessions/{session_id}/tutor": {
         parameters: {
             query?: never;
@@ -285,8 +319,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** [Speech] Natural voices the tutor can use */
+        /**
+         * [Speech] Natural voices the tutor can use
+         * @description `warm=true` loads the voice model in the background. Only asked for when the student uses
+         *     the natural voice, so a browser-voice lesson never pays for the model's memory.
+         */
         get: operations["get_catalog_api_v1_instructor_speech_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instructor/students/{student_id}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [FYP-27] The student's saved lessons, most recently active first */
+        get: operations["list_saved_lessons_api_v1_instructor_students__student_id__lessons_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1658,6 +1713,21 @@ export interface components {
              */
             value: string;
         };
+        /**
+         * Interruption
+         * @description Where the student cut the tutor off: the instructor message being played and the beat
+         *     being said (0-based `SpeakEvent.beat`).
+         */
+        Interruption: {
+            /** Beat */
+            beat: number;
+            /**
+             * Message Id
+             * @description Prefixed identifier: `msg_...` (lowercase letters, digits, _).
+             * @example msg_8c21d0f4a9b34e17
+             */
+            message_id: string;
+        };
         /** LearningObjective */
         LearningObjective: {
             /**
@@ -1737,6 +1807,11 @@ export interface components {
             /** Lesson Id */
             lesson_id?: string | null;
             /**
+             * Objective Id
+             * @description Learning objective to plan the lesson around. Without `lesson_id`, the lesson that covers it is chosen; if none does, one is planned for it.
+             */
+            objective_id?: string | null;
+            /**
              * Question Id
              * @description Set when the student asks about a specific practice question.
              */
@@ -1748,6 +1823,75 @@ export interface components {
              */
             topic_id: string;
         };
+        /** LessonCorrection */
+        LessonCorrection: {
+            /** Feedback */
+            feedback: string;
+            /** Misconception */
+            misconception?: string | null;
+            /** Part */
+            part: string;
+            /** Question */
+            question: string;
+            /**
+             * Solution
+             * @description The model answer; null while the question is still open.
+             */
+            solution?: string | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "incorrect" | "partially_correct";
+            /** Your Answer */
+            your_answer: string;
+        };
+        /**
+         * LessonPlan
+         * @description The tutor's plan for the whole lesson and where the student is in it.
+         */
+        LessonPlan: {
+            /**
+             * Fallback Reason
+             * @description Why a planned lesson wasn't used (no model, model error, invalid plan); the lesson was then built from the curriculum.
+             */
+            fallback_reason?: string | null;
+            /** Objectives */
+            objectives?: components["schemas"]["PlanObjective"][];
+            /**
+             * Resume At
+             * @description Where the lesson carries on, in words for the student.
+             */
+            resume_at: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "authored" | "generated" | "curriculum" | "topic_pack";
+            /** Steps */
+            steps: components["schemas"]["LessonPlanStep"][];
+        };
+        /** LessonPlanStep */
+        LessonPlanStep: {
+            /** Goal */
+            goal?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "intro" | "concept" | "practice" | "recap";
+            /** Phases */
+            phases?: components["schemas"]["PlanPhase"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "current" | "upcoming" | "skipped";
+            /** Title */
+            title: string;
+            /** Unit Id */
+            unit_id?: string | null;
+        };
         /** LessonRef */
         LessonRef: {
             /**
@@ -1758,6 +1902,76 @@ export interface components {
             lesson_id: string;
             /** Title */
             title: string;
+        };
+        /** LessonReview */
+        LessonReview: {
+            /**
+             * Last Active At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            last_active_at: string;
+            /** Lesson Id */
+            lesson_id?: string | null;
+            /**
+             * My Notes
+             * @default
+             */
+            my_notes: string;
+            /** My Notes Updated At */
+            my_notes_updated_at?: string | null;
+            /** Notes */
+            notes: components["schemas"]["NoteSection"][];
+            plan?: components["schemas"]["LessonPlan"] | null;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_progress" | "completed";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            summary: components["schemas"]["LessonReviewSummary"];
+            /** Title */
+            title: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+            /** Topic Name */
+            topic_name: string;
+            /** Transcript */
+            transcript: components["schemas"]["TranscriptLine"][];
+        };
+        /** LessonReviewSummary */
+        LessonReviewSummary: {
+            /** Correct Answers */
+            correct_answers: number;
+            /** Corrections */
+            corrections: components["schemas"]["LessonCorrection"][];
+            /** Mastered */
+            mastered: string[];
+            /** Questions Answered */
+            questions_answered: number;
+            /** To Revisit */
+            to_revisit: string[];
         };
         /** LessonSession */
         LessonSession: {
@@ -1938,6 +2152,33 @@ export interface components {
              */
             resolved: boolean;
         };
+        /** MyNotes */
+        MyNotes: {
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+            /** Text */
+            text: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+        };
+        /**
+         * NoteSection
+         * @description A heading from the board and its bullet points (or, for worked maths, its lines).
+         */
+        NoteSection: {
+            /** Heading */
+            heading: string;
+            /** Points */
+            points: string[];
+        };
         /** PersonalityProfile */
         PersonalityProfile: {
             /** Description */
@@ -1954,6 +2195,35 @@ export interface components {
             /** Tagline */
             tagline: string;
             voice: components["schemas"]["VoiceHints"];
+        };
+        /** PlanObjective */
+        PlanObjective: {
+            /** Description */
+            description: string;
+            /**
+             * Focus
+             * @description The objective this session was started for.
+             * @default false
+             */
+            focus: boolean;
+            /** Objective Id */
+            objective_id?: string | null;
+        };
+        /**
+         * PlanPhase
+         * @description One teaching phase of a lesson part, in order: explain, demonstrate, check.
+         */
+        PlanPhase: {
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "explain" | "demonstrate" | "check";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "current" | "upcoming" | "skipped";
         };
         /** PlotAnimation */
         PlotAnimation: {
@@ -2319,6 +2589,89 @@ export interface components {
             /** Annotations */
             annotations: components["schemas"]["Annotation"][];
         };
+        /** SaveMyNotesRequest */
+        SaveMyNotesRequest: {
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /** Text */
+            text: string;
+        };
+        /** SavedLesson */
+        SavedLesson: {
+            /**
+             * Has My Notes
+             * @default false
+             */
+            has_my_notes: boolean;
+            /**
+             * Last Active At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            last_active_at: string;
+            /** Lesson Id */
+            lesson_id?: string | null;
+            progress: components["schemas"]["SavedLessonProgress"];
+            /**
+             * Resume At
+             * @description Where the lesson carries on, in words.
+             */
+            resume_at: string;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_progress" | "completed";
+            /** Title */
+            title: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+            /** Topic Name */
+            topic_name: string;
+        };
+        /** SavedLessonList */
+        SavedLessonList: {
+            /**
+             * Lessons
+             * @description Most recently active first.
+             */
+            lessons: components["schemas"]["SavedLesson"][];
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** SavedLessonProgress */
+        SavedLessonProgress: {
+            /** Parts Done */
+            parts_done: number;
+            /** Parts Total */
+            parts_total: number;
+            /** Percent */
+            percent: number;
+        };
         /**
          * SpeakEvent
          * @description One spoken beat. Board events that follow it (until the next `speak`) belong to the same
@@ -2379,8 +2732,20 @@ export interface components {
             available: boolean;
             /** Defaults */
             defaults?: components["schemas"]["SpeechDefault"][];
+            /** @description The expressive (acted) cloud voice, when one is set up (Expressive mode). */
+            expressive?: components["schemas"]["SpeechCatalog"] | null;
+            /**
+             * Loaded
+             * @description The voice model is in memory (the first line after a cold start is slower).
+             */
+            loaded?: boolean;
             /** Provider */
             provider?: string | null;
+            /**
+             * Realtime Factor
+             * @description Measured seconds of work per second of speech on this computer right now. Above 1 the natural voice can't keep up with a lesson (e.g. a laptop on battery), so the classroom uses the browser's voice instead. Null until measured.
+             */
+            realtime_factor?: number | null;
             /**
              * Reason
              * @description Why it isn't available, for the UI.
@@ -2407,6 +2772,17 @@ export interface components {
         /** SpeechRequest */
         SpeechRequest: {
             /**
+             * Engine
+             * @description natural: the local voice (Kokoro). expressive: the acted cloud voice.
+             * @enum {string}
+             */
+            engine?: "natural" | "expressive";
+            /**
+             * Intensity
+             * @description The personality's intensity: how much to act.
+             */
+            intensity?: number | null;
+            /**
              * Language
              * @constant
              */
@@ -2416,6 +2792,12 @@ export interface components {
              * @enum {string}
              */
             personality?: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /**
+             * Priority
+             * @description now: the line about to be said (waits briefly for the voice). ahead: a speculative prefetch, refused at once with 503 'speech_busy' while the voice is working, so background work never queues up.
+             * @enum {string}
+             */
+            priority?: "now" | "ahead";
             /**
              * Rate
              * @description Speed multiplier on top of the personality's.
@@ -2661,6 +3043,8 @@ export interface components {
              * @enum {string}
              */
             input_mode: "text" | "voice";
+            /** @description Adaptive mode: sent while the tutor was still presenting a turn (the student cut in). Ignored unless it names the session's latest tutor turn. */
+            interruption?: components["schemas"]["Interruption"] | null;
             /**
              * Question Id
              * @description Adaptive mode: set when the text is an answer submitted through the answer widget of this question. 409 `conflict` when the tutor has already moved on from it.
@@ -2983,6 +3367,24 @@ export interface components {
             /** Segments */
             segments: components["schemas"]["TranscriptSegment"][];
         };
+        /** TranscriptLine */
+        TranscriptLine: {
+            /**
+             * At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            at: string;
+            /** Input Mode */
+            input_mode?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "student" | "instructor";
+            /** Text */
+            text: string;
+        };
         /** TranscriptSegment */
         TranscriptSegment: {
             /** End Ms */
@@ -3155,6 +3557,11 @@ export interface components {
              */
             intensity?: number;
             /**
+             * Mild Language
+             * @description 18+ opt-in, off by default (school-safe). Lets playful personalities use occasional mild swearing ('damn', 'hell', 'crap') aimed at the situation or the mistake, never at the student. Strong profanity, slurs and put-downs stay blocked.
+             */
+            mild_language?: boolean;
+            /**
              * Pace
              * @enum {string}
              */
@@ -3269,6 +3676,8 @@ export interface components {
              * @enum {string}
              */
             phase: "teaching" | "awaiting_answer" | "completed";
+            /** @description The lesson plan and progress through it (null for old sessions). */
+            plan?: components["schemas"]["LessonPlan"] | null;
             preferences: components["schemas"]["TutorPreferences"];
             /**
              * Session Id
@@ -3296,6 +3705,8 @@ export interface components {
             concept_id?: string | null;
             /** Events */
             events: (components["schemas"]["SpeakEvent"] | components["schemas"]["WriteBoardEvent"] | components["schemas"]["HighlightEvent"] | components["schemas"]["PlotGraphEvent"] | components["schemas"]["DrawDiagramEvent"] | components["schemas"]["ClearBoardEvent"] | components["schemas"]["FeedbackEvent"] | components["schemas"]["HintEvent"] | components["schemas"]["AskQuestionEvent"] | components["schemas"]["AwaitInputEvent"])[];
+            /** @description The turn the student interrupted to say this, if any. */
+            interruption?: components["schemas"]["Interruption"] | null;
             /**
              * Lesson State
              * @description Where the lesson stops after this turn.
@@ -3316,7 +3727,7 @@ export interface components {
              * Move
              * @enum {string}
              */
-            move: "introduce" | "teach" | "praise_advance" | "praise_practice" | "targeted_feedback" | "hint" | "reteach" | "worked_step" | "answer_question" | "clarify" | "complete" | "example" | "pause" | "skip";
+            move: "introduce" | "teach" | "praise_advance" | "praise_practice" | "targeted_feedback" | "hint" | "reteach" | "worked_step" | "answer_question" | "clarify" | "complete" | "example" | "pause" | "skip" | "resume";
             /**
              * Personality
              * @enum {string}
@@ -3333,6 +3744,8 @@ export interface components {
              * @enum {string}
              */
             rendered_by: "llm" | "offline";
+            /** @description After playing this turn, carry on with the interrupted turn from this beat (its earlier beats were heard; replaying them would be stale). Null: the lesson moved on and the interrupted turn must not be resumed. */
+            resumes?: components["schemas"]["Interruption"] | null;
             /**
              * Stage
              * @enum {string}
@@ -3396,6 +3809,8 @@ export interface components {
             custom_instructions?: string | null;
             /** Intensity */
             intensity?: number | null;
+            /** Mild Language */
+            mild_language?: boolean | null;
             /** Pace */
             pace?: ("auto" | "slower" | "faster") | null;
             /** Personality */
@@ -3505,6 +3920,11 @@ export interface components {
              * @example wb_001
              */
             action_id: string;
+            /**
+             * Style
+             * @description Revision-note layout: a section heading or a bullet point. Null = a line.
+             */
+            style?: ("heading" | "bullet") | null;
             /** Text */
             text: string;
             /**
@@ -4282,7 +4702,10 @@ export interface operations {
     };
     get_session_api_v1_instructor_sessions__session_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description When given, the session must belong to this student (else 404). */
+                student_id?: string | null;
+            };
             header?: never;
             path: {
                 /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
@@ -4371,6 +4794,149 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudentMessageResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_my_notes_api_v1_instructor_sessions__session_id__my_notes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMyNotesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyNotes"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_lesson_review_api_v1_instructor_sessions__session_id__review_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonReview"];
                 };
             };
             /** @description Resource not found. */
@@ -4577,7 +5143,9 @@ export interface operations {
     };
     get_catalog_api_v1_instructor_speech_catalog_get: {
         parameters: {
-            query?: never;
+            query?: {
+                warm?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4613,6 +5181,74 @@ export interface operations {
             };
             /** @description Unexpected server error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_saved_lessons_api_v1_instructor_students__student_id__lessons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedLessonList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
