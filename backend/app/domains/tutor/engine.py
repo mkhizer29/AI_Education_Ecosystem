@@ -324,9 +324,12 @@ def _teach_unit(
     unit["review"] = False
     unit["strategies_tried"].append(state["strategy"])
     plan.explain_unit = unit["unit_id"]
+    unit["taught"] = True  # for the lesson plan: this part has been explained
     if not unit.get("independent") and state["prefs"].get("pace") != "faster":
         plan.demo_block, plan.demo = _demo_for(state, pack, session_id, unit)
         plan.worked = plan.demo is not None
+    else:
+        unit["demo_skipped"] = True  # practice on its own, or the student asked to go faster
     _ask_new(state, pack, session_id, now, _difficulty(state))
     plan.ask = plan.new_question = True
     plan.clear_board = True

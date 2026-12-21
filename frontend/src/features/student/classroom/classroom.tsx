@@ -12,6 +12,7 @@ import { ErrorNotice } from "../ui/states";
 import { hasReadAloudChoice } from "../voice/read-aloud-preference";
 import { buildTimeline } from "../whiteboard/board-model";
 import { AnswerDock } from "./answer-dock";
+import { LessonPlanButton } from "./lesson-plan";
 import { Captions, ControlBar, IconButton } from "./subtitle-bar";
 import { TeachingBoard } from "./teaching-board";
 import { AskBox, Transcript } from "./transcript";
@@ -124,7 +125,14 @@ export function ClassroomView({
         </div>
         <TutorProgress messages={session.messages} presenting={player.playing} compact />
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          {objectives.length > 0 && (
+          {active && session.state.status === "active" && session.state.session.tutor && (
+            <LessonPlanButton
+              sessionId={session.state.session.session_id}
+              version={session.messages.length}
+              initial={session.state.session.tutor.plan ?? null}
+            />
+          )}
+          {objectives.length > 0 && !(active && session.state.status === "active" && session.state.session.tutor) && (
             <div className="relative max-md:hidden">
               <button type="button" aria-expanded={notes} onClick={() => setNotes(!notes)} className={`${textButton} max-lg:hidden`}>
                 What you&apos;ll learn

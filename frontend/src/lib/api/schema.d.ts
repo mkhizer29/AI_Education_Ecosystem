@@ -1741,6 +1741,11 @@ export interface components {
             /** Lesson Id */
             lesson_id?: string | null;
             /**
+             * Objective Id
+             * @description Learning objective to plan the lesson around. Without `lesson_id`, the lesson that covers it is chosen; if none does, one is planned for it.
+             */
+            objective_id?: string | null;
+            /**
              * Question Id
              * @description Set when the student asks about a specific practice question.
              */
@@ -1751,6 +1756,52 @@ export interface components {
              * @example topic_simultaneous_linear_equations
              */
             topic_id: string;
+        };
+        /**
+         * LessonPlan
+         * @description The tutor's plan for the whole lesson and where the student is in it.
+         */
+        LessonPlan: {
+            /**
+             * Fallback Reason
+             * @description Why a planned lesson wasn't used (no model, model error, invalid plan); the lesson was then built from the curriculum.
+             */
+            fallback_reason?: string | null;
+            /** Objectives */
+            objectives?: components["schemas"]["PlanObjective"][];
+            /**
+             * Resume At
+             * @description Where the lesson carries on, in words for the student.
+             */
+            resume_at: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "authored" | "generated" | "curriculum" | "topic_pack";
+            /** Steps */
+            steps: components["schemas"]["LessonPlanStep"][];
+        };
+        /** LessonPlanStep */
+        LessonPlanStep: {
+            /** Goal */
+            goal?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "intro" | "concept" | "practice" | "recap";
+            /** Phases */
+            phases?: components["schemas"]["PlanPhase"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "current" | "upcoming" | "skipped";
+            /** Title */
+            title: string;
+            /** Unit Id */
+            unit_id?: string | null;
         };
         /** LessonRef */
         LessonRef: {
@@ -1958,6 +2009,35 @@ export interface components {
             /** Tagline */
             tagline: string;
             voice: components["schemas"]["VoiceHints"];
+        };
+        /** PlanObjective */
+        PlanObjective: {
+            /** Description */
+            description: string;
+            /**
+             * Focus
+             * @description The objective this session was started for.
+             * @default false
+             */
+            focus: boolean;
+            /** Objective Id */
+            objective_id?: string | null;
+        };
+        /**
+         * PlanPhase
+         * @description One teaching phase of a lesson part, in order: explain, demonstrate, check.
+         */
+        PlanPhase: {
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "explain" | "demonstrate" | "check";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "current" | "upcoming" | "skipped";
         };
         /** PlotAnimation */
         PlotAnimation: {
@@ -3307,6 +3387,8 @@ export interface components {
              * @enum {string}
              */
             phase: "teaching" | "awaiting_answer" | "completed";
+            /** @description The lesson plan and progress through it (null for old sessions). */
+            plan?: components["schemas"]["LessonPlan"] | null;
             preferences: components["schemas"]["TutorPreferences"];
             /**
              * Session Id

@@ -40,8 +40,9 @@ from app.db.models import (
 )
 from app.domains.learning import curriculum_service, mappers
 from app.domains.tutor import compose, engine, memory, safety
+from app.domains.tutor import plan as lesson_plan
 from app.domains.tutor.blueprint import BlueprintPack
-from app.domains.tutor.lesson_planner import plan_lesson
+from app.domains.tutor.lesson_planner import plan as plan_lesson
 from app.domains.tutor.packs import pack_for
 from app.domains.tutor.topics.generic import GenericPack
 
@@ -161,6 +162,7 @@ def open_session(
     preferences: TutorPreferences | None,
     settings: Settings | None,
     model_factory: Any,
+    objective_id: str | None = None,
 ) -> None:
     """Create the engine state and the tutor's opening message (caller commits)."""
     prefs = (preferences or TutorPreferences()).model_dump()
@@ -169,10 +171,14 @@ def open_session(
     topic = curriculum_service.get_topic(db, session.topic_id)
     model = _model(settings, model_factory)
     pack = pack_for(topic, session.lesson_id)
+    lesson = curriculum_service.get_lesson(db, session.lesson_id) if session.lesson_id else None
+    objective = next((o.description for o in topic.objectives if o.objective_id == objective_id),
+                     None)  # fmt: skip
+    fallback_reason = None
     if pack is None:
         # No authored lesson and no hand-built pack: plan one (model) or build from curriculum.
-        lesson = curriculum_service.get_lesson(db, session.lesson_id) if session.lesson_id else None
-        pack = BlueprintPack(plan_lesson(model, topic, lesson))
+        outcome = plan_lesson(model, topic, lesson, objective)
+        pack, fallback_reason = BlueprintPack(outcome.blueprint), outcome.fallback_reason
     student = db.get(UserRow, session.student_id)
     profile = memory.load(db, session.student_id, session.topic_id)
     data = memory.start_session(profile.data or {}, prefs)
@@ -195,6 +201,14 @@ def open_session(
     if isinstance(pack, BlueprintPack):
         # Stored, so a refresh (or a later turn) teaches exactly the same lesson.
         state["blueprint"] = pack.blueprint.model_dump(mode="json")
+    state["plan_meta"] = lesson_plan.meta(
+        topic,
+        lesson.objective_ids if lesson else None,
+        pack.units(),
+        source=pack.blueprint.source if isinstance(pack, BlueprintPack) else "topic_pack",
+        fallback_reason=fallback_reason,
+        objective_id=objective_id,
+    )
     _labels(db, session.topic_id)
     now = clock()
     plan = engine.opening(state, pack, session.id, now)
@@ -364,6 +378,7 @@ def state_contract(session_id: str, state: dict[str, Any]) -> TutorSessionState:
         strategy=state["strategy"],
         lesson_state=state.get("lesson_state") or "WAIT_FOR_ANSWER",
         lesson_title=(state.get("blueprint") or {}).get("title"),
+        plan=lesson_plan.lesson_plan(state),
     )
 
 

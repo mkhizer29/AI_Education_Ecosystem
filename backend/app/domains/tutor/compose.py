@@ -26,6 +26,7 @@ from app.contracts.instructor import WhiteboardAction
 from app.contracts.tutor import TutorEvent
 from app.domains.instructor.replies import UnusableReplyError, parse_reply, to_speech
 from app.domains.tutor import narration, personality, safety
+from app.domains.tutor import plan as lesson_plan
 from app.domains.tutor.engine import TurnPlan, current_unit, pace_label, pending_question
 from app.domains.tutor.topics.base import Explanation, TopicPack
 
@@ -334,6 +335,8 @@ def _student_profile(state: dict[str, Any], memory_summary: str | None) -> str:
     lines = [f"Pace: {pace_label(state)}."]
     if memory_summary:
         lines.append(memory_summary)
+    # Only the last few messages are sent; this keeps a long lesson's context.
+    lines.append(lesson_plan.digest(state, _misconception_label))
     return " ".join(lines)
 
 

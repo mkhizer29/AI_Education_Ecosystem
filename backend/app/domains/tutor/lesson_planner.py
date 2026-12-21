@@ -9,6 +9,7 @@ dropped later by the composer's own validation.
 import json
 import logging
 import re
+from dataclasses import dataclass
 from typing import Any
 
 from app.contracts.curriculum import Lesson, TopicDetail
@@ -191,30 +192,55 @@ def _consistent(bp: LessonBlueprint) -> bool:
     return True
 
 
+@dataclass
+class PlanOutcome:
+    """The blueprint the student is taught, and why a planned one wasn't used (if it wasn't)."""
+
+    blueprint: LessonBlueprint
+    fallback_reason: str | None = None
+
+
 def plan_lesson(model: Any, topic: TopicDetail, lesson: Lesson | None) -> LessonBlueprint:
     """A validated blueprint for this lesson; never raises."""
+    return plan(model, topic, lesson).blueprint
+
+
+def plan(
+    model: Any, topic: TopicDetail, lesson: Lesson | None, objective: str | None = None
+) -> PlanOutcome:
+    """Plan a lesson (around `objective` when given); never raises. Every way planning can fail
+    falls back to the curriculum-built lesson and says why, so the failure is visible."""
     lesson_id = lesson.lesson_id if lesson else None
     fallback = from_curriculum(topic, lesson_id, lesson.title if lesson else None)
     if model is None:
-        return fallback
+        return PlanOutcome(fallback, "no language model is configured")
+    prompt = _user_prompt(topic, lesson)
+    if objective:
+        prompt += (
+            f"\nFocus objective (plan the whole lesson so the student can do this): {objective}"
+        )
     try:
         raw = model.generate(
             system=SYSTEM,
-            messages=[{"role": "user", "content": _user_prompt(topic, lesson)}],
+            messages=[{"role": "user", "content": prompt}],
             schema=PLAN_SCHEMA,
             max_tokens=PLANNER_MAX_TOKENS,
         )
         data = json.loads(raw)
     except TypeError:
-        return fallback  # a model without schema support (e.g. a test double)
+        # a model without schema support (e.g. a test double)
+        return PlanOutcome(fallback, "the language model can't plan lessons")
     except Exception as exc:  # provider errors, bad JSON: the curriculum lesson still works
         logger.warning("Lesson planning failed (%s); using the curriculum lesson", exc)
-        return fallback
+        reason = "the planned lesson wasn't valid JSON" if isinstance(exc, ValueError) else (
+            f"the language model was unavailable ({type(exc).__name__})"
+        )  # fmt: skip
+        return PlanOutcome(fallback, reason)
     if not isinstance(data, dict):
-        return fallback
+        return PlanOutcome(fallback, "the planned lesson had the wrong shape")
     blueprint = validate(_clean(data, topic, lesson_id))
     if blueprint is None or not _consistent(blueprint):
         logger.warning("Planned lesson failed validation; using the curriculum lesson")
-        return fallback
+        return PlanOutcome(fallback, "the planned lesson failed validation")
     logger.info("Planned a %d-part lesson for %s", len(blueprint.concepts), topic.topic_id)
-    return blueprint
+    return PlanOutcome(blueprint)

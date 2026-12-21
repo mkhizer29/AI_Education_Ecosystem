@@ -16,6 +16,7 @@ from app.contracts.common import (
     LessonId,
     MessageId,
     MisconceptionId,
+    ObjectiveId,
     QuestionId,
     SessionId,
     StudentId,
@@ -45,6 +46,11 @@ class LessonContext(ContractModel):
     )
     focus_misconception_id: MisconceptionId | None = Field(
         default=None, description="Misconception the lesson should address (revision lessons)."
+    )
+    objective_id: ObjectiveId | None = Field(
+        default=None,
+        description="Learning objective to plan the lesson around. Without `lesson_id`, the "
+        "lesson that covers it is chosen; if none does, one is planned for it.",
     )
 
 

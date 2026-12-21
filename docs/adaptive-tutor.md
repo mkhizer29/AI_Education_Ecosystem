@@ -283,6 +283,41 @@ rewrites board items; retellings only change spoken words. The curriculum fallba
 points from the concept descriptions; the planner asks for 2-4 and drops any that are too long.
 The maths pack keeps its worked steps.
 
+## Lesson plan and teaching state machine (FYP-22)
+
+The engine runs each lesson as a state machine (INTRO → per part EXPLAIN → DEMONSTRATE → ASK →
+WAIT_FOR_ANSWER → EVALUATE → REMEDIATE_OR_ADVANCE → … → RECAP). The plan is that state machine
+read back for people (`app/domains/tutor/plan.py`):
+
+* **Start from an objective.** `LessonContext.objective_id` (validated: it must exist and belong
+  to the topic, else 404 / 422). Without `lesson_id`, the lesson whose `objective_ids` include it
+  is chosen; if none does, the planner is asked to plan a lesson around that objective. The
+  objective is echoed in the session's context and marked `focus` in the plan.
+* **`TutorSessionState.plan`** (`GET /instructor/sessions/{id}/tutor`, and on the session):
+  `objectives`, `source` (`authored` / `generated` / `curriculum` / `topic_pack`),
+  `fallback_reason`, `steps` (intro, each part with explain / demonstrate / check phases marked
+  `done` / `current` / `upcoming` / `skipped`, recap) and `resume_at` in words.
+* **Teaches without per-step prompting.** Start runs intro → plan → explain → example → question
+  in one turn; every checked answer moves the plan on (advance, remediate, re-explain) and the next
+  part is taught in the same reply.
+* **Resumes at the saved state.** Everything lives in `tutor_session_states`; a new server process
+  restores the same part, phase and question.
+* **Observable failure.** A planned lesson that can't be used falls back to the curriculum lesson
+  and says why in `fallback_reason`: no model configured, model unavailable (error type), invalid
+  JSON, wrong shape, or failed validation. The classroom shows it in the plan.
+* **Long sessions.** Only the last 4 messages go to the model; a "lesson so far" digest (each
+  part's status, right answers, recurring mistakes, re-explanations) goes with every turn, so an
+  early mistake is still known twenty turns later.
+
+In the classroom, **Lesson plan** in the header opens the plan: objectives (today's focus
+starred), each part's explain → example → check ticks, and where the lesson carries on.
+
+Demo: open the cell lesson, press Start, open **Lesson plan** (part 1 current, Check ●). Answer
+"the nucleus, because it controls the cell" and reopen it (still part 1, re-taught). Answer
+correctly until part 2 is current. Restart the backend and reload: the same question and plan come
+back. Tests: `backend/tests/test_tutor_plan.py`,
+`frontend/src/features/student/classroom/__tests__/lesson-plan.test.tsx`.
+
 ## Known limits
 
 * Coverage varies by topic. Simultaneous equations has a dedicated pack and several lessons have

@@ -23,6 +23,7 @@ from app.contracts.common import (
     Confidence,
     ContractModel,
     MisconceptionId,
+    ObjectiveId,
     SessionId,
     StudentId,
     TopicId,
@@ -393,6 +394,45 @@ class TutorUnitProgress(ContractModel):
     correct_answers: int = Field(ge=0)
 
 
+PlanStatus = Literal["done", "current", "upcoming", "skipped"]
+
+
+class PlanPhase(ContractModel):
+    """One teaching phase of a lesson part, in order: explain, demonstrate, check."""
+
+    phase: Literal["explain", "demonstrate", "check"]
+    status: PlanStatus
+
+
+class LessonPlanStep(ContractModel):
+    kind: Literal["intro", "concept", "practice", "recap"]
+    unit_id: TutorUnitId | None = None
+    title: str
+    goal: str | None = None
+    status: PlanStatus
+    phases: list[PlanPhase] = Field(default_factory=list)
+
+
+class PlanObjective(ContractModel):
+    objective_id: ObjectiveId | None = None
+    description: str
+    focus: bool = Field(default=False, description="The objective this session was started for.")
+
+
+class LessonPlan(ContractModel):
+    """The tutor's plan for the whole lesson and where the student is in it."""
+
+    objectives: list[PlanObjective] = Field(default_factory=list)
+    source: Literal["authored", "generated", "curriculum", "topic_pack"]
+    fallback_reason: str | None = Field(
+        default=None,
+        description="Why a planned lesson wasn't used (no model, model error, invalid plan); "
+        "the lesson was then built from the curriculum.",
+    )
+    steps: list[LessonPlanStep]
+    resume_at: str = Field(description="Where the lesson carries on, in words for the student.")
+
+
 class TutorSessionState(ContractModel):
     session_id: SessionId
     phase: TutorPhase
@@ -408,6 +448,9 @@ class TutorSessionState(ContractModel):
     lesson_state: LessonState = Field(default_factory=lambda: "WAIT_FOR_ANSWER")
     lesson_title: str | None = Field(
         default=None, description="Blueprint lessons: the lesson's title (authored or planned)."
+    )
+    plan: LessonPlan | None = Field(
+        default=None, description="The lesson plan and progress through it (null for old sessions)."
     )
 
 

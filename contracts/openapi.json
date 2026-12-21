@@ -2811,6 +2811,24 @@
             ],
             "title": "Lesson Id"
           },
+          "objective_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "obj_sle_solve_elimination"
+                ],
+                "maxLength": 80,
+                "pattern": "^obj_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Learning objective to plan the lesson around. Without `lesson_id`, the lesson that covers it is chosen; if none does, one is planned for it.",
+            "title": "Objective Id"
+          },
           "question_id": {
             "anyOf": [
               {
@@ -2844,6 +2862,131 @@
           "topic_id"
         ],
         "title": "LessonContext",
+        "type": "object"
+      },
+      "LessonPlan": {
+        "additionalProperties": false,
+        "description": "The tutor's plan for the whole lesson and where the student is in it.",
+        "properties": {
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why a planned lesson wasn't used (no model, model error, invalid plan); the lesson was then built from the curriculum.",
+            "title": "Fallback Reason"
+          },
+          "objectives": {
+            "items": {
+              "$ref": "#/components/schemas/PlanObjective"
+            },
+            "title": "Objectives",
+            "type": "array"
+          },
+          "resume_at": {
+            "description": "Where the lesson carries on, in words for the student.",
+            "title": "Resume At",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "authored",
+              "generated",
+              "curriculum",
+              "topic_pack"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/LessonPlanStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source",
+          "steps",
+          "resume_at"
+        ],
+        "title": "LessonPlan",
+        "type": "object"
+      },
+      "LessonPlanStep": {
+        "additionalProperties": false,
+        "properties": {
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "kind": {
+            "enum": [
+              "intro",
+              "concept",
+              "practice",
+              "recap"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPhase"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "done",
+              "current",
+              "upcoming",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `unit_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "unit_sle_elimination_add"
+                ],
+                "maxLength": 80,
+                "pattern": "^unit_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "status"
+        ],
+        "title": "LessonPlanStep",
         "type": "object"
       },
       "LessonRef": {
@@ -3301,6 +3444,74 @@
           "voice"
         ],
         "title": "PersonalityProfile",
+        "type": "object"
+      },
+      "PlanObjective": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "focus": {
+            "default": false,
+            "description": "The objective this session was started for.",
+            "title": "Focus",
+            "type": "boolean"
+          },
+          "objective_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "obj_sle_solve_elimination"
+                ],
+                "maxLength": 80,
+                "pattern": "^obj_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Id"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "title": "PlanObjective",
+        "type": "object"
+      },
+      "PlanPhase": {
+        "additionalProperties": false,
+        "description": "One teaching phase of a lesson part, in order: explain, demonstrate, check.",
+        "properties": {
+          "phase": {
+            "enum": [
+              "explain",
+              "demonstrate",
+              "check"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "done",
+              "current",
+              "upcoming",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phase",
+          "status"
+        ],
+        "title": "PlanPhase",
         "type": "object"
       },
       "PlotAnimation": {
@@ -6628,6 +6839,17 @@
             ],
             "title": "Phase",
             "type": "string"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The lesson plan and progress through it (null for old sessions)."
           },
           "preferences": {
             "$ref": "#/components/schemas/TutorPreferences"
