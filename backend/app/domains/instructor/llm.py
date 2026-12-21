@@ -46,8 +46,15 @@ MAX_RETRIES = 1
 
 
 class TeachingModel(Protocol):
-    def generate(self, *, system: str, messages: list[dict[str, Any]]) -> str:
-        """Return the raw reply (JSON text matching `REPLY_SCHEMA`). Raise `AppError` on failure."""
+    def generate(
+        self,
+        *,
+        system: str,
+        messages: list[dict[str, Any]],
+        schema: dict[str, Any] | None = None,
+        max_tokens: int | None = None,
+    ) -> str:
+        """Return raw JSON text matching `schema` (default `REPLY_SCHEMA`). Raise `AppError`."""
         ...
 
 
@@ -65,7 +72,14 @@ class AnthropicTeachingModel:
         )
         self.model = model
 
-    def generate(self, *, system: str, messages: list[dict[str, Any]]) -> str:
+    def generate(
+        self,
+        *,
+        system: str,
+        messages: list[dict[str, Any]],
+        schema: dict[str, Any] | None = None,
+        max_tokens: int | None = None,
+    ) -> str:
         a = self._anthropic
         extra: dict[str, Any] = {}
         if self.model in _FALLBACK_MODELS:
@@ -74,13 +88,13 @@ class AnthropicTeachingModel:
         try:
             response = self._client.beta.messages.create(
                 model=self.model,
-                max_tokens=MAX_OUTPUT_TOKENS,
+                max_tokens=max_tokens or MAX_OUTPUT_TOKENS,
                 system=system,
                 messages=messages,
                 cache_control={"type": "ephemeral"},
                 output_config={
                     "effort": EFFORT,
-                    "format": {"type": "json_schema", "schema": REPLY_SCHEMA},
+                    "format": {"type": "json_schema", "schema": schema or REPLY_SCHEMA},
                 },
                 **extra,
             )
@@ -236,7 +250,13 @@ class GroqTeachingModel:
                 exc.retry_after,
             ) from exc
 
-    def _complete(self, system: str, turns: list[dict[str, Any]]) -> str:
+    def _complete(
+        self,
+        system: str,
+        turns: list[dict[str, Any]],
+        schema: dict[str, Any] | None = None,
+        max_tokens: int | None = None,
+    ) -> str:
         """One provider call. Raises `_OutputRejected` when Groq refuses the generated JSON."""
         g = self._groq
         try:
@@ -250,14 +270,14 @@ class GroqTeachingModel:
                     response_format={
                         "type": "json_schema",
                         "json_schema": {
-                            "name": "instructor_reply",
+                            "name": "instructor_reply" if schema is None else "tutor_json",
                             "strict": False,
-                            "schema": REPLY_SCHEMA,
+                            "schema": schema or REPLY_SCHEMA,
                         },
                     },
                     reasoning_effort="low",
                     include_reasoning=False,
-                    max_completion_tokens=GROQ_MAX_OUTPUT_TOKENS,
+                    max_completion_tokens=max_tokens or GROQ_MAX_OUTPUT_TOKENS,
                 )
                 call.usage(response)
         except g.AuthenticationError as exc:
@@ -306,7 +326,17 @@ class GroqTeachingModel:
             logger.warning("Instructor reply hit max tokens (%s).", GROQ_MAX_OUTPUT_TOKENS)
         return choice.message.content or ""
 
-    def generate(self, *, system: str, messages: list[dict[str, Any]]) -> str:
+    def generate(
+        self,
+        *,
+        system: str,
+        messages: list[dict[str, Any]],
+        schema: dict[str, Any] | None = None,
+        max_tokens: int | None = None,
+        max_wait: float | None = None,
+    ) -> str:
+        """`max_wait`: seconds to wait for the free-tier budget (0 = fail at once, e.g. when the
+        caller has a built-in answer ready)."""
         from app.domains.teacher.providers import estimate_tokens
 
         turns = [_assistant_as_reply_json(m) for m in self._fit(system, messages)]
@@ -314,7 +344,7 @@ class GroqTeachingModel:
         rejected = ""
         for attempt in range(2):  # Groq sometimes rejects malformed JSON: at most one retry
             if attempt == 0:
-                self._acquire(prompt_tokens)
+                self._acquire(prompt_tokens, GROQ_MAX_WAIT_S if max_wait is None else max_wait)
             else:
                 # Retry only if the free-tier budget allows it right now; otherwise answer with
                 # the explanation text recovered below instead of making the student wait.
@@ -325,7 +355,7 @@ class GroqTeachingModel:
                         break
                     raise
             try:
-                return self._complete(system, turns)
+                return self._complete(system, turns, schema, max_tokens)
             except _OutputRejected as exc:
                 rejected = exc.generation
                 if _is_json_object(rejected):
@@ -367,7 +397,14 @@ class LocalTeachingModel:
     def _post(self, body: dict[str, Any]) -> Any:
         return self._client.post(f"{self.base_url}/chat/completions", json=body)
 
-    def generate(self, *, system: str, messages: list[dict[str, Any]]) -> str:
+    def generate(
+        self,
+        *,
+        system: str,
+        messages: list[dict[str, Any]],
+        schema: dict[str, Any] | None = None,
+        max_tokens: int | None = None,
+    ) -> str:
         h = self._httpx
         body: dict[str, Any] = {
             "model": self.model,
@@ -376,7 +413,7 @@ class LocalTeachingModel:
             "stream": False,
             "response_format": {
                 "type": "json_schema",
-                "json_schema": {"name": "instructor_reply", "schema": REPLY_SCHEMA},
+                "json_schema": {"name": "tutor_json", "schema": schema or REPLY_SCHEMA},
             },
         }
         try:

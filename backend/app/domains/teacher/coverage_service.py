@@ -22,8 +22,8 @@ from app.contracts.common import ErrorInfo
 from app.contracts.coverage import (
     LessonCoverage,
     LessonCoverageReport,
-    LessonPlan,
     PlannedObjective,
+    RecordingLessonPlan,
     UpdateLessonPlanRequest,
 )
 from app.core.errors import AppError, not_found
@@ -63,10 +63,10 @@ def _keyed(items: list[tuple[str | None, str]]) -> list[PlannedObjective]:
     ]
 
 
-def load_plan(db: Session, recording: RecordingRow) -> LessonPlan:
+def load_plan(db: Session, recording: RecordingRow) -> RecordingLessonPlan:
     saved = db.get(LessonPlanRow, recording.id)
     if saved is not None:
-        return LessonPlan(
+        return RecordingLessonPlan(
             recording_id=recording.id,
             source="teacher",
             objectives=_keyed([(o["objective_id"], o["text"]) for o in saved.objectives]),
@@ -81,7 +81,7 @@ def load_plan(db: Session, recording: RecordingRow) -> LessonPlan:
         if recording.topic_id
         else []
     )
-    return LessonPlan(
+    return RecordingLessonPlan(
         recording_id=recording.id,
         source="topic" if rows else "none",
         objectives=_keyed([(o.id, o.description) for o in rows]),
@@ -97,11 +97,13 @@ def _plan_error(index: int, message: str) -> AppError:
     )
 
 
-def get_plan(db: Session, recording_id: str, teacher_id: str) -> LessonPlan:
+def get_plan(db: Session, recording_id: str, teacher_id: str) -> RecordingLessonPlan:
     return load_plan(db, _owned_recording(db, recording_id, teacher_id))
 
 
-def update_plan(db: Session, recording_id: str, body: UpdateLessonPlanRequest) -> LessonPlan:
+def update_plan(
+    db: Session, recording_id: str, body: UpdateLessonPlanRequest
+) -> RecordingLessonPlan:
     recording = _owned_recording(db, recording_id, body.teacher_id)
     objectives: list[dict[str, str | None]] = []
     seen: set[str] = set()
@@ -132,7 +134,7 @@ def update_plan(db: Session, recording_id: str, body: UpdateLessonPlanRequest) -
     return load_plan(db, recording)
 
 
-def _fingerprint(db: Session, plan: LessonPlan) -> str:
+def _fingerprint(db: Session, plan: RecordingLessonPlan) -> str:
     """Changes when the plan changes, or when a translated transcript view becomes available."""
     views = {m: len(v) for m, v in sorted(ready_views(db, plan.recording_id).items())}
     content = [plan.source, [[o.objective_id, o.text] for o in plan.objectives], views]
@@ -143,7 +145,7 @@ def _fingerprint(db: Session, plan: LessonPlan) -> str:
 
 
 def _to_contract(
-    db: Session, recording: RecordingRow, plan: LessonPlan, row: LessonCoverageRow | None
+    db: Session, recording: RecordingRow, plan: RecordingLessonPlan, row: LessonCoverageRow | None
 ) -> LessonCoverage:
     report = LessonCoverageReport.model_validate(row.report) if row and row.report else None
     return LessonCoverage(
@@ -215,7 +217,7 @@ def start_generation(
     return _to_contract(db, recording, plan, row), True
 
 
-def _load_input(db: Session, recording: RecordingRow, plan: LessonPlan) -> CoverageInput:
+def _load_input(db: Session, recording: RecordingRow, plan: RecordingLessonPlan) -> CoverageInput:
     concepts: dict[str, str] = {}
     if recording.topic_id:
         rows = db.scalars(

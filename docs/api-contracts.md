@@ -293,8 +293,8 @@ required; other teachers get `404`.
 
 | Method | Path | Request | Response | Status |
 |---|---|---|---|---|
-| GET | `/teacher/recordings/{recording_id}/plan?teacher_id=` | – | `LessonPlan` | ✅ |
-| PUT | `/teacher/recordings/{recording_id}/plan` | `UpdateLessonPlanRequest` | `LessonPlan` | ✅ |
+| GET | `/teacher/recordings/{recording_id}/plan?teacher_id=` | – | `RecordingLessonPlan` | ✅ |
+| PUT | `/teacher/recordings/{recording_id}/plan` | `UpdateLessonPlanRequest` | `RecordingLessonPlan` | ✅ |
 | GET | `/teacher/recordings/{recording_id}/coverage?teacher_id=` | – | `LessonCoverage` (stored; never calls the AI) | ✅ |
 | POST | `/teacher/recordings/{recording_id}/coverage/generate?teacher_id=` | – | `LessonCoverage` (202 background, 200 up to date) | ✅ |
 

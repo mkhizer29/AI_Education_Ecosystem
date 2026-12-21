@@ -2,7 +2,7 @@
 
 import { type FormEvent, useId, useState } from "react";
 
-import type { LessonPlan } from "@/lib/api/types";
+import type { RecordingLessonPlan } from "@/lib/api/types";
 import { ApiNotice } from "../components/api-notice";
 import { Button } from "../components/button";
 import { describedBy, Field, inputClass } from "../components/field";
@@ -19,7 +19,7 @@ export function PlanEditor({
   onSaved,
   onCancel,
 }: {
-  plan: LessonPlan;
+  plan: RecordingLessonPlan;
   topicId: string | null;
   onSaved: () => void;
   onCancel: () => void;

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   getSpeechSynthesis,
   pickVoice,
+  setPreferredVoiceURI,
   SpeechPlayer,
   splitForSpeech,
   type UtteranceConstructor,
@@ -64,6 +65,17 @@ describe("SpeechPlayer", () => {
     expect(cb.onChange).toHaveBeenLastCalledWith(null);
   });
 
+  it("uses the voice chosen in the voice preview, and the automatic one otherwise", () => {
+    const { player, synth } = makePlayer();
+    synth.loadVoices([voice("UK", "en-GB", { localService: true }), voice("Aria", "en-US")]);
+    setPreferredVoiceURI("Aria");
+    player.speak("msg_1", "Hello.");
+    expect(synth.spoken[0].voice?.name).toBe("Aria");
+    setPreferredVoiceURI(null);
+    player.speak("msg_2", "Hello.");
+    expect(synth.spoken[1].voice?.name).toBe("UK");
+  });
+
   it("works before voices have loaded (browser default voice, English lang)", () => {
     const { player, synth } = makePlayer();
     player.speak("msg_1", "Hello.");
@@ -100,10 +112,27 @@ describe("SpeechPlayer", () => {
     expect(player.currentId).toBe("msg_2");
   });
 
+  it("uses an Urdu voice for Urdu beats and falls back to text when only English is available", () => {
+    const { player, synth } = makePlayer();
+    synth.loadVoices([voice("UK", "en-GB")]);
+    setPreferredVoiceURI("UK");
+    try {
+      expect(player.speak("urdu", "مساوات", undefined, undefined, { language: "ur-PK" })).toBe(false);
+      expect(synth.spoken).toHaveLength(0);
+      synth.loadVoices([voice("UK", "en-GB"), voice("Urdu", "ur-PK")]);
+      expect(player.speak("urdu", "مساوات", undefined, undefined, { language: "ur-PK" })).toBe(true);
+      expect(synth.spoken[0].voice?.name).toBe("Urdu");
+    } finally {
+      setPreferredVoiceURI(null);
+    }
+  });
+
   it("reports a real synthesis failure and stops", () => {
     const { player, synth, cb } = makePlayer();
-    player.speak("msg_1", "Hello.");
+    const done = vi.fn();
+    player.speak("msg_1", "Hello.", done);
     synth.spoken[0].onerror?.({ error: "audio-busy" });
+    expect(done).toHaveBeenCalledWith(false);
     expect(cb.onError).toHaveBeenCalledWith("audio-busy");
     expect(cb.onChange).toHaveBeenLastCalledWith(null);
   });
@@ -115,6 +144,12 @@ describe("SpeechPlayer", () => {
     player.speak("msg_1", "Hello.");
     expect(cb.onError).toHaveBeenCalledWith("not allowed");
     expect(cb.onChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("disposing an unused preview leaves the lesson speech playing", () => {
+    const { player, synth } = makePlayer();
+    player.dispose();
+    expect(synth.cancelCalls).toBe(0);
   });
 
   it("dispose cancels speech and stops listening for voice changes", () => {

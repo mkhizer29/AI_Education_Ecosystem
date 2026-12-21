@@ -44,3 +44,15 @@ class LessonMessageRow(Base):
     # Validated `WhiteboardAction` dicts, exactly as returned to the client.
     whiteboard_actions: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class StudentLessonNoteRow(Base):
+    """The student's own revision notes for one lesson session (FYP-27). One row per session,
+    owned by the session's student; created on first save."""
+
+    __tablename__ = "student_lesson_notes"
+
+    session_id: Mapped[str] = mapped_column(ForeignKey("instructor_sessions.id"), primary_key=True)
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    text: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

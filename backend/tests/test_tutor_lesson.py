@@ -92,6 +92,7 @@ def right_answer(p: dict[str, Any]) -> str:
         "scale": lambda: lin(*k["expected"]),
         "back_substitute": lambda: f"y = {k.get('y')}",
         "solve": lambda: f"x = {k.get('x')}, y = {k.get('y')}",
+        "graph_solution": lambda: f"x = {k.get('x')}, y = {k.get('y')}",
     }[p["kind"]]()
 
 
@@ -117,37 +118,43 @@ def check_turn_shape(message: dict[str, Any]) -> dict[str, Any]:
 
 
 def to_first_question(client: TestClient, session_id: str) -> dict[str, Any]:
-    return check_turn_shape(say(client, session_id, "ok, show me an example"))
+    """The tutor leads: the opening turn already ends with the first check question."""
+    messages = client.get(f"{API}/instructor/sessions/{session_id}").json()["messages"]
+    return check_turn_shape(messages[-1])
 
 
 # --- Opening ------------------------------------------------------------------------------------
-def test_opening_teaches_one_idea_then_waits(client: TestClient) -> None:
+def test_start_lesson_teaches_then_stops_at_the_first_question(client: TestClient) -> None:
     session = start(client)
     assert session["mode"] == "adaptive"
     assert len(session["messages"]) == 1
     message = session["messages"][0]
     turn = check_turn_shape(message)
-    assert turn["move"] == "introduce" and turn["stage"] == "explore"
+    assert turn["move"] == "introduce"
+    # The tutor leads: explain, demonstrate, ask, then wait (no waiting for "ok" first).
+    assert turn["lesson_states"] == ["INTRO", "EXPLAIN", "DEMONSTRATE", "ASK", "WAIT_FOR_ANSWER"]
+    assert turn["lesson_state"] == "WAIT_FOR_ANSWER"
     assert turn["unit_index"] == 0 and turn["unit_count"] == 6
     assert turn["rendered_by"] == "offline"  # no API key configured
-    assert not [e for e in turn["events"] if e["type"] == "ask_question"]
-    assert len(message["text"].split()) < 160, "one idea, not a lecture"
-    # Speech and board are interleaved: the avatar writes while it talks.
-    kinds = [e["type"] for e in turn["events"]]
-    assert kinds.index("write_board") < max(i for i, k in enumerate(kinds) if k == "speak")
-    assert session["tutor"]["pending_question"] is None
-    assert session["tutor"]["preferences"]["personality"] == "supportive_friend"
-
-
-def test_ready_shows_worked_example_then_asks(client: TestClient) -> None:
-    sid = start(client)["session_id"]
-    turn = to_first_question(client, sid)
-    assert turn["move"] == "teach" and turn["stage"] == "worked_example"
     question = next(e for e in turn["events"] if e["type"] == "ask_question")["question"]
     assert question["answer_format"] == "choice" and question["choices"] == ["yes", "no"]
-    state = client.get(f"{API}/instructor/sessions/{sid}/tutor").json()
-    assert state["phase"] == "awaiting_answer"
+    # Speech and board are interleaved: the character writes while it talks.
+    kinds = [e["type"] for e in turn["events"]]
+    assert kinds.index("write_board") < max(i for i, k in enumerate(kinds) if k == "speak")
+    state = session["tutor"]
     assert state["pending_question"]["question_id"] == question["question_id"]
+    assert state["phase"] == "awaiting_answer" and state["lesson_state"] == "WAIT_FOR_ANSWER"
+    assert state["preferences"]["personality"] == "supportive_friend"
+
+
+def test_lesson_state_survives_a_refresh(client: TestClient) -> None:
+    session = start(client)
+    sid = session["session_id"]
+    first = session["tutor"]["pending_question"]["question_id"]
+    again = client.get(f"{API}/instructor/sessions/{sid}").json()  # e.g. after a page refresh
+    assert again["tutor"]["pending_question"]["question_id"] == first
+    assert again["tutor"]["lesson_state"] == "WAIT_FOR_ANSWER"
+    assert len(again["messages"]) == 1  # nothing advanced on its own
 
 
 # --- Correct answers ----------------------------------------------------------------------------
@@ -192,9 +199,15 @@ def test_full_lesson_completes_on_correct_answers(client: TestClient, clock: Clo
     units = client.get(f"{API}/instructor/sessions/{sid}/tutor").json()["units"]
     assert all(u["status"] == "mastered" for u in units)
 
-    # A new session remembers: everything is secure, so it starts at the final practice unit.
+    # A new session remembers what is secure, but still introduces and teaches the lesson from
+    # the start (a quick review: one right answer moves a mastered unit on).
     again = start(client)
-    assert again["messages"][0]["tutor"]["unit_index"] == 5
+    assert again["messages"][0]["tutor"]["unit_index"] == 0
+    assert "EXPLAIN" in again["messages"][0]["tutor"]["lesson_states"]
+    units = client.get(f"{API}/instructor/sessions/{again['session_id']}/tutor").json()["units"]
+    assert all(u["status"] == "mastered" for u in units[1:])
+    review = say(client, again["session_id"], right_answer(pending(client, again["session_id"])))
+    assert review["tutor"]["unit_index"] == 1  # mastered: moved straight on
 
 
 # --- Incorrect answers --------------------------------------------------------------------------
@@ -404,7 +417,7 @@ class FakeModel:
         self.outputs = list(outputs)
         self.calls: list[dict[str, Any]] = []
 
-    def generate(self, *, system: str, messages: list[dict[str, Any]]) -> str:
+    def generate(self, *, system: str, messages: list[dict[str, Any]], **_: Any) -> str:
         self.calls.append({"system": system, "messages": messages})
         out = self.outputs.pop(0) if self.outputs else {"text": "Let's keep going."}
         if isinstance(out, Exception):
@@ -432,7 +445,7 @@ def test_model_phrases_the_turn_in_character(llm_client) -> None:
     assert turn["rendered_by"] == "llm"
     assert session["messages"][0]["text"].startswith("Hey Ali! Two clues")
     system = fake.calls[0]["system"]
-    assert "Juicy gossip" in system and "cricket" in system
+    assert "Juicy tea" in system and "cricket" in system
     assert "Never insult" in system and "Move: introduce" in system
 
 
@@ -448,10 +461,11 @@ def test_model_phrases_the_turn_in_character(llm_client) -> None:
 def test_bad_model_output_falls_back_to_built_in_wording(llm_client, bad: Any) -> None:
     client, fake = llm_client
     fake.outputs = [bad]
-    turn = start(client)["messages"][0]["tutor"]
+    message = start(client)["messages"][0]
+    turn = message["tutor"]
     if isinstance(bad, dict) and len(bad["text"].split()) > 100:
         assert turn["rendered_by"] == "llm"  # over-long text is trimmed, not rejected
-        assert len(start(client)["messages"][0]["text"].split()) < 200
+        assert len(message["text"].split("\n\n")[0].split()) <= 45
     else:
         assert turn["rendered_by"] == "offline"
 

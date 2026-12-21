@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { DEMO } from "@/lib/demo";
 
 import { CurriculumPicker } from "../classroom/curriculum-picker";
+import { ContinueLearning } from "../notebook/continue-learning";
+import { resumeHref, useSavedLessons } from "../notebook/saved-lessons";
 import {
   listTopicPaths,
   useCatalog,
@@ -48,6 +50,10 @@ export function StudentHome() {
   const firstName = displayName?.split(/[\s(]/)[0];
   const firstLessonId =
     topic.status === "success" ? (topic.data.lessons[0]?.lesson_id ?? null) : null;
+  // "Continue learning" carries on the lesson in progress, at its exact step.
+  const saved = useSavedLessons(DEMO.studentId);
+  const inProgress = saved.status === "success" ? saved.data.lessons.find((l) => l.status === "in_progress") : undefined;
+  const continueHref = (inProgress && resumeHref(inProgress)) || (firstLessonId ? `/student/lesson/${firstLessonId}` : null);
 
   return (
     <div className="space-y-8">
@@ -81,14 +87,15 @@ export function StudentHome() {
             <p className="mt-3 text-[15px] leading-relaxed text-white/75">
               Talk it through with your AI tutor, watch the steps on the whiteboard, then practise.
             </p>
-            {firstLessonId && (
+            {continueHref && (
               <Link
-                href={`/student/lesson/${firstLessonId}`}
+                href={continueHref}
                 className="shine mt-6 inline-flex items-center gap-2 rounded-full bg-sun-300 px-6 py-3 text-sm font-bold text-brand-950 shadow-[0_10px_24px_-10px_rgb(255_182_39/0.75)] transition hover:-translate-y-px hover:bg-sun-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300"
               >
-                Continue learning <span aria-hidden>→</span>
+                {inProgress ? "Continue where you left off" : "Start learning"} <span aria-hidden>→</span>
               </Link>
             )}
+            {inProgress && <p className="mt-2 text-xs text-white/70">{inProgress.title}</p>}
           </div>
           <div className="relative hidden h-40 w-64 sm:block" aria-hidden>
             <Sticker kind="bulb" size={72} tilt={-8} className="absolute left-2 top-0" />
@@ -98,6 +105,8 @@ export function StudentHome() {
           </div>
         </div>
       </section>
+
+      <ContinueLearning studentId={DEMO.studentId} />
 
       {/* Quick actions */}
       <section aria-label="Quick actions" className="grid gap-3 sm:grid-cols-3">

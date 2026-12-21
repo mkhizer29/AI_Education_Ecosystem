@@ -25,6 +25,15 @@ function subscribe(onChange: () => void) {
   };
 }
 
+/** True once the student has switched the voice on or off themselves in this browser. */
+export function hasReadAloudChoice(): boolean {
+  try {
+    return window.localStorage.getItem(KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function useReadAloudPreference(): [boolean, (on: boolean) => void] {
   const enabled = useSyncExternalStore(subscribe, read, () => false);
   const setEnabled = useCallback((on: boolean) => {

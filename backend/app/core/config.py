@@ -66,8 +66,23 @@ class Settings(BaseSettings):
     stt_requests_per_minute: int = Field(default=18, ge=1)
     llm_requests_per_minute: int = Field(default=25, ge=1)
     llm_tokens_per_minute: int = Field(default=7_000, ge=500)
+    # Tutor narration. Blank = the browser's voices. kokoro = local, free, offline (see
+    # requirements-tts.txt); openai_compatible = any local speech server (TTS_BASE_URL).
     tts_provider: str = ""
     tts_api_key: str = ""
+    tts_base_url: str = ""
+    tts_model: str = ""
+    tts_voices: str = ""  # comma-separated voice names of an openai_compatible server
+    tts_threads: int = Field(default=0, ge=0, le=64)  # CPU threads for kokoro; 0 = automatic
+    # Free the local voice model's memory (about 0.4-0.65 GB) after this many idle seconds.
+    tts_idle_unload_seconds: int = Field(default=300, ge=0, le=86400)  # 0 = keep it loaded
+    # Expressive (acted) narration from a cloud voice: "orpheus" (Groq; uses LLM_API_KEY when the
+    # LLM provider is Groq) or "gemini" (GEMINI_API_KEY). Blank = no Expressive mode.
+    tts_expressive_provider: str = ""
+    tts_expressive_model: str = ""
+    tts_expressive_api_key: str = ""
+    tts_expressive_rpm: int = Field(default=10, ge=1, le=1000)  # stay inside the free plan
+    gemini_api_key: str = ""
 
     # --- Operations (S07) ---
     # Required (as the X-Ops-Token header) to read /ops/status when APP_ENV=production.

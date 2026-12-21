@@ -702,6 +702,7 @@ def _combine_question(unit_id: str, rng: Random, difficulty: str, operation: str
         worked=worked,
         board=[_math(lin(*e1), "q1", "(1)"), _math(lin(*e2), "q2", "(2)")],
         answer_example="?x = ?",
+        interaction={"kind": "equation", "allow_working": True},
         forbidden=[lin(*expected), _num(expected[2])],
     )
 
@@ -739,7 +740,7 @@ def _scaling_question(rng: Random, difficulty: str) -> QuestionSpec:
         f"Multiply all three terms by {k}: {lin_speech(*expected)}.",
         [
             _math(f"{k} \\times ({lin(*e).split(' =')[0]}) = {k} \\times {_latex_num(e[2])}"),
-            _math(lin(*expected), "w", f"\\times {k}"),
+            _math(lin(*expected), "w", f"\u00d7 {k}"),
             _hl("w", "every term scaled", "green"),
         ],
     )
@@ -756,6 +757,7 @@ def _scaling_question(rng: Random, difficulty: str) -> QuestionSpec:
         worked=worked,
         board=[_math(f"{lin(*e)} \\quad (\\times {k})", "q1")],
         answer_example="?x + ?y = ?",
+        interaction={"kind": "equation"},
         forbidden=[lin(*expected)],
     )
 
@@ -814,6 +816,7 @@ def _back_question(rng: Random, difficulty: str) -> QuestionSpec:
         worked=worked,
         board=[_math(f"x = {x0}", "q1"), _math(lin(*e), "q2")],
         answer_example="y = ?",
+        interaction={"kind": "number", "allow_working": True},
         forbidden=[f"y = {y0}"],
     )
 
@@ -897,7 +900,62 @@ def _meaning_question(rng: Random, difficulty: str) -> QuestionSpec:
             _math(f"x = {_num(px)},\\ y = {_num(py)}", "q3"),
         ],
         choices=["yes", "no"],
+        interaction={"kind": "true_false"},
         forbidden=[],
+    )
+
+
+def _graph_question(rng: Random, difficulty: str) -> QuestionSpec:
+    """Find the solution on a graph by clicking it. The crossing point is not marked."""
+    lo, hi = (1, 5) if difficulty == "easy" else (-4, 4)
+    while True:
+        x0, y0 = rng.randint(lo, hi), rng.randint(lo, hi)
+        if x0 and y0 and x0 != y0:
+            break
+    b2 = _pick(rng, [-1, -1, 1])
+    e1, e2 = _eq(1, 1, x0, y0), _eq(2, b2, x0, y0)
+    plot = _plot(e1, e2, None, "Two equations, two lines")
+    plot["x_range"], plot["y_range"] = [-7, 7], [-7, 7]
+    prompt = (
+        f"The lines are ${lin(*e1)}$ and ${lin(*e2)}$. Click the point that solves both equations."
+    )
+    speech = f"The lines are {_say_pair(e1, e2)}. Click the point that solves both equations."
+    hints = [
+        _x(
+            "Every point on a line fits that line's equation. Where is a point on both lines?",
+            "Every point on a line fits that line's equation. Where is a point on both lines?",
+        ),
+        _x(
+            "Follow the two lines until they meet, then read across to the $x$ axis.",
+            "Follow the two lines until they meet, then read across to the x axis.",
+        ),
+        _x(
+            "Click exactly where the two lines cross, then check the pair in both equations.",
+            "Click exactly where the two lines cross, then check the pair in both equations.",
+        ),
+    ]
+    worked = _x(
+        f"The lines cross at $({x0}, {y0})$, so $x = {x0}$ and $y = {y0}$ make both equations "
+        "true.",
+        f"The lines cross at {_say_num(x0)}, {_say_num(y0)}, so x equals {_say_num(x0)} and y "
+        f"equals {_say_num(y0)} make both equations true.",
+        [_plot(e1, e2, (Fraction(x0), Fraction(y0)), "The solution is where the lines cross")],
+    )
+    return QuestionSpec(
+        unit_id=U_MEANING,
+        kind="graph_solution",
+        prompt=prompt,
+        prompt_speech=speech,
+        answer_format="values",
+        variables=XY,
+        difficulty=difficulty,
+        key={"e1": _ser(e1), "e2": _ser(e2), "x": x0, "y": y0},
+        hints=hints,
+        worked=worked,
+        board=[],
+        answer_example="x = ?, y = ?",
+        forbidden=[f"x = {x0}", f"y = {y0}", f"({x0}, {y0})"],
+        interaction={"kind": "graph_point", "visual": {**plot, "action_id": "wb_000"}},
     )
 
 
@@ -955,6 +1013,7 @@ def _solve_question(rng: Random, difficulty: str, focus: str | None) -> Question
         worked=worked,
         board=[_math(lin(*e1), "q1", "(1)"), _math(lin(*e2), "q2", "(2)")],
         answer_example="x = ?, y = ?",
+        interaction={"kind": "values", "allow_working": True},
         forbidden=[f"x = {x0}", f"y = {y0}"],
     )
 
@@ -1061,6 +1120,22 @@ class SimultaneousEquationsPack:
     def teaching_notes(self, unit_id: str) -> str:
         return NOTES[unit_id]
 
+    def intro(self) -> Explanation:
+        """Welcome hook: a two-clue shopping puzzle that one equation alone can't solve."""
+        return _x(
+            "Here's a puzzle. A pen and a notebook cost 10 dollars together, and the notebook "
+            "costs 4 dollars more than the pen. One clue isn't enough to find both prices, but "
+            "two clues together are. That's exactly what simultaneous equations do.",
+            "Here's a puzzle. A pen and a notebook cost 10 dollars together, and the notebook "
+            "costs 4 dollars more than the pen. One clue isn't enough to find both prices, but "
+            "two clues together are. That's exactly what simultaneous equations do.",
+            [
+                _note("Pen + notebook = 10", "c1"),
+                _note("Notebook - pen = 4", "c2"),
+                _hl("c2", "two clues, two unknowns"),
+            ],
+        )
+
     def make_question(
         self, unit_id: str, difficulty: str, rng: Random, focus_misconception_id: str | None
     ) -> QuestionSpec:
@@ -1076,6 +1151,10 @@ class SimultaneousEquationsPack:
         if unit_id == U_SCALE:
             return _scaling_question(rng, difficulty)
         return _solve_question(rng, difficulty, focus_misconception_id)
+
+    def visual_question(self, unit_id: str, difficulty: str, rng: Random) -> QuestionSpec | None:
+        """Answered on a graph when the unit was taught with one."""
+        return _graph_question(rng, difficulty) if unit_id == U_MEANING else None
 
     # -- assessment --
     def assess(self, question: QuestionSpec, student_text: str) -> Assessment:

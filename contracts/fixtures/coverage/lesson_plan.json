@@ -1,5 +1,5 @@
 {
-  "contract": "LessonPlan",
+  "contract": "RecordingLessonPlan",
   "description": "Default plan: the objectives of the recording's topic.",
   "example": {
     "recording_id": "rec_9e8d7c6b5a493827",

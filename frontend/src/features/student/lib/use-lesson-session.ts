@@ -16,6 +16,7 @@ import type {
   LessonContext,
   LessonSession,
   StudentMessageRequest,
+  TutorPreferences,
 } from "@/lib/api/types";
 
 import { toApiError } from "./use-api-query";
@@ -52,7 +53,12 @@ function writeStored(key: string, value: string | null) {
   }
 }
 
-export function useLessonSession(studentId: string, context: LessonContext) {
+export function useLessonSession(
+  studentId: string,
+  context: LessonContext,
+  /** A saved session to reopen instead of the one this browser remembers (FYP-27 resume). */
+  resumeSessionId: string | null = null,
+) {
   const key = storageKey(studentId, context);
   const [state, setState] = useState<SessionState>({ status: "idle" });
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -65,7 +71,7 @@ export function useLessonSession(studentId: string, context: LessonContext) {
 
   // Reopen a remembered session after a refresh. The panel is re-mounted per topic/lesson.
   useEffect(() => {
-    const sessionId = readStored(key);
+    const sessionId = resumeSessionId ?? readStored(key);
     if (!sessionId) return;
     let cancelled = false;
     const restore = async () => {
@@ -73,22 +79,26 @@ export function useLessonSession(studentId: string, context: LessonContext) {
       try {
         const session = await unwrap(
           api.GET("/api/v1/instructor/sessions/{session_id}", {
-            params: { path: { session_id: sessionId } },
+            // The server only returns it to its own student.
+            params: { path: { session_id: sessionId }, query: { student_id: studentId } },
           }),
         );
         if (cancelled) return;
-        if (session.student_id !== studentId || session.status !== "active") {
-          writeStored(key, null);
+        const sameLesson =
+          session.context.topic_id === context.topic_id && (session.context.lesson_id ?? null) === (context.lesson_id ?? null);
+        if (session.student_id !== studentId || session.status !== "active" || !sameLesson) {
+          if (!resumeSessionId) writeStored(key, null);
           setState({ status: "idle" });
           return;
         }
+        if (resumeSessionId) writeStored(key, resumeSessionId); // a refresh keeps it
         setMessages(session.messages ?? []);
         setLastUpdate("restored");
         setState({ status: "active", session });
       } catch (err) {
         if (cancelled) return;
         const error = toApiError(err);
-        if (error.code === "not_found") writeStored(key, null);
+        if (error.code === "not_found" && !resumeSessionId) writeStored(key, null);
         // Fall back to a fresh start; a network error shows up again on "Start lesson".
         setState({ status: "idle" });
       }
@@ -97,14 +107,18 @@ export function useLessonSession(studentId: string, context: LessonContext) {
     return () => {
       cancelled = true;
     };
-  }, [key, studentId]);
+    // `context` is fixed per key (the classroom is re-mounted per lesson).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, studentId, resumeSessionId]);
 
-  async function start() {
+  async function start(preferences?: Partial<TutorPreferences> | null) {
     setState({ status: "starting" });
     setSendError(null);
     try {
       const session = await unwrap(
-        api.POST("/api/v1/instructor/sessions", { body: { student_id: studentId, context } }),
+        api.POST("/api/v1/instructor/sessions", {
+          body: { student_id: studentId, context, ...(preferences ? { preferences } : {}) },
+        }),
       );
       writeStored(key, session.session_id);
       setMessages(session.messages ?? []);
@@ -130,7 +144,12 @@ export function useLessonSession(studentId: string, context: LessonContext) {
    * P02 endpoint. Returns the instructor's reply, or null if it was not delivered (keep the
    * draft). A second call while one is in flight is ignored, so nothing is sent twice.
    */
-  async function send(text: string, inputMode: InputMode = "text"): Promise<ChatMessage | null> {
+  async function send(
+    text: string,
+    inputMode: InputMode = "text",
+    /** Set when the text was submitted through this question's answer widget. */
+    questionId?: string | null,
+  ): Promise<ChatMessage | null> {
     if (state.status !== "active" || inFlight.current) return null;
     inFlight.current = true;
     setPendingText(text);
@@ -139,18 +158,39 @@ export function useLessonSession(studentId: string, context: LessonContext) {
       const reply = await unwrap(
         api.POST("/api/v1/instructor/sessions/{session_id}/messages", {
           params: { path: { session_id: state.session.session_id } },
-          body: { student_id: studentId, text, input_mode: inputMode },
+          body: {
+            student_id: studentId,
+            text,
+            input_mode: inputMode,
+            ...(questionId ? { question_id: questionId } : {}),
+          },
         }),
       );
       setMessages((prev) => [...prev, reply.student_message, reply.instructor_message]);
       setLastUpdate("reply");
       return reply.instructor_message;
     } catch (err) {
-      setSendError(toApiError(err));
+      const error = toApiError(err);
+      setSendError(error);
+      if (error.details?.reason === "stale_question") await resync(state.session.session_id);
       return null;
     } finally {
       inFlight.current = false;
       setPendingText(null);
+    }
+  }
+
+  /** Another tab moved the lesson on: show where it really is. */
+  async function resync(sessionId: string) {
+    try {
+      const session = await unwrap(
+        api.GET("/api/v1/instructor/sessions/{session_id}", { params: { path: { session_id: sessionId } } }),
+      );
+      setMessages(session.messages ?? []);
+      setLastUpdate("restored");
+      setState({ status: "active", session });
+    } catch {
+      // Keep what is shown; the next message will try again.
     }
   }
 
@@ -164,5 +204,6 @@ export function useLessonSession(studentId: string, context: LessonContext) {
     start,
     send,
     reset,
+    clearSendError: () => setSendError(null),
   };
 }

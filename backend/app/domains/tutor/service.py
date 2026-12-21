@@ -40,7 +40,11 @@ from app.db.models import (
 )
 from app.domains.learning import curriculum_service, mappers
 from app.domains.tutor import compose, engine, memory, safety
-from app.domains.tutor.topics import pack_for
+from app.domains.tutor import plan as lesson_plan
+from app.domains.tutor.blueprint import BlueprintPack
+from app.domains.tutor.lesson_planner import plan as plan_lesson
+from app.domains.tutor.packs import pack_for
+from app.domains.tutor.topics.generic import GenericPack
 
 logger = logging.getLogger("app.tutor")
 
@@ -52,6 +56,11 @@ def clock() -> datetime:
 
 def _aware(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def _topic_phrase(name: str) -> str:
+    """ "Photosynthesis" -> "photosynthesis" for mid-sentence use; keeps acronyms like "DNA"."""
+    return name if not name or name[:2].isupper() else name[0].lower() + name[1:]
 
 
 def _first_name(display_name: str) -> str:
@@ -112,10 +121,14 @@ def _turn_contract(
             if plan.response_seconds is not None
             else None,
         }
+    states = engine.lesson_states(plan)
+    state["lesson_state"] = states[-1]
     turn = {
         "move": plan.move,
         "phase": state["phase"],
         "stage": plan.stage,
+        "lesson_state": states[-1],
+        "lesson_states": states,
         "unit_id": unit["unit_id"],
         "unit_title": unit["title"],
         "concept_id": unit["concept_id"],
@@ -149,13 +162,23 @@ def open_session(
     preferences: TutorPreferences | None,
     settings: Settings | None,
     model_factory: Any,
+    objective_id: str | None = None,
 ) -> None:
     """Create the engine state and the tutor's opening message (caller commits)."""
     prefs = (preferences or TutorPreferences()).model_dump()
     custom, adjusted = safety.sanitize_custom_instructions(prefs.get("custom_instructions"))
     prefs["custom_instructions"] = custom
     topic = curriculum_service.get_topic(db, session.topic_id)
-    pack = pack_for(topic)
+    model = _model(settings, model_factory)
+    pack = pack_for(topic, session.lesson_id)
+    lesson = curriculum_service.get_lesson(db, session.lesson_id) if session.lesson_id else None
+    objective = next((o.description for o in topic.objectives if o.objective_id == objective_id),
+                     None)  # fmt: skip
+    fallback_reason = None
+    if pack is None:
+        # No authored lesson and no hand-built pack: plan one (model) or build from curriculum.
+        outcome = plan_lesson(model, topic, lesson, objective)
+        pack, fallback_reason = BlueprintPack(outcome.blueprint), outcome.fallback_reason
     student = db.get(UserRow, session.student_id)
     known = memory.find(db, session.student_id, session.topic_id)
     data = memory.start_session((known.data if known else None) or {}, prefs)
@@ -172,15 +195,29 @@ def open_session(
         inferred_style=memory.inferred_style(data),
     )
     state["inferred_style"] = memory.inferred_style(data)
+    state["topic_name"] = _topic_phrase(topic.name)
+    state["subject_name"] = topic.subject.name
+    state["is_maths"] = "math" in topic.subject.name.lower()
+    if isinstance(pack, BlueprintPack):
+        # Stored, so a refresh (or a later turn) teaches exactly the same lesson.
+        state["blueprint"] = pack.blueprint.model_dump(mode="json")
+    state["plan_meta"] = lesson_plan.meta(
+        topic,
+        lesson.objective_ids if lesson else None,
+        pack.units(),
+        source=pack.blueprint.source if isinstance(pack, BlueprintPack) else "topic_pack",
+        fallback_reason=fallback_reason,
+        objective_id=objective_id,
+    )
     _labels(db, session.topic_id)
-    plan = engine.opening(state)
     now = clock()
+    plan = engine.opening(state, pack, session.id, now)
     composed = compose.compose(
         plan,
         state,
         pack,
         Random(f"{session.id}:open"),
-        model=_model(settings, model_factory),
+        model=model,
         history=[],
         memory_summary=memory.summary_for_model(data),
     )
@@ -209,17 +246,27 @@ def handle_message(
     input_mode: str,
     settings: Settings,
     model_factory: Any,
+    question_id: str | None = None,
 ) -> StudentMessageResponse:
     state_row = db.get(TutorSessionStateRow, session.id)
     assert state_row is not None
     state = _copy(state_row.state)
     topic = curriculum_service.get_topic(db, session.topic_id)
-    pack = pack_for(topic)
+    pack = pack_for(topic, session.lesson_id, state) or GenericPack(topic)
     _labels(db, session.topic_id)
     now = clock()
     student_at = now
 
-    plan = engine.step(state, pack, session.id, text, now)
+    pending_id = (state.get("pending") or {}).get("question_id")
+    if question_id is not None and question_id != pending_id:
+        # A repeated click or a second tab: never mark an answer against a different question.
+        raise AppError(
+            409,
+            "conflict",
+            "The tutor has already moved on from that question.",
+            {"id": session.id, "reason": "stale_question", "pending_question_id": pending_id},
+        )
+    plan = engine.step(state, pack, session.id, text, now, answering=question_id is not None)
     profile = memory.load(db, session.student_id, session.topic_id)
     data = memory.apply_turn(
         db,
@@ -335,6 +382,9 @@ def state_contract(session_id: str, state: dict[str, Any]) -> TutorSessionState:
         pending_question=compose.question_contract(state) if pending else None,
         pace=engine.pace_label(state),
         strategy=state["strategy"],
+        lesson_state=state.get("lesson_state") or "WAIT_FOR_ANSWER",
+        lesson_title=(state.get("blueprint") or {}).get("title"),
+        plan=lesson_plan.lesson_plan(state),
     )
 
 
@@ -370,7 +420,7 @@ def update_preferences(
     changes = body.model_dump(exclude_unset=True, exclude={"student_id"})
     if "personality" in changes and changes["personality"] is None:
         changes.pop("personality")
-    for field in ("intensity", "pace"):
+    for field in ("intensity", "pace", "mild_language"):
         if field in changes and changes[field] is None:
             changes.pop(field)
     if "custom_instructions" in changes:

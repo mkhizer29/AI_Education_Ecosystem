@@ -27,7 +27,7 @@ from app.db.base import new_id, utcnow
 from app.db.models import LessonMessageRow, LessonSessionRow, TutorSessionStateRow
 from app.domains.tutor import service as tutor
 
-from .context import load_material, require_student, validate_context
+from .context import lesson_for_objective, load_material, require_student, validate_context
 from .llm import ModelFactory, provider_unavailable
 from .prompts import build_system_prompt
 from .replies import UnusableReplyError, parse_reply
@@ -45,13 +45,14 @@ def _utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
-def _context(row: LessonSessionRow) -> LessonContext:
+def _context(row: LessonSessionRow, objective_id: str | None = None) -> LessonContext:
     return LessonContext(
         topic_id=row.topic_id,
         lesson_id=row.lesson_id,
         question_id=row.question_id,
         assignment_id=row.assignment_id,
         focus_misconception_id=row.focus_misconception_id,
+        objective_id=objective_id,
     )
 
 
@@ -77,7 +78,9 @@ def _session(db: Session, row: LessonSessionRow, messages: list[LessonMessageRow
     return LessonSession(
         session_id=row.id,
         student_id=row.student_id,
-        context=_context(row),
+        context=_context(
+            row, ((state_row.state.get("plan_meta") or {}) if state_row else {}).get("objective_id")
+        ),
         status=row.status,
         mode="adaptive" if state_row is not None else "chat",
         tutor=tutor.state_contract(row.id, state_row.state) if state_row is not None else None,
@@ -106,11 +109,15 @@ def start_session(
     require_student(db, body.student_id)
     validate_context(db, body.student_id, body.context)
     ctx = body.context
+    lesson_id = ctx.lesson_id
+    if lesson_id is None and ctx.objective_id is not None:
+        # Learn this objective: the lesson that teaches it (else one is planned around it).
+        lesson_id = lesson_for_objective(db, ctx.topic_id, ctx.objective_id)
     row = LessonSessionRow(
         id=new_id("ses"),
         student_id=body.student_id,
         topic_id=ctx.topic_id,
-        lesson_id=ctx.lesson_id,
+        lesson_id=lesson_id,
         question_id=ctx.question_id,
         assignment_id=ctx.assignment_id,
         focus_misconception_id=ctx.focus_misconception_id,
@@ -120,7 +127,9 @@ def start_session(
     if body.mode == "adaptive":
         # Not flushed yet: the opening message may wait for an AI provider, and an open write
         # transaction would block every other write meanwhile ("database is locked").
-        tutor.open_session(db, row, body.preferences, settings, model_factory)
+        tutor.open_session(
+            db, row, body.preferences, settings, model_factory, objective_id=ctx.objective_id
+        )
     db.commit()
     return _session(db, row, _messages(db, row.id))
 
@@ -183,7 +192,7 @@ def send_message(
 
     if tutor.is_adaptive(db, session_id):
         return tutor.handle_message(
-            db, session, student_text, body.input_mode, settings, model_factory
+            db, session, student_text, body.input_mode, settings, model_factory, body.question_id
         )
 
     model = model_factory(settings)  # 503 ai_not_configured when credentials are missing

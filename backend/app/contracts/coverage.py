@@ -59,7 +59,7 @@ class PlannedObjective(ContractModel):
     text: str
 
 
-class LessonPlan(ContractModel):
+class RecordingLessonPlan(ContractModel):
     recording_id: RecordingId
     source: PlanSource
     objectives: list[PlannedObjective]
@@ -129,7 +129,7 @@ class LessonCoverage(ContractModel):
     recording_id: RecordingId
     status: CoverageStatus
     error: ErrorInfo | None = None
-    plan: LessonPlan = Field(description="The current plan (a ready report may be older).")
+    plan: RecordingLessonPlan = Field(description="The current plan (a ready report may be older).")
     stale: bool = Field(
         description="True when the plan or the translated transcript changed since the report."
     )

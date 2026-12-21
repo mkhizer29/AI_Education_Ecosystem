@@ -32,6 +32,7 @@ class Unit:
     concept_id: str | None
     goal: str  # one sentence: what the student can do after this unit
     misconception_ids: list[str] = field(default_factory=list)
+    independent: bool = False  # practice on your own: no worked example before the question
 
 
 @dataclass
@@ -50,6 +51,7 @@ class QuestionSpec:
     choices: list[str] = field(default_factory=list)
     answer_example: str | None = None
     forbidden: list[str] = field(default_factory=list)  # strings that would reveal the answer
+    interaction: dict[str, Any] | None = None  # QuestionInteraction (no answer inside)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -71,6 +73,8 @@ class Assessment:
     correct_parts: list[str] = field(default_factory=list)
     missing_parts: list[str] = field(default_factory=list)
     method: str = "symbolic"
+    # Re-teaching for a known mistake: said and drawn before a fresh question is asked.
+    remediation: Explanation | None = None
 
 
 class TopicPack(Protocol):

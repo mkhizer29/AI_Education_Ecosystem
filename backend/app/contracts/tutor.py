@@ -13,7 +13,7 @@ Design notes
 * Every adaptive turn ends with an `await_input` event: the tutor always waits for the student.
 """
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
@@ -23,6 +23,7 @@ from app.contracts.common import (
     Confidence,
     ContractModel,
     MisconceptionId,
+    ObjectiveId,
     SessionId,
     StudentId,
     TopicId,
@@ -58,6 +59,9 @@ StudentIntent = Literal[
     "slow_down",
     "speed_up",
     "greeting",
+    "another_example",
+    "wait",
+    "skip",
     "other",
 ]
 TutorMove = Literal[
@@ -72,6 +76,9 @@ TutorMove = Literal[
     "answer_question",
     "clarify",
     "complete",
+    "example",
+    "pause",
+    "skip",
 ]
 Tone = Literal["neutral", "encouraging", "celebrating", "playful", "serious", "curious"]
 Gesture = Literal[
@@ -79,6 +86,19 @@ Gesture = Literal[
 ]
 """Avatar body-language hint for the beat. Renderers may map or ignore unknown values."""
 LessonStage = Literal["explore", "worked_example", "try_it", "feedback", "recap"]
+LessonState = Literal[
+    "INTRO",
+    "EXPLAIN",
+    "DEMONSTRATE",
+    "ASK",
+    "WAIT_FOR_ANSWER",
+    "EVALUATE",
+    "REMEDIATE_OR_ADVANCE",
+    "RECAP",
+]
+"""Explicit lesson state machine. A turn passes through `lesson_states` and stops at
+`lesson_state` (normally WAIT_FOR_ANSWER, or RECAP at the end). Only a student message or a
+deliberate skip moves the lesson out of WAIT_FOR_ANSWER."""
 """Where a teaching turn sits in the explore -> worked example -> try it sequence."""
 
 
@@ -99,6 +119,12 @@ class TutorPreferences(ContractModel):
         default_factory=lambda: 2, ge=1, le=3, description="How strongly the personality shows."
     )
     pace: PacePreference = Field(default_factory=lambda: "auto")
+    mild_language: bool = Field(
+        default_factory=lambda: False,
+        description="18+ opt-in, off by default (school-safe). Lets playful personalities use "
+        "occasional mild swearing ('damn', 'hell', 'crap') aimed at the situation or the mistake, "
+        "never at the student. Strong profanity, slurs and put-downs stay blocked.",
+    )
 
 
 class UpdateTutorPreferencesRequest(ContractModel):
@@ -110,6 +136,7 @@ class UpdateTutorPreferencesRequest(ContractModel):
     custom_instructions: str | None = Field(default=None, max_length=500)
     intensity: int | None = Field(default=None, ge=1, le=3)
     pace: PacePreference | None = None
+    mild_language: bool | None = None
 
 
 class VoiceHints(ContractModel):
@@ -141,6 +168,39 @@ class TutorCatalog(ContractModel):
 
 
 # --- Questions and assessment ------------------------------------------------------------------
+class InteractionTarget(ContractModel):
+    """One clickable part of a `label_diagram` question."""
+
+    value: str = Field(max_length=40, description="Text to send as the answer, e.g. 'A'.")
+    part_id: str = Field(max_length=16, description="Part of `visual.parts` to click (neutral id).")
+
+
+class QuestionInteraction(ContractModel):
+    """How the classroom should let the student answer. Presentation only: the answer is still
+    sent as the message text and marked by the engine. Nothing here reveals the answer."""
+
+    kind: Literal[
+        "choice",
+        "true_false",
+        "number",
+        "equation",
+        "values",
+        "short_text",
+        "label_diagram",
+        "graph_point",
+    ]
+    unit: str | None = Field(default=None, max_length=20, description="Unit shown beside a number.")
+    allow_working: bool = Field(
+        default=False, description="Offer lines for working above the final answer."
+    )
+    visual: dict[str, Any] | None = Field(
+        default=None,
+        description="label_diagram: a `draw_figure` action whose parts are lettered, not named. "
+        "graph_point: a `plot_function` action without the answer point.",
+    )
+    targets: list[InteractionTarget] = Field(default_factory=list, max_length=6)
+
+
 class TutorQuestion(ContractModel):
     """A question the tutor asked and is waiting on. The answer key never leaves the server."""
 
@@ -158,6 +218,9 @@ class TutorQuestion(ContractModel):
     difficulty: Literal["easy", "medium", "hard"]
     attempt: int = Field(ge=1, description="1 on first asking; increases after each retry.")
     asked_at: UtcDateTime
+    interaction: QuestionInteraction | None = Field(
+        default=None, description="Answer widget for the classroom; null = derive it from format."
+    )
 
 
 class TutorMisconception(ContractModel):
@@ -194,6 +257,9 @@ class SpeakEvent(ContractModel):
     speech_text: str = Field(description="Plain words for text-to-speech.")
     tone: Tone = "neutral"
     gesture: Gesture = "explain"
+    pause_after_ms: int = Field(
+        default=0, ge=0, le=2000, description="Dramatic or thinking pause before the next beat."
+    )
 
 
 class WriteBoardEvent(ContractModel):
@@ -293,6 +359,13 @@ class TutorTurn(ContractModel):
     move: TutorMove
     phase: TutorPhase
     stage: LessonStage
+    lesson_state: LessonState = Field(
+        default_factory=lambda: "WAIT_FOR_ANSWER",
+        description="Where the lesson stops after this turn.",
+    )
+    lesson_states: list[LessonState] = Field(
+        default_factory=list, description="States this turn passed through, in order."
+    )
     unit_id: TutorUnitId | None = None
     unit_title: str | None = None
     concept_id: ConceptId | None = None
@@ -321,6 +394,45 @@ class TutorUnitProgress(ContractModel):
     correct_answers: int = Field(ge=0)
 
 
+PlanStatus = Literal["done", "current", "upcoming", "skipped"]
+
+
+class PlanPhase(ContractModel):
+    """One teaching phase of a lesson part, in order: explain, demonstrate, check."""
+
+    phase: Literal["explain", "demonstrate", "check"]
+    status: PlanStatus
+
+
+class LessonPlanStep(ContractModel):
+    kind: Literal["intro", "concept", "practice", "recap"]
+    unit_id: TutorUnitId | None = None
+    title: str
+    goal: str | None = None
+    status: PlanStatus
+    phases: list[PlanPhase] = Field(default_factory=list)
+
+
+class PlanObjective(ContractModel):
+    objective_id: ObjectiveId | None = None
+    description: str
+    focus: bool = Field(default=False, description="The objective this session was started for.")
+
+
+class LessonPlan(ContractModel):
+    """The tutor's plan for the whole lesson and where the student is in it."""
+
+    objectives: list[PlanObjective] = Field(default_factory=list)
+    source: Literal["authored", "generated", "curriculum", "topic_pack"]
+    fallback_reason: str | None = Field(
+        default=None,
+        description="Why a planned lesson wasn't used (no model, model error, invalid plan); "
+        "the lesson was then built from the curriculum.",
+    )
+    steps: list[LessonPlanStep]
+    resume_at: str = Field(description="Where the lesson carries on, in words for the student.")
+
+
 class TutorSessionState(ContractModel):
     session_id: SessionId
     phase: TutorPhase
@@ -333,6 +445,13 @@ class TutorSessionState(ContractModel):
     pending_question: TutorQuestion | None = None
     pace: PaceLabel
     strategy: TeachingStyle
+    lesson_state: LessonState = Field(default_factory=lambda: "WAIT_FOR_ANSWER")
+    lesson_title: str | None = Field(
+        default=None, description="Blueprint lessons: the lesson's title (authored or planned)."
+    )
+    plan: LessonPlan | None = Field(
+        default=None, description="The lesson plan and progress through it (null for old sessions)."
+    )
 
 
 # --- Student learning memory -------------------------------------------------------------------

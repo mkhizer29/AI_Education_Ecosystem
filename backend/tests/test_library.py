@@ -456,8 +456,8 @@ def test_topic_and_category_are_detected_and_marked_auto(client: TestClient) -> 
 
 
 def test_unrelated_document_gets_no_topic(client: TestClient) -> None:
-    pages = ["Photosynthesis happens in the chloroplast of plant cells"]
-    doc = uploaded(client, content=make_pdf(pages), title="Plants")
+    pages = ["The French Revolution began in Paris in 1789 with the storming of the Bastille"]
+    doc = uploaded(client, content=make_pdf(pages), title="History")
     assert (doc["topic_id"], doc["topic_source"]) == (None, None)
 
 

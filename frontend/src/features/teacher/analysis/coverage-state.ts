@@ -6,7 +6,7 @@ import type {
   LessonCoverage,
   LessonCoverageReport,
   LessonEvent,
-  LessonPlan,
+  RecordingLessonPlan,
   ObjectiveStatus,
   PlanObjectiveInput,
   RecordingStatus,
@@ -91,7 +91,7 @@ export function coverageStage(
   return { stage: "not_generated" };
 }
 
-export function planSourceText(plan: Pick<LessonPlan, "source">): string {
+export function planSourceText(plan: Pick<RecordingLessonPlan, "source">): string {
   if (plan.source === "teacher") return "Your plan for this lesson";
   if (plan.source === "topic") return "From the lesson's curriculum topic";
   return "No plan yet: this lesson has no curriculum topic";
@@ -100,7 +100,7 @@ export function planSourceText(plan: Pick<LessonPlan, "source">): string {
 /** The editor's fields: chosen curriculum objectives, plus the teacher's own lines. */
 export type PlanDraft = { objectiveIds: string[]; own: string };
 
-export function draftFromPlan(plan: Pick<LessonPlan, "objectives">): PlanDraft {
+export function draftFromPlan(plan: Pick<RecordingLessonPlan, "objectives">): PlanDraft {
   return {
     objectiveIds: plan.objectives.flatMap((o) => (o.objective_id ? [o.objective_id] : [])),
     own: plan.objectives.filter((o) => !o.objective_id).map((o) => o.text).join("\n"),

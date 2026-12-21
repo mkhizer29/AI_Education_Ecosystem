@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { MathExpr } from "../ui/math";
-import { boardAt, type BoardItem, type BoardOp, type HighlightColor } from "./board-model";
+import { activeKeyAt, boardAt, type BoardItem, type BoardOp, type HighlightColor } from "./board-model";
 import { VisualRenderer } from "./visuals/registry";
 
 /** Highlighter colours, swiped behind the line like a real marker. */
@@ -24,29 +24,65 @@ export function AIBoard({
   timeline,
   upTo: requested,
   onUpToChange,
+  hasPresenter = false,
+  still = false,
+  steps = true,
+  clearedNote = "The instructor cleared the board.",
 }: {
   timeline: readonly BoardOp[];
   upTo: number;
+  hasPresenter?: boolean;
+  /** Showing an earlier board: nothing is being written, so nothing animates or scrolls. */
+  still?: boolean;
+  /** Offer Previous / Next step. */
+  steps?: boolean;
+  clearedNote?: string;
   onUpToChange: (upTo: number) => void;
 }) {
   const total = timeline.length;
   const upTo = Math.max(0, Math.min(requested, total));
   const items = boardAt(timeline, upTo);
+  const activeKey = activeKeyAt(timeline, upTo);
   const set = (n: number) => onUpToChange(Math.max(0, Math.min(total, n)));
   const listRef = useRef<HTMLOListElement>(null);
   const written = useRef(upTo);
   // Lines already on the board when it first rendered are shown at once, never re-written.
   const [initialKeys] = useState(() => new Set(items.map((i) => i.key)));
 
-  // Keep the line being written in view (the tutor writes while it talks).
+  // The answer area opening under the board makes the board shorter: keep the newest line in view.
+  useEffect(() => {
+    const scroller = listRef.current?.closest(".overflow-y-auto");
+    if (still || !scroller || typeof ResizeObserver === "undefined") return;
+    let height = scroller.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const next = scroller.clientHeight;
+      const last = listRef.current?.lastElementChild;
+      if (next < height - 8 && last) {
+        const below = last.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+        if (below > -8) scroller.scrollBy?.({ top: below + 32 });
+      }
+      height = next;
+    });
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [still]);
+
+  // Keep what the tutor is writing in view (it writes while it talks): the newest item, and
+  // above all the active part of it (e.g. the label just drawn on a tall figure).
   useEffect(() => {
     const last = listRef.current?.lastElementChild;
     const scroller = last?.closest(".overflow-y-auto");
     if (upTo > written.current && last && scroller) {
-      // Scroll only the board panel (never the page) so the newest line sits in view.
-      const below = last.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+      // Leave room under the newest line for the tutor standing in the corner (--write-margin).
+      const margin = parseFloat(getComputedStyle(scroller).getPropertyValue("--write-margin")) || 48;
+      const view = scroller.getBoundingClientRect();
+      const below = last.getBoundingClientRect().bottom - view.bottom;
+      let delta = below > -margin / 3 ? below + margin : 0;
+      const active = listRef.current?.querySelector("[data-board-active]")?.getBoundingClientRect();
+      if (active && active.top - delta < view.top + 12) delta = active.top - view.top - 12;
+      if (active && active.bottom - delta > view.bottom - 12) delta = active.bottom - view.bottom + margin;
       const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      if (below > -16) scroller.scrollBy?.({ top: below + 48, behavior: reduce ? "auto" : "smooth" });
+      if (Math.abs(delta) > 4) scroller.scrollBy?.({ top: delta, behavior: reduce ? "auto" : "smooth" });
     }
     written.current = upTo;
   }, [upTo]);
@@ -57,7 +93,7 @@ export function AIBoard({
     <div className="space-y-4">
       {items.length === 0 ? (
         <p className="py-10 text-center font-hand text-xl text-muted">
-          {upTo === 0 ? "Press Next step to start the working." : "The instructor cleared the board."}
+          {upTo === 0 ? "Press Next step to start the working." : clearedNote}
         </p>
       ) : (
         <ol ref={listRef} className="space-y-3" aria-live="polite" aria-label="Instructor's working">
@@ -66,13 +102,18 @@ export function AIBoard({
               key={item.key}
               item={item}
               animate={!initialKeys.has(item.key)}
+              active={item.key === activeKey}
               newGroup={i > 0 && items[i - 1].messageId !== item.messageId}
             />
           ))}
         </ol>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
+      <div
+        className={`flex-wrap items-center gap-2 border-t border-border/70 pt-3 ${hasPresenter ? "max-sm:pr-28" : ""} ${
+          still || !steps ? "hidden" : "flex"
+        }`}
+      >
         <button
           type="button"
           onClick={() => set(upTo - 1)}
@@ -123,18 +164,33 @@ function Written({ animate, ms, children }: { animate: boolean; ms: number; chil
   );
 }
 
-function BoardRow({ item, animate, newGroup }: { item: BoardItem; animate: boolean; newGroup: boolean }) {
+function BoardRow({
+  item,
+  animate,
+  active,
+  newGroup,
+}: {
+  item: BoardItem;
+  animate: boolean;
+  /** The tutor is writing or pointing at this item (the character's hand follows it). */
+  active: boolean;
+  newGroup: boolean;
+}) {
   const hl = item.highlight;
   const ms = writeMs(item);
   return (
     <li
       data-key={item.key}
       data-highlight={hl?.color ?? undefined}
-      className={newGroup ? "mt-6 border-t border-dashed border-border/70 pt-6" : ""}
+      data-note={item.style}
+      className={newGroup ? "mt-6 border-t border-dashed border-border/70 pt-6" : item.style === "bullet" ? "pl-4 !mt-1.5" : ""}
     >
       {item.kind === "visual" && item.spec ? (
-        <div className={animate ? "board-step" : ""}>
-          <VisualRenderer spec={item.spec} />
+        <div
+          className={animate && item.spec.type !== "draw_figure" ? "board-step" : ""}
+          data-board-active={active && item.spec.type !== "draw_figure" ? "true" : undefined}
+        >
+          <VisualRenderer spec={item.spec} active={active} animate={animate} />
         </div>
       ) : (
         <div className="min-w-0">
@@ -143,12 +199,22 @@ function BoardRow({ item, animate, newGroup }: { item: BoardItem; animate: boole
           )}
           <Written animate={animate} ms={ms}>
             <span
+              data-board-active={active ? "true" : undefined}
               className={`board-ink inline-block rounded-sm px-1.5 ${hl ? "marker-swipe" : ""}`}
               style={hl ? ({ "--marker": HIGHLIGHT[hl.color] } as CSSProperties) : undefined}
             >
               {item.kind === "math" ? (
                 <span className="block overflow-x-auto text-xl">
                   <MathExpr latex={item.latex!} display className="!my-0.5 !text-left" />
+                </span>
+              ) : item.style === "heading" ? (
+                <span className="font-hand text-[25px] font-bold leading-snug underline decoration-2 underline-offset-4">
+                  {item.text}
+                </span>
+              ) : item.style === "bullet" ? (
+                <span className="font-hand text-[21px] leading-snug">
+                  <span aria-hidden className="mr-2">•</span>
+                  {item.text}
                 </span>
               ) : (
                 <span className="font-hand text-[22px] leading-snug">{item.text}</span>

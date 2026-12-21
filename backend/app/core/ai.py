@@ -26,11 +26,22 @@ def _llm_status(settings: Settings) -> ProviderStatus:
     return _status(settings.llm_provider, settings.llm_api_key)
 
 
+# Speech providers that run locally (free, no key).
+LOCAL_TTS_PROVIDERS = {"kokoro", "openai_compatible"}
+
+
+def _tts_status(settings: Settings) -> ProviderStatus:
+    provider = settings.tts_provider.strip().lower()
+    if provider in LOCAL_TTS_PROVIDERS:
+        return ProviderStatus(provider=provider, configured=True)
+    return _status(settings.tts_provider, settings.tts_api_key)
+
+
 def ai_status(settings: Settings) -> AIConfigurationStatus:
     return AIConfigurationStatus(
         llm=_llm_status(settings),
         speech_to_text=_status(settings.stt_provider, settings.stt_api_key),
-        text_to_speech=_status(settings.tts_provider, settings.tts_api_key),
+        text_to_speech=_tts_status(settings),
     )
 
 

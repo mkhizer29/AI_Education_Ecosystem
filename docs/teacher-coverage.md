@@ -61,8 +61,8 @@ All need the owning `teacher_id`; others get `404`.
 
 | Method | Path | Response |
 |---|---|---|
-| GET | `/teacher/recordings/{id}/plan?teacher_id=` | `LessonPlan` |
-| PUT | `/teacher/recordings/{id}/plan` | `LessonPlan` (422 invalid objective, repeated, over 12) |
+| GET | `/teacher/recordings/{id}/plan?teacher_id=` | `RecordingLessonPlan` |
+| PUT | `/teacher/recordings/{id}/plan` | `RecordingLessonPlan` (422 invalid objective, repeated, over 12) |
 | GET | `/teacher/recordings/{id}/coverage?teacher_id=` | `LessonCoverage` |
 | POST | `/teacher/recordings/{id}/coverage/generate?teacher_id=` | `LessonCoverage` (202 started, 200 up to date, 409 `not_ready` / `no_transcript` / `already_generating`, 503 AI not configured) |
 

@@ -15,7 +15,7 @@ def test_catalog_contains_seeded_topic(client: TestClient) -> None:
         for s in q.subjects
         for t in s.topics
     ]
-    assert topics == [TOPIC]
+    assert TOPIC in topics and len(topics) == len(set(topics))
 
 
 def test_topic_detail(client: TestClient) -> None:

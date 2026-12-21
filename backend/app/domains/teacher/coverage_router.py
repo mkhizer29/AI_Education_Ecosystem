@@ -4,7 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Request, Response
 
 from app.api.deps import DbSession
 from app.contracts.common import ErrorResponse, RecordingId, TeacherId
-from app.contracts.coverage import LessonCoverage, LessonPlan, UpdateLessonPlanRequest
+from app.contracts.coverage import LessonCoverage, RecordingLessonPlan, UpdateLessonPlanRequest
 from app.domains.teacher import coverage_service
 from app.domains.teacher.router import Providers
 
@@ -13,17 +13,21 @@ router = APIRouter(prefix="/teacher/recordings/{recording_id}", tags=["coverage"
 
 @router.get(
     "/plan",
-    response_model=LessonPlan,
+    response_model=RecordingLessonPlan,
     summary="[T03] Planned objectives of a lesson (saved, else those of its topic)",
 )
-def get_plan(recording_id: RecordingId, teacher_id: TeacherId, db: DbSession) -> LessonPlan:
+def get_plan(
+    recording_id: RecordingId, teacher_id: TeacherId, db: DbSession
+) -> RecordingLessonPlan:
     return coverage_service.get_plan(db, recording_id, teacher_id)
 
 
-@router.put("/plan", response_model=LessonPlan, summary="[T03] Save the planned objectives")
+@router.put(
+    "/plan", response_model=RecordingLessonPlan, summary="[T03] Save the planned objectives"
+)
 def update_plan(
     recording_id: RecordingId, body: UpdateLessonPlanRequest, db: DbSession
-) -> LessonPlan:
+) -> RecordingLessonPlan:
     return coverage_service.update_plan(db, recording_id, body)
 
 

@@ -1424,6 +1424,7 @@
               "discriminator": {
                 "mapping": {
                   "clear": "#/components/schemas/ClearBoardAction",
+                  "draw_figure": "#/components/schemas/DrawFigureAction",
                   "draw_geometry": "#/components/schemas/DrawGeometryAction",
                   "highlight": "#/components/schemas/HighlightAction",
                   "plot_function": "#/components/schemas/PlotFunctionAction",
@@ -1450,6 +1451,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/DrawGeometryAction"
+                },
+                {
+                  "$ref": "#/components/schemas/DrawFigureAction"
                 }
               ]
             },
@@ -2533,6 +2537,72 @@
         "title": "DrawDiagramEvent",
         "type": "object"
       },
+      "DrawFigureAction": {
+        "additionalProperties": false,
+        "description": "A labelled diagram drawn part by part. `layer_of` adds parts to an earlier figure in the\nsame message, so a diagram can be built up over several spoken beats.",
+        "properties": {
+          "action_id": {
+            "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+            "examples": [
+              "wb_001"
+            ],
+            "maxLength": 80,
+            "pattern": "^wb_[a-z0-9_]+$",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "layer_of": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `wb_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "wb_001"
+                ],
+                "maxLength": 80,
+                "pattern": "^wb_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer Of"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/FigurePart"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Parts",
+            "type": "array"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "type": {
+            "const": "draw_figure",
+            "default": "draw_figure",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id",
+          "parts"
+        ],
+        "title": "DrawFigureAction",
+        "type": "object"
+      },
       "DrawGeometryAction": {
         "additionalProperties": false,
         "properties": {
@@ -2796,6 +2866,129 @@
           "verdict"
         ],
         "title": "FeedbackEvent",
+        "type": "object"
+      },
+      "FigurePart": {
+        "additionalProperties": false,
+        "description": "One labelled part of a drawn figure (a cell, an organ, apparatus).",
+        "properties": {
+          "detail": {
+            "enum": [
+              "none",
+              "cristae",
+              "nucleolus",
+              "chloroplast"
+            ],
+            "title": "Detail",
+            "type": "string"
+          },
+          "fill": {
+            "enum": [
+              "none",
+              "soft",
+              "pink",
+              "purple",
+              "orange",
+              "green",
+              "blue"
+            ],
+            "title": "Fill",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,15}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 24,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "label_x": {
+            "anyOf": [
+              {
+                "maximum": 11.0,
+                "minimum": -1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label X"
+          },
+          "label_y": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": -1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Y"
+          },
+          "rotate": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Rotate",
+            "type": "number"
+          },
+          "rx": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 6.0,
+            "title": "Rx",
+            "type": "number"
+          },
+          "ry": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 4.0,
+            "title": "Ry",
+            "type": "number"
+          },
+          "shape": {
+            "description": "blob: hand-drawn closed outline (membranes); dots: speckles (cytoplasm).",
+            "enum": [
+              "ellipse",
+              "blob",
+              "dots",
+              "rounded_rect"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "x": {
+            "description": "Centre. Drawing box is x 0-10, y 0-7, y up.",
+            "maximum": 11.0,
+            "minimum": -1.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "maximum": 8.0,
+            "minimum": -1.0,
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "x",
+          "y",
+          "rx",
+          "ry"
+        ],
+        "title": "FigurePart",
         "type": "object"
       },
       "GeoCircle": {
@@ -3485,6 +3678,30 @@
         "title": "InkSnapshotList",
         "type": "object"
       },
+      "InteractionTarget": {
+        "additionalProperties": false,
+        "description": "One clickable part of a `label_diagram` question.",
+        "properties": {
+          "part_id": {
+            "description": "Part of `visual.parts` to click (neutral id).",
+            "maxLength": 16,
+            "title": "Part Id",
+            "type": "string"
+          },
+          "value": {
+            "description": "Text to send as the answer, e.g. 'A'.",
+            "maxLength": 40,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "part_id"
+        ],
+        "title": "InteractionTarget",
+        "type": "object"
+      },
       "JobStats": {
         "additionalProperties": false,
         "properties": {
@@ -3763,6 +3980,24 @@
             ],
             "title": "Lesson Id"
           },
+          "objective_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "obj_sle_solve_elimination"
+                ],
+                "maxLength": 80,
+                "pattern": "^obj_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Learning objective to plan the lesson around. Without `lesson_id`, the lesson that covers it is chosen; if none does, one is planned for it.",
+            "title": "Objective Id"
+          },
           "question_id": {
             "anyOf": [
               {
@@ -3798,6 +4033,67 @@
         "title": "LessonContext",
         "type": "object"
       },
+      "LessonCorrection": {
+        "additionalProperties": false,
+        "properties": {
+          "feedback": {
+            "title": "Feedback",
+            "type": "string"
+          },
+          "misconception": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Misconception"
+          },
+          "part": {
+            "title": "Part",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "solution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The model answer; null while the question is still open.",
+            "title": "Solution"
+          },
+          "verdict": {
+            "enum": [
+              "incorrect",
+              "partially_correct"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          },
+          "your_answer": {
+            "title": "Your Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part",
+          "question",
+          "your_answer",
+          "verdict",
+          "feedback"
+        ],
+        "title": "LessonCorrection",
+        "type": "object"
+      },
       "LessonCoverage": {
         "additionalProperties": false,
         "properties": {
@@ -3812,7 +4108,7 @@
             ]
           },
           "plan": {
-            "$ref": "#/components/schemas/LessonPlan",
+            "$ref": "#/components/schemas/RecordingLessonPlan",
             "description": "The current plan (a ready report may be older)."
           },
           "recording_id": {
@@ -3968,53 +4264,127 @@
       },
       "LessonPlan": {
         "additionalProperties": false,
+        "description": "The tutor's plan for the whole lesson and where the student is in it.",
         "properties": {
-          "objectives": {
-            "items": {
-              "$ref": "#/components/schemas/PlannedObjective"
-            },
-            "title": "Objectives",
-            "type": "array"
-          },
-          "recording_id": {
-            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
-            "examples": [
-              "rec_9e8d7c6b5a493827"
-            ],
-            "maxLength": 80,
-            "pattern": "^rec_[a-z0-9_]+$",
-            "title": "Recording Id",
-            "type": "string"
-          },
-          "source": {
-            "enum": [
-              "teacher",
-              "topic",
-              "none"
-            ],
-            "title": "Source",
-            "type": "string"
-          },
-          "updated_at": {
+          "fallback_reason": {
             "anyOf": [
               {
-                "description": "ISO-8601 timestamp in UTC.",
-                "format": "date-time",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Updated At"
+            "description": "Why a planned lesson wasn't used (no model, model error, invalid plan); the lesson was then built from the curriculum.",
+            "title": "Fallback Reason"
+          },
+          "objectives": {
+            "items": {
+              "$ref": "#/components/schemas/PlanObjective"
+            },
+            "title": "Objectives",
+            "type": "array"
+          },
+          "resume_at": {
+            "description": "Where the lesson carries on, in words for the student.",
+            "title": "Resume At",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "authored",
+              "generated",
+              "curriculum",
+              "topic_pack"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/LessonPlanStep"
+            },
+            "title": "Steps",
+            "type": "array"
           }
         },
         "required": [
-          "recording_id",
           "source",
-          "objectives"
+          "steps",
+          "resume_at"
         ],
         "title": "LessonPlan",
+        "type": "object"
+      },
+      "LessonPlanStep": {
+        "additionalProperties": false,
+        "properties": {
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "kind": {
+            "enum": [
+              "intro",
+              "concept",
+              "practice",
+              "recap"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPhase"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "done",
+              "current",
+              "upcoming",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `unit_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "unit_sle_elimination_add"
+                ],
+                "maxLength": 80,
+                "pattern": "^unit_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "status"
+        ],
+        "title": "LessonPlanStep",
         "type": "object"
       },
       "LessonRef": {
@@ -4040,6 +4410,191 @@
           "title"
         ],
         "title": "LessonRef",
+        "type": "object"
+      },
+      "LessonReview": {
+        "additionalProperties": false,
+        "properties": {
+          "last_active_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Last Active At",
+            "type": "string"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `lesson_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "lesson_sle_elimination_intro"
+                ],
+                "maxLength": 80,
+                "pattern": "^lesson_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
+          "my_notes": {
+            "default": "",
+            "title": "My Notes",
+            "type": "string"
+          },
+          "my_notes_updated_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Notes Updated At"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NoteSection"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session_id": {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ses_3f9a1c2b7d4e4b0a"
+            ],
+            "maxLength": 80,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "in_progress",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LessonReviewSummary"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          },
+          "topic_name": {
+            "title": "Topic Name",
+            "type": "string"
+          },
+          "transcript": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptLine"
+            },
+            "title": "Transcript",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_id",
+          "student_id",
+          "topic_id",
+          "topic_name",
+          "title",
+          "status",
+          "started_at",
+          "last_active_at",
+          "notes",
+          "summary",
+          "transcript"
+        ],
+        "title": "LessonReview",
+        "type": "object"
+      },
+      "LessonReviewSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "correct_answers": {
+            "minimum": 0.0,
+            "title": "Correct Answers",
+            "type": "integer"
+          },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/LessonCorrection"
+            },
+            "title": "Corrections",
+            "type": "array"
+          },
+          "mastered": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mastered",
+            "type": "array"
+          },
+          "questions_answered": {
+            "minimum": 0.0,
+            "title": "Questions Answered",
+            "type": "integer"
+          },
+          "to_revisit": {
+            "items": {
+              "type": "string"
+            },
+            "title": "To Revisit",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mastered",
+          "to_revisit",
+          "questions_answered",
+          "correct_answers",
+          "corrections"
+        ],
+        "title": "LessonReviewSummary",
         "type": "object"
       },
       "LessonSession": {
@@ -5418,6 +5973,61 @@
           "resolved"
         ],
         "title": "MisconceptionRecord",
+        "type": "object"
+      },
+      "MyNotes": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ses_3f9a1c2b7d4e4b0a"
+            ],
+            "maxLength": 80,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "text",
+          "updated_at"
+        ],
+        "title": "MyNotes",
+        "type": "object"
+      },
+      "NoteSection": {
+        "additionalProperties": false,
+        "description": "A heading from the board and its bullet points (or, for worked maths, its lines).",
+        "properties": {
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "heading",
+          "points"
+        ],
+        "title": "NoteSection",
         "type": "object"
       },
       "ObjectiveCoverage": {
@@ -7431,6 +8041,43 @@
         "title": "PersonalityProfile",
         "type": "object"
       },
+      "PlanObjective": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "focus": {
+            "default": false,
+            "description": "The objective this session was started for.",
+            "title": "Focus",
+            "type": "boolean"
+          },
+          "objective_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `obj_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "obj_sle_solve_elimination"
+                ],
+                "maxLength": 80,
+                "pattern": "^obj_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Id"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "title": "PlanObjective",
+        "type": "object"
+      },
       "PlanObjectiveInput": {
         "additionalProperties": false,
         "description": "Either a curriculum objective or the teacher's own words, not both.",
@@ -7467,6 +8114,37 @@
           }
         },
         "title": "PlanObjectiveInput",
+        "type": "object"
+      },
+      "PlanPhase": {
+        "additionalProperties": false,
+        "description": "One teaching phase of a lesson part, in order: explain, demonstrate, check.",
+        "properties": {
+          "phase": {
+            "enum": [
+              "explain",
+              "demonstrate",
+              "check"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "done",
+              "current",
+              "upcoming",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phase",
+          "status"
+        ],
+        "title": "PlanPhase",
         "type": "object"
       },
       "PlannedObjective": {
@@ -8001,6 +8679,71 @@
         "title": "Question",
         "type": "object"
       },
+      "QuestionInteraction": {
+        "additionalProperties": false,
+        "description": "How the classroom should let the student answer. Presentation only: the answer is still\nsent as the message text and marked by the engine. Nothing here reveals the answer.",
+        "properties": {
+          "allow_working": {
+            "default": false,
+            "description": "Offer lines for working above the final answer.",
+            "title": "Allow Working",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "choice",
+              "true_false",
+              "number",
+              "equation",
+              "values",
+              "short_text",
+              "label_diagram",
+              "graph_point"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/InteractionTarget"
+            },
+            "maxItems": 6,
+            "title": "Targets",
+            "type": "array"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unit shown beside a number.",
+            "title": "Unit"
+          },
+          "visual": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "label_diagram: a `draw_figure` action whose parts are lettered, not named. graph_point: a `plot_function` action without the answer point.",
+            "title": "Visual"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "QuestionInteraction",
+        "type": "object"
+      },
       "QuestionList": {
         "additionalProperties": false,
         "properties": {
@@ -8355,6 +9098,57 @@
           "updated_at"
         ],
         "title": "Recording",
+        "type": "object"
+      },
+      "RecordingLessonPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "objectives": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedObjective"
+            },
+            "title": "Objectives",
+            "type": "array"
+          },
+          "recording_id": {
+            "description": "Prefixed identifier: `rec_...` (lowercase letters, digits, _).",
+            "examples": [
+              "rec_9e8d7c6b5a493827"
+            ],
+            "maxLength": 80,
+            "pattern": "^rec_[a-z0-9_]+$",
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "teacher",
+              "topic",
+              "none"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "recording_id",
+          "source",
+          "objectives"
+        ],
+        "title": "RecordingLessonPlan",
         "type": "object"
       },
       "RecordingList": {
@@ -8803,6 +9597,32 @@
         "title": "SaveAnnotationsRequest",
         "type": "object"
       },
+      "SaveMyNotesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 5000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "text"
+        ],
+        "title": "SaveMyNotesRequest",
+        "type": "object"
+      },
       "SavePageInkRequest": {
         "additionalProperties": false,
         "properties": {
@@ -8914,6 +9734,159 @@
         "title": "SavePaperSessionRequest",
         "type": "object"
       },
+      "SavedLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "has_my_notes": {
+            "default": false,
+            "title": "Has My Notes",
+            "type": "boolean"
+          },
+          "last_active_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Last Active At",
+            "type": "string"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `lesson_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "lesson_sle_elimination_intro"
+                ],
+                "maxLength": 80,
+                "pattern": "^lesson_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/SavedLessonProgress"
+          },
+          "resume_at": {
+            "description": "Where the lesson carries on, in words.",
+            "title": "Resume At",
+            "type": "string"
+          },
+          "session_id": {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ses_3f9a1c2b7d4e4b0a"
+            ],
+            "maxLength": 80,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "in_progress",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          },
+          "topic_name": {
+            "title": "Topic Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "topic_id",
+          "topic_name",
+          "title",
+          "status",
+          "progress",
+          "resume_at",
+          "started_at",
+          "last_active_at"
+        ],
+        "title": "SavedLesson",
+        "type": "object"
+      },
+      "SavedLessonList": {
+        "additionalProperties": false,
+        "properties": {
+          "lessons": {
+            "description": "Most recently active first.",
+            "items": {
+              "$ref": "#/components/schemas/SavedLesson"
+            },
+            "title": "Lessons",
+            "type": "array"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "lessons"
+        ],
+        "title": "SavedLessonList",
+        "type": "object"
+      },
+      "SavedLessonProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "parts_done": {
+            "minimum": 0.0,
+            "title": "Parts Done",
+            "type": "integer"
+          },
+          "parts_total": {
+            "minimum": 0.0,
+            "title": "Parts Total",
+            "type": "integer"
+          },
+          "percent": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Percent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "parts_done",
+          "parts_total",
+          "percent"
+        ],
+        "title": "SavedLessonProgress",
+        "type": "object"
+      },
       "SpeakEvent": {
         "additionalProperties": false,
         "description": "One spoken beat. Board events that follow it (until the next `speak`) belong to the same\nbeat: write them while this line is being said.",
@@ -8949,6 +9922,14 @@
             ],
             "title": "Gesture",
             "type": "string"
+          },
+          "pause_after_ms": {
+            "default": 0,
+            "description": "Dramatic or thinking pause before the next beat.",
+            "maximum": 2000.0,
+            "minimum": 0.0,
+            "title": "Pause After Ms",
+            "type": "integer"
           },
           "speech_text": {
             "description": "Plain words for text-to-speech.",
@@ -8987,6 +9968,254 @@
           "speech_text"
         ],
         "title": "SpeakEvent",
+        "type": "object"
+      },
+      "SpeechCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "description": "False: use the browser's voices.",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "defaults": {
+            "items": {
+              "$ref": "#/components/schemas/SpeechDefault"
+            },
+            "title": "Defaults",
+            "type": "array"
+          },
+          "expressive": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpeechCatalog"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The expressive (acted) cloud voice, when one is set up (Expressive mode)."
+          },
+          "loaded": {
+            "description": "The voice model is in memory (the first line after a cold start is slower).",
+            "title": "Loaded",
+            "type": "boolean"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "realtime_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Measured seconds of work per second of speech on this computer right now. Above 1 the natural voice can't keep up with a lesson (e.g. a laptop on battery), so the classroom uses the browser's voice instead. Null until measured.",
+            "title": "Realtime Factor"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it isn't available, for the UI.",
+            "title": "Reason"
+          },
+          "voices": {
+            "items": {
+              "$ref": "#/components/schemas/SpeechVoice"
+            },
+            "title": "Voices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "SpeechCatalog",
+        "type": "object"
+      },
+      "SpeechDefault": {
+        "additionalProperties": false,
+        "description": "How a personality sounds unless the student picks another voice or speed.",
+        "properties": {
+          "personality": {
+            "enum": [
+              "supportive_friend",
+              "playful_savage",
+              "juicy_gossip",
+              "professional_teacher",
+              "exam_focused"
+            ],
+            "title": "Personality",
+            "type": "string"
+          },
+          "rate": {
+            "maximum": 1.6,
+            "minimum": 0.5,
+            "title": "Rate",
+            "type": "number"
+          },
+          "voice_id": {
+            "title": "Voice Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "personality",
+          "voice_id",
+          "rate"
+        ],
+        "title": "SpeechDefault",
+        "type": "object"
+      },
+      "SpeechRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "engine": {
+            "description": "natural: the local voice (Kokoro). expressive: the acted cloud voice.",
+            "enum": [
+              "natural",
+              "expressive"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The personality's intensity: how much to act.",
+            "title": "Intensity"
+          },
+          "language": {
+            "const": "en",
+            "title": "Language",
+            "type": "string"
+          },
+          "personality": {
+            "enum": [
+              "supportive_friend",
+              "playful_savage",
+              "juicy_gossip",
+              "professional_teacher",
+              "exam_focused"
+            ],
+            "title": "Personality",
+            "type": "string"
+          },
+          "priority": {
+            "description": "now: the line about to be said (waits briefly for the voice). ahead: a speculative prefetch, refused at once with 503 'speech_busy' while the voice is working, so background work never queues up.",
+            "enum": [
+              "now",
+              "ahead"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "maximum": 1.5,
+                "minimum": 0.6,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Speed multiplier on top of the personality's.",
+            "title": "Rate"
+          },
+          "text": {
+            "description": "Plain words, no LaTeX.",
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "neutral",
+              "encouraging",
+              "celebrating",
+              "playful",
+              "serious",
+              "curious"
+            ],
+            "title": "Tone",
+            "type": "string"
+          },
+          "voice_id": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null = the personality's own voice.",
+            "title": "Voice Id"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "SpeechRequest",
+        "type": "object"
+      },
+      "SpeechVoice": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "language": {
+            "const": "en",
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "voice_id": {
+            "maxLength": 60,
+            "title": "Voice Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "voice_id",
+          "name",
+          "description"
+        ],
+        "title": "SpeechVoice",
         "type": "object"
       },
       "StartAttemptRequest": {
@@ -9685,6 +10914,24 @@
             ],
             "title": "Input Mode",
             "type": "string"
+          },
+          "question_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `tq_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "tq_5b7e2a9c1d3f4e60"
+                ],
+                "maxLength": 80,
+                "pattern": "^tq_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Adaptive mode: set when the text is an answer submitted through the answer widget of this question. 409 `conflict` when the tutor has already moved on from it.",
+            "title": "Question Id"
           },
           "student_id": {
             "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
@@ -10550,6 +11797,47 @@
         "title": "Transcript",
         "type": "object"
       },
+      "TranscriptLine": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "input_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Mode"
+          },
+          "role": {
+            "enum": [
+              "student",
+              "instructor"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "text",
+          "at"
+        ],
+        "title": "TranscriptLine",
+        "type": "object"
+      },
       "TranscriptReliability": {
         "additionalProperties": false,
         "description": "Whether the transcript is good enough to suspect that something is missing.",
@@ -10852,6 +12140,9 @@
               "slow_down",
               "speed_up",
               "greeting",
+              "another_example",
+              "wait",
+              "skip",
               "other"
             ],
             "title": "Intent",
@@ -11024,6 +12315,11 @@
             "title": "Intensity",
             "type": "integer"
           },
+          "mild_language": {
+            "description": "18+ opt-in, off by default (school-safe). Lets playful personalities use occasional mild swearing ('damn', 'hell', 'crap') aimed at the situation or the mistake, never at the student. Strong profanity, slurs and put-downs stay blocked.",
+            "title": "Mild Language",
+            "type": "boolean"
+          },
           "pace": {
             "enum": [
               "auto",
@@ -11140,6 +12436,17 @@
             "title": "Difficulty",
             "type": "string"
           },
+          "interaction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionInteraction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Answer widget for the classroom; null = derive it from format."
+          },
           "prompt": {
             "description": "Chat wording, with inline $LaTeX$.",
             "title": "Prompt",
@@ -11218,6 +12525,32 @@
             "title": "Custom Instructions Adjusted",
             "type": "boolean"
           },
+          "lesson_state": {
+            "enum": [
+              "INTRO",
+              "EXPLAIN",
+              "DEMONSTRATE",
+              "ASK",
+              "WAIT_FOR_ANSWER",
+              "EVALUATE",
+              "REMEDIATE_OR_ADVANCE",
+              "RECAP"
+            ],
+            "title": "Lesson State",
+            "type": "string"
+          },
+          "lesson_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Blueprint lessons: the lesson's title (authored or planned).",
+            "title": "Lesson Title"
+          },
           "pace": {
             "enum": [
               "needs_more_time",
@@ -11246,6 +12579,17 @@
             ],
             "title": "Phase",
             "type": "string"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The lesson plan and progress through it (null for old sessions)."
           },
           "preferences": {
             "$ref": "#/components/schemas/TutorPreferences"
@@ -11391,6 +12735,39 @@
             "title": "Events",
             "type": "array"
           },
+          "lesson_state": {
+            "description": "Where the lesson stops after this turn.",
+            "enum": [
+              "INTRO",
+              "EXPLAIN",
+              "DEMONSTRATE",
+              "ASK",
+              "WAIT_FOR_ANSWER",
+              "EVALUATE",
+              "REMEDIATE_OR_ADVANCE",
+              "RECAP"
+            ],
+            "title": "Lesson State",
+            "type": "string"
+          },
+          "lesson_states": {
+            "description": "States this turn passed through, in order.",
+            "items": {
+              "enum": [
+                "INTRO",
+                "EXPLAIN",
+                "DEMONSTRATE",
+                "ASK",
+                "WAIT_FOR_ANSWER",
+                "EVALUATE",
+                "REMEDIATE_OR_ADVANCE",
+                "RECAP"
+              ],
+              "type": "string"
+            },
+            "title": "Lesson States",
+            "type": "array"
+          },
           "mastery": {
             "description": "Estimated mastery of the current unit (0-1).",
             "maximum": 1.0,
@@ -11410,7 +12787,10 @@
               "worked_step",
               "answer_question",
               "clarify",
-              "complete"
+              "complete",
+              "example",
+              "pause",
+              "skip"
             ],
             "title": "Move",
             "type": "string"
@@ -11826,6 +13206,17 @@
             ],
             "title": "Intensity"
           },
+          "mild_language": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mild Language"
+          },
           "pace": {
             "anyOf": [
               {
@@ -12131,6 +13522,22 @@
             "pattern": "^wb_[a-z0-9_]+$",
             "title": "Action Id",
             "type": "string"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "enum": [
+                  "heading",
+                  "bullet"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Revision-note layout: a section heading or a bullet point. Null = a line.",
+            "title": "Style"
           },
           "text": {
             "title": "Text",
@@ -13199,6 +14606,30 @@
               "title": "Session Id",
               "type": "string"
             }
+          },
+          {
+            "description": "When given, the session must belong to this student (else 404).",
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "stu_demo_ali"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^stu_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When given, the session must belong to this student (else 404).",
+              "title": "Student Id"
+            }
           }
         ],
         "responses": {
@@ -13368,6 +14799,210 @@
         ]
       }
     },
+    "/api/v1/instructor/sessions/{session_id}/my-notes": {
+      "put": {
+        "operationId": "save_my_notes_api_v1_instructor_sessions__session_id__my_notes_put",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+              "examples": [
+                "ses_3f9a1c2b7d4e4b0a"
+              ],
+              "maxLength": 80,
+              "pattern": "^ses_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMyNotesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyNotes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[FYP-27] Save the student's own notes for a lesson",
+        "tags": [
+          "instructor"
+        ]
+      }
+    },
+    "/api/v1/instructor/sessions/{session_id}/review": {
+      "get": {
+        "operationId": "get_lesson_review_api_v1_instructor_sessions__session_id__review_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+              "examples": [
+                "ses_3f9a1c2b7d4e4b0a"
+              ],
+              "maxLength": 80,
+              "pattern": "^ses_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "in": "query",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonReview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[FYP-27] A lesson's revision notebook: notes, summary, transcript, own notes",
+        "tags": [
+          "instructor"
+        ]
+      }
+    },
     "/api/v1/instructor/sessions/{session_id}/tutor": {
       "get": {
         "operationId": "get_tutor_state_api_v1_instructor_sessions__session_id__tutor_get",
@@ -13511,6 +15146,216 @@
         "summary": "[Tutor] Change personality, teaching style, intensity, pace or custom instructions",
         "tags": [
           "tutor"
+        ]
+      }
+    },
+    "/api/v1/instructor/speech": {
+      "post": {
+        "operationId": "speak_api_v1_instructor_speech_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeechRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "audio/wav": {}
+            },
+            "description": "A complete WAV file."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[Speech] Say one line in the tutor's voice (WAV)",
+        "tags": [
+          "speech"
+        ]
+      }
+    },
+    "/api/v1/instructor/speech/catalog": {
+      "get": {
+        "description": "`warm=true` loads the voice model in the background. Only asked for when the student uses\nthe natural voice, so a browser-voice lesson never pays for the model's memory.",
+        "operationId": "get_catalog_api_v1_instructor_speech_catalog_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "warm",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Warm",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeechCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "[Speech] Natural voices the tutor can use",
+        "tags": [
+          "speech"
+        ]
+      }
+    },
+    "/api/v1/instructor/students/{student_id}/lessons": {
+      "get": {
+        "operationId": "list_saved_lessons_api_v1_instructor_students__student_id__lessons_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedLessonList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[FYP-27] The student's saved lessons, most recently active first",
+        "tags": [
+          "instructor"
         ]
       }
     },
@@ -18686,7 +20531,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LessonPlan"
+                  "$ref": "#/components/schemas/RecordingLessonPlan"
                 }
               }
             },
@@ -18763,7 +20608,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LessonPlan"
+                  "$ref": "#/components/schemas/RecordingLessonPlan"
                 }
               }
             },

@@ -38,8 +38,18 @@ export type TutorTurn = Schemas["TutorTurn"];
 export type TutorEvent = TutorTurn["events"][number];
 export type TutorQuestion = Schemas["TutorQuestion"];
 export type TutorSessionState = Schemas["TutorSessionState"];
+export type LessonPlan = Schemas["LessonPlan"];
+export type LessonPlanStep = Schemas["LessonPlanStep"];
+export type SavedLesson = Schemas["SavedLesson"];
+export type SavedLessonList = Schemas["SavedLessonList"];
+export type LessonReview = Schemas["LessonReview"];
+export type NoteSection = Schemas["NoteSection"];
+export type LessonCorrection = Schemas["LessonCorrection"];
+export type MyNotes = Schemas["MyNotes"];
 export type TutorPreferences = Schemas["TutorPreferences"];
 export type TutorCatalog = Schemas["TutorCatalog"];
+export type QuestionInteraction = Schemas["QuestionInteraction"];
+export type SpeechCatalog = Schemas["SpeechCatalog"];
 export type StudentLearningMemory = Schemas["StudentLearningMemory"];
 export type ClassLearningSignals = Schemas["ClassLearningSignals"];
 
@@ -87,7 +97,7 @@ export type LibraryAnswer = Schemas["LibraryAnswer"];
 export type LibrarySource = Schemas["LibrarySource"];
 
 // Lesson plans and coverage (Khizer, T03)
-export type LessonPlan = Schemas["LessonPlan"];
+export type RecordingLessonPlan = Schemas["RecordingLessonPlan"];
 export type UpdateLessonPlanRequest = Schemas["UpdateLessonPlanRequest"];
 export type PlanObjectiveInput = Schemas["PlanObjectiveInput"];
 export type LessonCoverage = Schemas["LessonCoverage"];

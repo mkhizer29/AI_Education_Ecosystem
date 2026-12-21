@@ -13,6 +13,7 @@ from app.contracts.curriculum import Lesson, Misconception, Question, TopicDetai
 from app.contracts.instructor import LessonContext
 from app.core.errors import AppError, not_found
 from app.db.models import (
+    LearningObjectiveRow,
     LessonRow,
     MisconceptionRow,
     QuestionRow,
@@ -62,6 +63,16 @@ def validate_context(db: Session, student_id: str, context: LessonContext) -> No
                 "lesson_id", f"Lesson '{lesson.id}' does not belong to topic '{topic_id}'."
             )
 
+    if context.objective_id is not None:
+        objective = db.get(LearningObjectiveRow, context.objective_id)
+        if objective is None:
+            raise not_found("Objective", context.objective_id)
+        if objective.topic_id != topic_id:
+            raise _mismatch(
+                "objective_id",
+                f"Objective '{objective.id}' does not belong to topic '{topic_id}'.",
+            )
+
     if context.question_id is not None:
         question = db.get(QuestionRow, context.question_id)
         if question is None:
@@ -103,3 +114,9 @@ def load_material(db: Session, context: LessonContext) -> LessonMaterial:
         None,
     )
     return LessonMaterial(topic=topic, lesson=lesson, question=question, focus_misconception=focus)
+
+
+def lesson_for_objective(db: Session, topic_id: str, objective_id: str) -> str | None:
+    """The topic's lesson that teaches this objective (the first one, in curriculum order)."""
+    lessons = db.query(LessonRow).filter(LessonRow.topic_id == topic_id).order_by(LessonRow.id)
+    return next((row.id for row in lessons if objective_id in (row.objective_ids or [])), None)
