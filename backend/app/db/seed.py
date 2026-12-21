@@ -32,6 +32,7 @@ from app.db.base import Base
 from app.db.models import (
     BoardRow,
     ClassRow,
+    ConceptPrerequisiteRow,
     ConceptRow,
     EnrollmentRow,
     LearningObjectiveRow,
@@ -44,6 +45,7 @@ from app.db.models import (
     UserRow,
 )
 from app.db.session import create_db_engine, create_session_factory, init_db
+from app.domains.learning import step_checker
 from app.domains.papers.seed import load_seed_papers, seed_papers
 
 logger = logging.getLogger("app.seed")
@@ -132,6 +134,11 @@ def validate_references(identities: SeedIdentities, cur: SeedCurriculum) -> None
         check(item.topic_id, topics, f"{type(item).__name__} in topic {item.topic_id}")
     for m in cur.misconceptions:
         check(m.concept_id, concepts, f"misconception {m.misconception_id}.concept_id")
+    for c in cur.concepts:
+        check(c.prerequisite_concept_ids, concepts, f"concept {c.concept_id}.prerequisites")
+        if len(set(c.prerequisite_concept_ids)) != len(c.prerequisite_concept_ids):
+            problems.append(f"concept {c.concept_id}: duplicate prerequisite ids")
+    problems.extend(_prerequisite_cycles(cur))
     for lesson in cur.lessons:
         where = f"lesson {lesson.lesson_id}"
         check(lesson.topic_id, topics, where)
@@ -146,9 +153,32 @@ def validate_references(identities: SeedIdentities, cur: SeedCurriculum) -> None
         missing = set(q.answer_variables) - set(q.reference.final_answer)
         if missing:
             problems.append(f"{where}: final_answer missing {sorted(missing)}")
+        elif not q.reference.given_equations or not step_checker.is_valid_example(
+            ", ".join(q.reference.given_equations),
+            q.answer_variables,
+            step_checker.solution_values(q.reference),
+        ):
+            problems.append(f"{where}: given_equations unreadable or not solved by final_answer")
 
     if problems:
         raise ValueError("Invalid seed data:\n  " + "\n  ".join(problems))
+
+
+def _prerequisite_cycles(cur: SeedCurriculum) -> list[str]:
+    edges = {c.concept_id: c.prerequisite_concept_ids for c in cur.concepts}
+    state: dict[str, str] = {}  # visiting | done
+
+    def visit(concept_id: str, path: list[str]) -> list[str]:
+        if state.get(concept_id) == "done" or concept_id not in edges:
+            return []
+        if state.get(concept_id) == "visiting":
+            return [f"prerequisite cycle: {' -> '.join([*path, concept_id])}"]
+        state[concept_id] = "visiting"
+        found = [p for pre in edges[concept_id] for p in visit(pre, [*path, concept_id])]
+        state[concept_id] = "done"
+        return found
+
+    return [p for concept_id in edges for p in visit(concept_id, [])]
 
 
 def is_seeded(session: Session) -> bool:
@@ -200,6 +230,11 @@ def write_seed(session: Session, identities: SeedIdentities, cur: SeedCurriculum
             ConceptRow(id=c.concept_id, topic_id=c.topic_id, name=c.name, description=c.description)
         )
     session.flush()
+    for c in cur.concepts:
+        for prerequisite_id in c.prerequisite_concept_ids:
+            session.add(
+                ConceptPrerequisiteRow(concept_id=c.concept_id, prerequisite_id=prerequisite_id)
+            )
     for m in cur.misconceptions:
         session.add(
             MisconceptionRow(

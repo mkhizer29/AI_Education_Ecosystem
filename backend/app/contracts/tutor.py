@@ -455,7 +455,7 @@ class TutorSessionState(ContractModel):
 
 
 # --- Student learning memory -------------------------------------------------------------------
-class ConceptMastery(ContractModel):
+class TutorConceptMastery(ContractModel):
     unit_id: TutorUnitId
     title: str
     concept_id: ConceptId | None = None
@@ -509,7 +509,7 @@ class TeachingStyleMemory(ContractModel):
 class StudentLearningMemory(ContractModel):
     student_id: StudentId
     topic_id: TopicId
-    concepts: list[ConceptMastery]
+    concepts: list[TutorConceptMastery]
     weak_unit_ids: list[TutorUnitId]
     misconceptions: list[MisconceptionRecord]
     recent_incorrect_answers: list[IncorrectAnswerRecord]
@@ -544,7 +544,7 @@ class StudentLearningSignal(ContractModel):
     status: Literal["needs_attention", "progressing", "secure", "not_started"]
     headline: str = Field(description="One plain-English sentence for the teacher.")
     overall_mastery: Confidence | None = None
-    weak_units: list[ConceptMastery]
+    weak_units: list[TutorConceptMastery]
     active_misconceptions: list[MisconceptionRecord]
     struggles: list[StruggleSignal]
     pace: LearningPace

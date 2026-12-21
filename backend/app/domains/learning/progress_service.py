@@ -36,10 +36,9 @@ from app.db.models import (
     MisconceptionRow,
     QuestionRow,
     RevisionAssignmentRow,
-    TopicRow,
     UserRow,
 )
-from app.domains.learning import mappers
+from app.domains.learning import mappers, mastery_service
 from app.domains.tutor import signals as tutor_signals
 
 MAX_EVIDENCE_EXAMPLES = 3
@@ -50,13 +49,6 @@ def _bad_request(message: str, **details: object) -> AppError:
     return AppError(400, "bad_request", message, details or None)
 
 
-def _get_topic(db: Session, topic_id: str) -> TopicRow:
-    topic = db.get(TopicRow, topic_id)
-    if topic is None:
-        raise not_found("Topic", topic_id)
-    return topic
-
-
 def _get_class(db: Session, class_id: str) -> ClassRow:
     cls = db.get(ClassRow, class_id)
     if cls is None:
@@ -64,7 +56,7 @@ def _get_class(db: Session, class_id: str) -> ClassRow:
     return cls
 
 
-def _enrolled_students(db: Session, class_id: str) -> list[UserRow]:
+def enrolled_students(db: Session, class_id: str) -> list[UserRow]:
     return list(
         db.scalars(
             select(UserRow)
@@ -75,14 +67,14 @@ def _enrolled_students(db: Session, class_id: str) -> list[UserRow]:
     )
 
 
-def _attempts(db: Session, student_ids: Sequence[str], topic_id: str | None) -> list[AttemptRow]:
+def attempts_for(db: Session, student_ids: Sequence[str], topic_id: str | None) -> list[AttemptRow]:
     query = select(AttemptRow).where(AttemptRow.student_id.in_(student_ids))
     if topic_id is not None:
         query = query.where(AttemptRow.topic_id == topic_id)
     return list(db.scalars(query.order_by(AttemptRow.created_at.desc(), AttemptRow.id)).all())
 
 
-def _steps_by_attempt(db: Session, attempt_ids: list[str]) -> dict[str, list[AttemptStepRow]]:
+def steps_by_attempt(db: Session, attempt_ids: list[str]) -> dict[str, list[AttemptStepRow]]:
     grouped: dict[str, list[AttemptStepRow]] = defaultdict(list)
     if attempt_ids:
         rows = db.scalars(
@@ -95,7 +87,7 @@ def _steps_by_attempt(db: Session, attempt_ids: list[str]) -> dict[str, list[Att
     return grouped
 
 
-def _hints_by_attempt(db: Session, attempt_ids: list[str]) -> dict[str, list[HintRow]]:
+def hints_by_attempt(db: Session, attempt_ids: list[str]) -> dict[str, list[HintRow]]:
     grouped: dict[str, list[HintRow]] = defaultdict(list)
     if attempt_ids:
         for r in db.scalars(select(HintRow).where(HintRow.attempt_id.in_(attempt_ids))).all():
@@ -115,10 +107,10 @@ def get_student_attempts(
 ) -> StudentAttemptHistory:
     mappers.get_user(db, student_id, "student")
     if topic_id is not None:
-        _get_topic(db, topic_id)
-    attempts = _attempts(db, [student_id], topic_id)
+        mappers.get_topic(db, topic_id)
+    attempts = attempts_for(db, [student_id], topic_id)
     ids = [a.id for a in attempts]
-    steps, hints = _steps_by_attempt(db, ids), _hints_by_attempt(db, ids)
+    steps, hints = steps_by_attempt(db, ids), hints_by_attempt(db, ids)
     return StudentAttemptHistory(
         student_id=student_id,
         topic_id=topic_id,
@@ -150,11 +142,11 @@ def _evidence_steps(steps: list[AttemptStepRow]) -> list[AttemptStepRow]:
 
 def get_student_topic_evidence(db: Session, student_id: str, topic_id: str) -> StudentTopicEvidence:
     mappers.get_user(db, student_id, "student")
-    _get_topic(db, topic_id)
-    attempts = _attempts(db, [student_id], topic_id)
+    mappers.get_topic(db, topic_id)
+    attempts = attempts_for(db, [student_id], topic_id)
     ids = [a.id for a in attempts]
-    steps_by_attempt, hints = _steps_by_attempt(db, ids), _hints_by_attempt(db, ids)
-    steps = [s for a in ids for s in steps_by_attempt[a]]
+    steps_of, hints = steps_by_attempt(db, ids), hints_by_attempt(db, ids)
+    steps = [s for a in ids for s in steps_of[a]]
 
     grouped: dict[str, list[AttemptStepRow]] = defaultdict(list)
     for s in _evidence_steps(steps):
@@ -195,9 +187,12 @@ def get_student_topic_evidence(db: Session, student_id: str, topic_id: str) -> S
         incorrect_steps=sum(s.verdict == "incorrect" for s in steps),
         hints_used=sum(len(hints[a]) for a in ids),
         misconceptions=misconceptions,
-        mastery=MasteryEstimate(value=estimate[0], method="bkt_tutor", evidence_count=estimate[1])
-        if estimate
-        else None,
+        mastery=mastery_service.topic_mastery_estimate(db, student_id, topic_id)
+        or (
+            MasteryEstimate(value=estimate[0], method="bkt_tutor", evidence_count=estimate[1])
+            if estimate
+            else None
+        ),
         generated_at=utcnow(),
     )
 
@@ -211,18 +206,18 @@ def get_class(db: Session, class_id: str) -> ClassRoster:
         class_id=cls.id,
         teacher_id=cls.teacher_id,
         name=cls.name,
-        students=[mappers.user_summary(u) for u in _enrolled_students(db, class_id)],
+        students=[mappers.user_summary(u) for u in enrolled_students(db, class_id)],
     )
 
 
 def get_class_topic_insights(db: Session, class_id: str, topic_id: str) -> ClassTopicInsights:
     _get_class(db, class_id)
-    _get_topic(db, topic_id)
-    student_ids = [u.id for u in _enrolled_students(db, class_id)]
-    attempts = _attempts(db, student_ids, topic_id) if student_ids else []
+    mappers.get_topic(db, topic_id)
+    student_ids = [u.id for u in enrolled_students(db, class_id)]
+    attempts = attempts_for(db, student_ids, topic_id) if student_ids else []
     student_of = {a.id: a.student_id for a in attempts}
-    steps_by_attempt = _steps_by_attempt(db, list(student_of))
-    steps = [s for rows in steps_by_attempt.values() for s in rows]
+    steps_of = steps_by_attempt(db, list(student_of))
+    steps = [s for rows in steps_of.values() for s in rows]
 
     grouped: dict[str, list[AttemptStepRow]] = defaultdict(list)
     for s in _evidence_steps(steps):
@@ -307,7 +302,7 @@ def create_assignments(
         raise _bad_request(
             "Teachers can only assign revision to their own classes.", class_id=cls.id
         )
-    _get_topic(db, body.topic_id)
+    mappers.get_topic(db, body.topic_id)
     if body.focus_misconception_id is not None:
         misconception = db.get(MisconceptionRow, body.focus_misconception_id)
         if misconception is None:
@@ -317,7 +312,7 @@ def create_assignments(
     _validate_target(db, body)
 
     student_ids = list(dict.fromkeys(body.student_ids))
-    enrolled = {u.id for u in _enrolled_students(db, body.class_id)}
+    enrolled = {u.id for u in enrolled_students(db, body.class_id)}
     not_enrolled = [s for s in student_ids if s not in enrolled]
     if not_enrolled:
         raise _bad_request("Every student must be enrolled in the class.", student_ids=not_enrolled)

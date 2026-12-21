@@ -63,6 +63,49 @@ class MisconceptionMatch(ContractModel):
     confidence: Confidence
 
 
+ErrorCategory = Literal[
+    "sign_error",
+    "inconsistent_operation",
+    "partial_scaling",
+    "inverse_operation",
+    "calculation_error",
+    "unclassified",
+]
+"""
+How an incorrect step went wrong (A05):
+
+* sign_error             – a term's sign flipped while combining equations.
+* inconsistent_operation – a different operation on each side (subtract left, add right).
+* partial_scaling        – only some terms multiplied/divided by the constant.
+* inverse_operation      – a term moved across '=' without changing its sign (a prerequisite
+                           skill from linear equations in one unknown).
+* calculation_error      – the unknowns are right, the arithmetic on the numbers is not.
+* unclassified           – wrong, but no pattern fits confidently: deferred, never guessed.
+"""
+
+
+class StepDiagnosis(ContractModel):
+    """Traceable explanation of an incorrect step (A05). Absent for steps that are not incorrect."""
+
+    category: ErrorCategory
+    rule: str | None = Field(
+        description="Rule that matched ('known_mistake' for a seeded example); null if deferred."
+    )
+    source_expressions: list[str] = Field(
+        description="Equations the step was derived from: the question's given equations or the "
+        "student's earlier correct steps."
+    )
+    prerequisite_gap: bool = Field(
+        description="The misconception belongs to a prerequisite concept in another topic."
+    )
+    candidate_misconception_ids: list[MisconceptionId] = Field(
+        default_factory=list,
+        description="When deferred because several misconceptions fit: the candidates.",
+    )
+    deferred_reason: str | None = None
+    model_version: str
+
+
 class StepCheckResult(ContractModel):
     attempt_id: AttemptId
     step_id: StepId
@@ -71,6 +114,7 @@ class StepCheckResult(ContractModel):
     is_final_answer: bool = Field(description="True when this step completes the question.")
     confidence: Confidence | None = None
     misconception: MisconceptionMatch | None = None
+    diagnosis: StepDiagnosis | None = None
     feedback: str | None = Field(
         default=None, description="Short neutral feedback. Must not reveal the answer."
     )

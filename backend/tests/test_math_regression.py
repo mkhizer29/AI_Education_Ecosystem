@@ -103,19 +103,30 @@ def test_dangerous_or_unreadable_input_is_refused_quickly(expression: str) -> No
     assert result in ("unsupported", "incorrect", "uncertain")
 
 
+def _linear_value(side: str, answer: dict[str, Fraction]) -> Fraction:
+    """Value of a linear expression such as `5x - 7` or `2x + 3y` at the given answer."""
+    total = Fraction(0)
+    for sign, number, variable in re.findall(r"([+-]?)\s*(\d*)([xy]?)", side.replace(" ", "")):
+        if not number and not variable:
+            continue
+        value = int(number or 1) * (answer[variable] if variable else 1)
+        total += -value if sign == "-" else value
+    return total
+
+
 def test_every_seeded_question_is_consistent() -> None:
     """Each answer satisfies the question's equations, and every reference step is really true."""
     _, curriculum = load_seed_files()
     for q in curriculum.questions:
         answer = {k: Fraction(v) for k, v in q.reference.final_answer.items()}
-        equations = re.findall(r"[-\dxy+ ]+ = -?\d+", q.prompt)
-        assert len(equations) == 2, q.question_id
+        equations = re.findall(r"[-\dxy+ ]+=[-\dxy+ ]+?(?= and |\.$)", q.prompt)
+        assert len(equations) == len(q.answer_variables), q.question_id
         for equation in equations:
             left, right = equation.split("=")
-            total = Fraction(0)
-            for sign, number, variable in re.findall(r"([+-]?)\s*(\d*)([xy])", left):
-                total += (-1 if sign == "-" else 1) * int(number or 1) * answer[variable]
-            assert total == int(right), (q.question_id, equation)
+            assert _linear_value(left, answer) == _linear_value(right, answer), (
+                q.question_id,
+                equation,
+            )
         for step in q.reference.reference_steps:
             result = step_checker.check_step(step.expression, q.answer_variables, q.reference)
             assert result.verdict == "correct", (q.question_id, step.expression)

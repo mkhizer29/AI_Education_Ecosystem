@@ -56,6 +56,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/classes/{class_id}/topics/{topic_id}/concept-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [C02] Lesson evidence and student evidence per curriculum concept (class owner only) */
+        get: operations["get_class_concept_evidence_api_v1_classes__class_id__topics__topic_id__concept_evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/classes/{class_id}/topics/{topic_id}/insights": {
         parameters: {
             query?: never;
@@ -860,6 +877,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/{student_id}/topics/{topic_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [A06] Logged decisions with their inputs and reasons, most recent first */
+        get: operations["list_decisions_api_v1_students__student_id__topics__topic_id__decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{student_id}/topics/{topic_id}/diagnostic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [A04] Questions that establish a concept-level baseline (prerequisites first) */
+        get: operations["get_student_topic_diagnostic_api_v1_students__student_id__topics__topic_id__diagnostic_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students/{student_id}/topics/{topic_id}/evidence": {
         parameters: {
             query?: never;
@@ -888,6 +939,40 @@ export interface paths {
         get: operations["get_learning_memory_api_v1_students__student_id__topics__topic_id__learning_memory_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{student_id}/topics/{topic_id}/mastery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [A04] Concept mastery (BKT) for a topic and its prerequisites, with provenance */
+        get: operations["get_student_topic_mastery_api_v1_students__student_id__topics__topic_id__mastery_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{student_id}/topics/{topic_id}/next-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [A06] Decide (and log) the next instructional action for a student and topic */
+        post: operations["decide_next_action_api_v1_students__student_id__topics__topic_id__next_action_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1697,6 +1782,29 @@ export interface components {
              */
             type: "await_input";
         };
+        /** BktParameters */
+        BktParameters: {
+            /**
+             * P Guess
+             * @description P(right although not known).
+             */
+            p_guess: number;
+            /**
+             * P Init
+             * @description P(known) before any evidence (the baseline prior).
+             */
+            p_init: number;
+            /**
+             * P Slip
+             * @description P(wrong although known).
+             */
+            p_slip: number;
+            /**
+             * P Transit
+             * @description P(learning) after each opportunity.
+             */
+            p_transit: number;
+        };
         /** Board */
         Board: {
             /**
@@ -1831,6 +1939,54 @@ export interface components {
             tutor?: components["schemas"]["TutorTurn"] | null;
             /** Whiteboard Actions */
             whiteboard_actions?: (components["schemas"]["WriteMathAction"] | components["schemas"]["WriteTextAction"] | components["schemas"]["HighlightAction"] | components["schemas"]["ClearBoardAction"] | components["schemas"]["PlotFunctionAction"] | components["schemas"]["DrawGeometryAction"] | components["schemas"]["DrawFigureAction"])[];
+        };
+        /**
+         * ClassConceptEvidence
+         * @description Teacher lesson evidence and student concept evidence joined on curriculum concept IDs.
+         */
+        ClassConceptEvidence: {
+            /**
+             * Class Id
+             * @description Prefixed identifier: `cls_...` (lowercase letters, digits, _).
+             * @example cls_demo_grade10
+             */
+            class_id: string;
+            /**
+             * Concepts
+             * @description The topic's concepts, then their prerequisites.
+             */
+            concepts: components["schemas"]["ConceptEvidenceLink"][];
+            curriculum: components["schemas"]["CurriculumSource"];
+            /**
+             * Generated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            generated_at: string;
+            /** Mastery Model Version */
+            mastery_model_version: string;
+            /**
+             * Recordings Considered
+             * @description The class's processed (ready) recordings for these topics.
+             */
+            recordings_considered: string[];
+            /**
+             * Recordings Without Concept Links
+             * @description Ready recordings whose summary matched none of the concepts (possible topic mismatch, P10).
+             */
+            recordings_without_concept_links: string[];
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
         };
         /** ClassLearningSignals */
         ClassLearningSignals: {
@@ -2001,36 +2157,102 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Prerequisite Concept Ids
+             * @description Concepts a student needs first (may be in another topic). Acyclic.
+             */
+            prerequisite_concept_ids?: string[];
+            /**
              * Topic Id
              * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
              * @example topic_simultaneous_linear_equations
              */
             topic_id: string;
         };
+        /** ConceptEvidenceLink */
+        ConceptEvidenceLink: {
+            concept: components["schemas"]["Concept"];
+            /**
+             * Coverage
+             * @enum {string}
+             */
+            coverage: "taught_students_struggling" | "struggling_without_lesson_evidence" | "taught" | "no_evidence";
+            /** Is Prerequisite */
+            is_prerequisite: boolean;
+            /** Lesson Evidence */
+            lesson_evidence: components["schemas"]["LessonConceptEvidence"][];
+            /** Misconceptions */
+            misconceptions: components["schemas"]["ConceptMisconceptionEvidence"][];
+            /**
+             * Students
+             * @description Every enrolled student (A04).
+             */
+            students: components["schemas"]["StudentConceptMastery"][];
+        };
         /** ConceptMastery */
         ConceptMastery: {
-            /** Concept Id */
-            concept_id?: string | null;
+            /**
+             * Concept Id
+             * @description Prefixed identifier: `concept_...` (lowercase letters, digits, _).
+             * @example concept_elimination_method
+             */
+            concept_id: string;
+            /** Correct Count */
+            correct_count: number;
+            /**
+             * Events
+             * @description Oldest first.
+             */
+            events: components["schemas"]["MasteryEvent"][];
             /** Evidence Count */
             evidence_count: number;
             /**
-             * Mastery
+             * Is Prerequisite
+             * @description From a prerequisite topic, not the requested one.
+             */
+            is_prerequisite: boolean;
+            /** Last Evidence At */
+            last_evidence_at?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * P Known
              * @description 0.0–1.0.
              */
-            mastery: number;
+            p_known: number;
+            /** Prerequisite Concept Ids */
+            prerequisite_concept_ids: string[];
             /**
              * Status
              * @enum {string}
              */
-            status: "weak" | "developing" | "secure" | "not_started";
-            /** Title */
-            title: string;
+            status: "not_assessed" | "uncertain" | "needs_support" | "developing" | "mastered";
             /**
-             * Unit Id
-             * @description Prefixed identifier: `unit_...` (lowercase letters, digits, _).
-             * @example unit_sle_elimination_add
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
              */
-            unit_id: string;
+            topic_id: string;
+        };
+        /** ConceptMisconceptionEvidence */
+        ConceptMisconceptionEvidence: {
+            /** Affected Student Ids */
+            affected_student_ids: string[];
+            example?: components["schemas"]["StepEvidence"] | null;
+            /**
+             * Hint Requests
+             * @description Repair hints students asked for about it.
+             */
+            hint_requests: number;
+            /** Label */
+            label: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
+            /** Occurrences */
+            occurrences: number;
         };
         /** ConfirmedLine */
         ConfirmedLine: {
@@ -2156,6 +2378,81 @@ export interface components {
             /** Boards */
             boards: components["schemas"]["BoardNode"][];
         };
+        /**
+         * CurriculumSource
+         * @description The curriculum the evidence is mapped against, so links stay tied to a board/version.
+         */
+        CurriculumSource: {
+            board: components["schemas"]["Board"];
+            qualification: components["schemas"]["Qualification"];
+            /** @description Includes syllabus_code and syllabus_version. */
+            subject: components["schemas"]["Subject"];
+        };
+        /** DecisionConceptInput */
+        DecisionConceptInput: {
+            /**
+             * Concept Id
+             * @description Prefixed identifier: `concept_...` (lowercase letters, digits, _).
+             * @example concept_elimination_method
+             */
+            concept_id: string;
+            /** Evidence Count */
+            evidence_count: number;
+            /** Is Prerequisite */
+            is_prerequisite: boolean;
+            /**
+             * P Known
+             * @description 0.0–1.0.
+             */
+            p_known: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_assessed" | "uncertain" | "needs_support" | "developing" | "mastered";
+        };
+        /**
+         * DecisionInputs
+         * @description Snapshot of exactly what the policy saw, kept with the decision for review.
+         */
+        DecisionInputs: {
+            /** Active Misconceptions */
+            active_misconceptions: components["schemas"]["DecisionMisconceptionInput"][];
+            /** Concepts */
+            concepts: components["schemas"]["DecisionConceptInput"][];
+            /**
+             * Recent Actions
+             * @description Most recent first.
+             */
+            recent_actions: components["schemas"]["DecisionPastAction"][];
+        };
+        /** DecisionMisconceptionInput */
+        DecisionMisconceptionInput: {
+            /**
+             * Concept Id
+             * @description Prefixed identifier: `concept_...` (lowercase letters, digits, _).
+             * @example concept_elimination_method
+             */
+            concept_id: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
+            /** Occurrences */
+            occurrences: number;
+        };
+        /** DecisionPastAction */
+        DecisionPastAction: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "explanation" | "analogy" | "visual_demonstration" | "worked_example" | "understanding_check" | "prerequisite_lesson" | "topic_progression";
+            /** Concept Id */
+            concept_id?: string | null;
+        };
         /** DemoIdentities */
         DemoIdentities: {
             /** Classes */
@@ -2164,6 +2461,71 @@ export interface components {
             students: components["schemas"]["UserSummary"][];
             /** Teachers */
             teachers: components["schemas"]["UserSummary"][];
+        };
+        /** DiagnosticItem */
+        DiagnosticItem: {
+            /**
+             * Concept Ids
+             * @description Unassessed concepts this question covers.
+             */
+            concept_ids: string[];
+            /**
+             * Difficulty
+             * @enum {string}
+             */
+            difficulty: "easy" | "medium" | "hard";
+            /**
+             * Question Id
+             * @description Prefixed identifier: `q_...` (lowercase letters, digits, _).
+             * @example q_sle_001
+             */
+            question_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+        };
+        /**
+         * DiagnosticPlan
+         * @description Questions to answer (as normal practice attempts) to establish a concept-level baseline.
+         *     Prerequisite topics come first. Empty `items` means every concept already has enough
+         *     evidence.
+         */
+        DiagnosticPlan: {
+            /**
+             * Generated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            generated_at: string;
+            /** Items */
+            items: components["schemas"]["DiagnosticItem"][];
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Target Concept Ids
+             * @description Concepts that are not_assessed or uncertain.
+             */
+            target_concept_ids: string[];
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+            /**
+             * Uncovered Concept Ids
+             * @description Targets no available question covers (content gap).
+             */
+            uncovered_concept_ids: string[];
         };
         /**
          * DocumentPassage
@@ -2694,6 +3056,83 @@ export interface components {
             /** Snapshots */
             snapshots: components["schemas"]["InkSnapshot"][];
         };
+        /** InstructionalDecision */
+        InstructionalDecision: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "explanation" | "analogy" | "visual_demonstration" | "worked_example" | "understanding_check" | "prerequisite_lesson" | "topic_progression";
+            /** Concept Id */
+            concept_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Decision Id
+             * @description Prefixed identifier: `dec_...` (lowercase letters, digits, _).
+             * @example dec_6c5d4e3f2a1b0c9d
+             */
+            decision_id: string;
+            inputs: components["schemas"]["DecisionInputs"];
+            /**
+             * Lesson Id
+             * @description Lesson to teach from, if any.
+             */
+            lesson_id?: string | null;
+            /** Mastery Model Version */
+            mastery_model_version: string;
+            /** Misconception Id */
+            misconception_id?: string | null;
+            /**
+             * Next Topic Id
+             * @description For topic_progression: the topic to move on to, if any.
+             */
+            next_topic_id?: string | null;
+            /** Policy Version */
+            policy_version: string;
+            /**
+             * Question Ids
+             * @description Questions for an understanding_check.
+             */
+            question_ids?: string[];
+            /**
+             * Reason
+             * @description Human-readable justification, for teachers and evaluation.
+             */
+            reason: string;
+            /**
+             * Rule
+             * @description Which policy rule produced the action.
+             * @enum {string}
+             */
+            rule: "prerequisite_gap" | "check_prerequisite" | "recurring_misconception" | "needs_support" | "assess" | "consolidate" | "progress";
+            /** Session Id */
+            session_id?: string | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+        };
+        /** InstructionalDecisionList */
+        InstructionalDecisionList: {
+            /**
+             * Decisions
+             * @description Most recent first.
+             */
+            decisions: components["schemas"]["InstructionalDecision"][];
+        };
         /**
          * InteractionTarget
          * @description One clickable part of a `label_diagram` question.
@@ -2794,6 +3233,43 @@ export interface components {
             topic_id: string;
             /** Worked Examples */
             worked_examples: components["schemas"]["WorkedExample"][];
+        };
+        /** LessonConceptEvidence */
+        LessonConceptEvidence: {
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceRef"][];
+            /**
+             * Kind
+             * @description For teaching_feedback only.
+             */
+            kind?: ("observation" | "suggestion") | null;
+            /** Objective Id */
+            objective_id?: string | null;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description When the recording was uploaded.
+             */
+            recorded_at: string;
+            /**
+             * Recording Id
+             * @description Prefixed identifier: `rec_...` (lowercase letters, digits, _).
+             * @example rec_9e8d7c6b5a493827
+             */
+            recording_id: string;
+            /** Recording Title */
+            recording_title: string;
+            /**
+             * Source
+             * @description lesson_summary: P08 covered topic validated against this concept. teaching_feedback: P10 observation citing a segment a summary tied to this concept.
+             * @enum {string}
+             */
+            source: "lesson_summary" | "teaching_feedback";
+            /**
+             * Text
+             * @description Covered-topic label or observation text.
+             */
+            text: string;
         };
         /**
          * LessonContext
@@ -3454,8 +3930,9 @@ export interface components {
         };
         /**
          * MasteryEstimate
-         * @description Null until the student has answered adaptive-tutor questions on the topic; then a Bayesian
-         *     knowledge-tracing estimate (`method: "bkt_tutor"`) averaged over the topic's tutor units.
+         * @description Topic-level summary of the student's mastery. Prefers A04 knowledge tracing (mean over
+         *     the topic's assessed concepts); otherwise the adaptive tutor's Bayesian knowledge-tracing
+         *     estimate (`method: "bkt_tutor"`). Null until the student has evidence on the topic.
          */
         MasteryEstimate: {
             /** Evidence Count */
@@ -3467,6 +3944,51 @@ export interface components {
              * @description 0.0–1.0.
              */
             value: number;
+        };
+        /**
+         * MasteryEvent
+         * @description One observation and how it moved the estimate (provenance).
+         */
+        MasteryEvent: {
+            /**
+             * Attempt Id
+             * @description Prefixed identifier: `att_...` (lowercase letters, digits, _).
+             * @example att_5b7e2a9c1d3f4e60
+             */
+            attempt_id: string;
+            /** Misconception Id */
+            misconception_id?: string | null;
+            /**
+             * Observed At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            observed_at: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "correct" | "incorrect";
+            /**
+             * P After
+             * @description 0.0–1.0.
+             */
+            p_after: number;
+            /**
+             * P Before
+             * @description 0.0–1.0.
+             */
+            p_before: number;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "solved" | "solved_with_explicit_hint" | "not_solved" | "misconception";
+            /**
+             * Step Ids
+             * @description Steps behind a misconception observation.
+             */
+            step_ids: string[];
         };
         /** Misconception */
         Misconception: {
@@ -3589,6 +4111,14 @@ export interface components {
              * @description ISO-8601 timestamp in UTC.
              */
             updated_at: string;
+        };
+        /** NextActionRequest */
+        NextActionRequest: {
+            /**
+             * Session Id
+             * @description Instructor session the decision is for, if any (for review).
+             */
+            session_id?: string | null;
         };
         /**
          * NoteSection
@@ -5485,6 +6015,7 @@ export interface components {
             checked_at: string;
             /** Confidence */
             confidence?: number | null;
+            diagnosis?: components["schemas"]["StepDiagnosis"] | null;
             /**
              * Feedback
              * @description Short neutral feedback. Must not reveal the answer.
@@ -5514,6 +6045,41 @@ export interface components {
              * @enum {string}
              */
             verdict: "correct" | "incorrect" | "uncertain" | "unsupported";
+        };
+        /**
+         * StepDiagnosis
+         * @description Traceable explanation of an incorrect step (A05). Absent for steps that are not incorrect.
+         */
+        StepDiagnosis: {
+            /**
+             * Candidate Misconception Ids
+             * @description When deferred because several misconceptions fit: the candidates.
+             */
+            candidate_misconception_ids?: string[];
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "sign_error" | "inconsistent_operation" | "partial_scaling" | "inverse_operation" | "calculation_error" | "unclassified";
+            /** Deferred Reason */
+            deferred_reason?: string | null;
+            /** Model Version */
+            model_version: string;
+            /**
+             * Prerequisite Gap
+             * @description The misconception belongs to a prerequisite concept in another topic.
+             */
+            prerequisite_gap: boolean;
+            /**
+             * Rule
+             * @description Rule that matched ('known_mistake' for a seeded example); null if deferred.
+             */
+            rule: string | null;
+            /**
+             * Source Expressions
+             * @description Equations the step was derived from: the question's given equations or the student's earlier correct steps.
+             */
+            source_expressions: string[];
         };
         /** StepEvidence */
         StepEvidence: {
@@ -5582,12 +6148,33 @@ export interface components {
             /** Topic Id */
             topic_id?: string | null;
         };
+        /** StudentConceptMastery */
+        StudentConceptMastery: {
+            /** Evidence Count */
+            evidence_count: number;
+            /**
+             * P Known
+             * @description 0.0–1.0.
+             */
+            p_known: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_assessed" | "uncertain" | "needs_support" | "developing" | "mastered";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
         /** StudentLearningMemory */
         StudentLearningMemory: {
             /** Alternative Explanations Requested */
             alternative_explanations_requested: number;
             /** Concepts */
-            concepts: components["schemas"]["ConceptMastery"][];
+            concepts: components["schemas"]["TutorConceptMastery"][];
             /** Correct Answers */
             correct_answers: number;
             /** Hints Used */
@@ -5642,7 +6229,7 @@ export interface components {
             struggles: components["schemas"]["StruggleSignal"][];
             student: components["schemas"]["UserSummary"];
             /** Weak Units */
-            weak_units: components["schemas"]["ConceptMastery"][];
+            weak_units: components["schemas"]["TutorConceptMastery"][];
         };
         /** StudentMessageRequest */
         StudentMessageRequest: {
@@ -5690,6 +6277,38 @@ export interface components {
             mastery?: components["schemas"]["MasteryEstimate"] | null;
             /** Misconceptions */
             misconceptions: components["schemas"]["MisconceptionEvidence"][];
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+        };
+        /** StudentTopicMastery */
+        StudentTopicMastery: {
+            /**
+             * Concepts
+             * @description The topic's concepts, then their prerequisites (transitively).
+             */
+            concepts: components["schemas"]["ConceptMastery"][];
+            /**
+             * Generated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            generated_at: string;
+            /** Min Evidence */
+            min_evidence: number;
+            /** Model Version */
+            model_version: string;
+            overall?: components["schemas"]["MasteryEstimate"] | null;
+            parameters: components["schemas"]["BktParameters"];
             /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
@@ -6177,6 +6796,31 @@ export interface components {
             personalities: components["schemas"]["PersonalityProfile"][];
             /** Teaching Styles */
             teaching_styles: components["schemas"]["TeachingStyleProfile"][];
+        };
+        /** TutorConceptMastery */
+        TutorConceptMastery: {
+            /** Concept Id */
+            concept_id?: string | null;
+            /** Evidence Count */
+            evidence_count: number;
+            /**
+             * Mastery
+             * @description 0.0–1.0.
+             */
+            mastery: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "weak" | "developing" | "secure" | "not_started";
+            /** Title */
+            title: string;
+            /**
+             * Unit Id
+             * @description Prefixed identifier: `unit_...` (lowercase letters, digits, _).
+             * @example unit_sle_elimination_add
+             */
+            unit_id: string;
         };
         /** TutorMisconception */
         TutorMisconception: {
@@ -6889,6 +7533,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClassRoster"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_class_concept_evidence_api_v1_classes__class_id__topics__topic_id__concept_evidence_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `cls_...` (lowercase letters, digits, _). */
+                class_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassConceptEvidence"];
+                };
+            };
+            /** @description Not the class's teacher. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Resource not found. */
@@ -10237,6 +10963,146 @@ export interface operations {
             };
         };
     };
+    list_decisions_api_v1_students__student_id__topics__topic_id__decisions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructionalDecisionList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_student_topic_diagnostic_api_v1_students__student_id__topics__topic_id__diagnostic_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagnosticPlan"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_student_topic_evidence_api_v1_students__student_id__topics__topic_id__evidence_get: {
         parameters: {
             query?: never;
@@ -10350,6 +11216,150 @@ export interface operations {
             };
             /** @description Unexpected server error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_student_topic_mastery_api_v1_students__student_id__topics__topic_id__mastery_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentTopicMastery"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_next_action_api_v1_students__student_id__topics__topic_id__next_action_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NextActionRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructionalDecision"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

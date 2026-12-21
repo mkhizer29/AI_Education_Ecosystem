@@ -1,9 +1,11 @@
 """ORM models, split by domain to limit merge conflicts. Import every module here."""
 
+from app.db.models.adaptive import InstructionalDecisionRow
 from app.db.models.assignments import RevisionAssignmentRow
 from app.db.models.coverage import LessonCoverageRow, LessonPlanRow
 from app.db.models.curriculum import (
     BoardRow,
+    ConceptPrerequisiteRow,
     ConceptRow,
     LearningObjectiveRow,
     LessonRow,
@@ -29,7 +31,7 @@ from app.db.models.papers import (
     PaperRow,
     PaperSessionRow,
 )
-from app.db.models.practice import AttemptRow, AttemptStepRow, HintRow
+from app.db.models.practice import AttemptRow, AttemptStepRow, HintRow, StepDiagnosisRow
 from app.db.models.teacher import (
     RecordingRow,
     TranscriptSegmentQualityRow,
@@ -50,9 +52,11 @@ __all__ = [
     "AttemptStepRow",
     "BoardRow",
     "ClassRow",
+    "ConceptPrerequisiteRow",
     "ConceptRow",
     "EnrollmentRow",
     "HintRow",
+    "InstructionalDecisionRow",
     "LearningObjectiveRow",
     "LessonCoverageRow",
     "LessonMessageRow",
@@ -80,6 +84,7 @@ __all__ = [
     "TranscriptViewRow",
     "TranscriptViewSegmentRow",
     "RevisionAssignmentRow",
+    "StepDiagnosisRow",
     "SubjectRow",
     "TopicRow",
     "TranscriptSegmentRow",

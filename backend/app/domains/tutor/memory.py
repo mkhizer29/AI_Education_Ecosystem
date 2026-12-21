@@ -12,13 +12,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.contracts.tutor import (
-    ConceptMastery,
     IncorrectAnswerRecord,
     LearningPace,
     MisconceptionRecord,
     StudentLearningMemory,
     StyleEffectiveness,
     TeachingStyleMemory,
+    TutorConceptMastery,
 )
 from app.db.base import new_id, utcnow
 from app.db.models import MisconceptionRow, TutorLearningEventRow, TutorLearningProfileRow
@@ -246,7 +246,7 @@ def pace(data: dict[str, Any]) -> LearningPace:
 
 def concepts(
     data: dict[str, Any], unit_order: list[dict[str, Any]] | None = None
-) -> list[ConceptMastery]:
+) -> list[TutorConceptMastery]:
     units = data.get("units", {})
     order = [u["unit_id"] for u in unit_order] if unit_order else list(units)
     out = []
@@ -254,7 +254,7 @@ def concepts(
         u = units.get(unit_id)
         if not u:
             continue
-        out.append(ConceptMastery(
+        out.append(TutorConceptMastery(
             unit_id=unit_id, title=u["title"], concept_id=u.get("concept_id"),
             mastery=u["mastery"], evidence_count=u.get("evidence", 0),
             status="secure" if u.get("secure") else mastery.status(u["mastery"],

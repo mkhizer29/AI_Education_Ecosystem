@@ -4,6 +4,7 @@ from app.contracts.curriculum import CurriculumCatalog, Lesson, Question, Questi
 from app.contracts.learning import DemoIdentities
 
 TOPIC = "topic_simultaneous_linear_equations"
+PREREQUISITE_TOPIC = "topic_linear_equations_one_unknown"
 
 
 def test_catalog_contains_seeded_topic(client: TestClient) -> None:
@@ -15,7 +16,17 @@ def test_catalog_contains_seeded_topic(client: TestClient) -> None:
         for s in q.subjects
         for t in s.topics
     ]
-    assert TOPIC in topics and len(topics) == len(set(topics))
+    assert {TOPIC, PREREQUISITE_TOPIC} <= set(topics) and len(topics) == len(set(topics))
+
+
+def test_topic_concepts_carry_prerequisites(client: TestClient) -> None:
+    detail = client.get(f"/api/v1/curriculum/topics/{TOPIC}").json()
+    prerequisites = {c["concept_id"]: c["prerequisite_concept_ids"] for c in detail["concepts"]}
+    assert prerequisites["concept_sle_back_substitution"] == [
+        "concept_leq_inverse_operations",
+        "concept_sle_elimination",
+    ]
+    assert prerequisites["concept_sle_elimination"] == ["concept_leq_inverse_operations"]
 
 
 def test_topic_detail(client: TestClient) -> None:

@@ -41,11 +41,14 @@ from app.db.models import (
     HintRow,
     MisconceptionRow,
     RevisionAssignmentRow,
+    StepDiagnosisRow,
 )
-from app.domains.learning import hint_generator, mappers, step_checker
+from app.domains.learning import hint_generator, mappers, misconception_rules, step_checker
 from app.domains.learning.curriculum_service import get_question_with_reference
 from app.domains.learning.step_checker import Equation, UnsupportedStep
 
+# Earlier correct steps the misconception rules may treat as the student's starting point.
+MAX_DIAGNOSIS_WORKING_STEPS = 6
 FEEDBACK_FINAL = "Correct. That completes the question."
 FEEDBACK_SOLVED = "Correct. Now find {missing}."
 
@@ -208,11 +211,68 @@ def submit_step(db: Session, attempt_id: str, body: SubmitStepRequest) -> StepCh
         checked_at=now,
     )
     db.add(step)
+    step_diagnosis = None
+    if outcome.verdict == "incorrect":
+        found = _diagnose(outcome, steps, question)
+        step_diagnosis = _diagnosis_row(db, step, found, question.topic_id)
+        db.add(step_diagnosis)
     _touch(row)
     db.commit()
-    result = mappers.step_result(step, mappers.misconceptions_by_id(db, [step.misconception_id]))
+    result = mappers.step_result(
+        step, mappers.misconceptions_by_id(db, [step.misconception_id]), step_diagnosis
+    )
     assert result is not None  # every column the result needs was just written
     return result
+
+
+def _diagnose(
+    outcome: step_checker.CheckOutcome,
+    steps: list[AttemptStepRow],
+    question: QuestionWithReference,
+) -> misconception_rules.Diagnosis:
+    """A05: explain an incorrect step from the question's equations and earlier correct work."""
+    variables = question.answer_variables
+    if outcome.misconception_id is not None:  # the checker matched a seeded known mistake
+        example = next(
+            m.example_step
+            for m in question.reference.known_mistakes
+            if m.misconception_id == outcome.misconception_id
+        )
+        return misconception_rules.from_known_mistake(outcome.misconception_id, example)
+    solution = step_checker.solution_values(question.reference)
+    wrong = [eq for eq in outcome.equations if not step_checker.holds_at(eq.expr, solution)]
+    working: list[tuple[str, list[Equation]]] = [
+        (text, step_checker.parse_step(text, variables))
+        for text in question.reference.given_equations
+    ]
+    correct = [s for s in _chronological(steps) if s.verdict == "correct"]
+    for s in correct[-MAX_DIAGNOSIS_WORKING_STEPS:]:
+        working.extend((s.expression, eqs) for eqs in _correct_equations([s], variables))
+    return misconception_rules.diagnose(wrong, working, variables)
+
+
+def _diagnosis_row(
+    db: Session,
+    step: AttemptStepRow,
+    found: misconception_rules.Diagnosis,
+    topic_id: str,
+) -> StepDiagnosisRow:
+    if step.misconception_id is None and found.misconception_id is not None:
+        step.misconception_id = found.misconception_id
+        step.misconception_confidence = found.confidence
+    misconception = (
+        db.get(MisconceptionRow, step.misconception_id) if step.misconception_id else None
+    )
+    return StepDiagnosisRow(
+        step_id=step.id,
+        category=found.category,
+        rule=found.rule_id,
+        source_expressions=list(found.sources),
+        prerequisite_gap=misconception is not None and misconception.topic_id != topic_id,
+        candidate_misconception_ids=list(found.candidate_misconception_ids),
+        deferred_reason=found.deferred_reason,
+        model_version=found.model_version,
+    )
 
 
 # --------------------------------------------------------------------------------------------

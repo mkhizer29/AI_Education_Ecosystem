@@ -207,7 +207,7 @@ def _is_linear(expr: Expr, symbols: list[Symbol]) -> bool:
     return Poly(expr, *symbols).total_degree() <= 1
 
 
-def _holds_at(expr: Expr, solution: dict[Symbol, Expr]) -> bool:
+def holds_at(expr: Expr, solution: dict[Symbol, Expr]) -> bool:
     return sympify(expr.subs(solution)).simplify() == 0
 
 
@@ -248,7 +248,7 @@ def is_valid_example(example: str, variables: list[str], solution: dict[Symbol, 
     """True for a known-mistake example that is itself a valid step (a "stopped too early"
     mistake such as `x = 3`), which can only be detected when the attempt is completed."""
     try:
-        return all(_holds_at(eq.expr, solution) for eq in parse_step(example, variables))
+        return all(holds_at(eq.expr, solution) for eq in parse_step(example, variables))
     except UnsupportedStep:
         return False
 
@@ -284,7 +284,7 @@ def check_step(text: str, variables: list[str], reference: QuestionReference) ->
     solution = solution_values(reference)
     verdicts = []
     for eq in equations:
-        if not _holds_at(eq.expr, solution):
+        if not holds_at(eq.expr, solution):
             verdicts.append("incorrect")
         elif eq.expr == 0:  # always true (`1 = 1`, `x = x`): valid but no progress
             verdicts.append("trivial")

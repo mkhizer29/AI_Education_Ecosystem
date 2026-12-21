@@ -20,7 +20,7 @@ from app.contracts import (
     tutor,
 )
 from app.core.config import REPO_ROOT
-from app.db.seed import load_seed_files
+from app.db.seed import load_seed_files, validate_references
 from app.scripts.export_openapi import OPENAPI_PATH, build_openapi, render
 
 FIXTURE_DIR = REPO_ROOT / "contracts" / "fixtures"
@@ -107,3 +107,50 @@ def test_openapi_snapshot_is_current() -> None:
         "contracts/openapi.json is out of date. Run `npm run contracts:sync` from the repo root "
         "and commit the regenerated files."
     )
+
+
+def test_seed_rejects_prerequisite_cycles() -> None:
+    identities, cur = load_seed_files()
+    concepts = {c.concept_id: c for c in cur.concepts}
+    looped = concepts["concept_leq_inverse_operations"].model_copy(
+        update={"prerequisite_concept_ids": ["concept_sle_back_substitution"]}
+    )
+    broken = cur.model_copy(
+        update={
+            "concepts": [looped if c is concepts[looped.concept_id] else c for c in cur.concepts]
+        }
+    )
+    with pytest.raises(ValueError, match="prerequisite cycle"):
+        validate_references(identities, broken)
+
+
+def test_seed_rejects_given_equations_the_answer_does_not_solve() -> None:
+    identities, cur = load_seed_files()
+    q = cur.questions[0]
+    bad = q.model_copy(
+        update={"reference": q.reference.model_copy(update={"given_equations": ["x + y = 100"]})}
+    )
+    with pytest.raises(ValueError, match="given_equations"):
+        validate_references(identities, cur.model_copy(update={"questions": [bad]}))
+
+
+def test_seed_rejects_duplicate_prerequisites() -> None:
+    identities, cur = load_seed_files()
+    doubled = [
+        c.model_copy(update={"prerequisite_concept_ids": c.prerequisite_concept_ids * 2})
+        if c.prerequisite_concept_ids
+        else c
+        for c in cur.concepts
+    ]
+    with pytest.raises(ValueError, match="duplicate prerequisite"):
+        validate_references(identities, cur.model_copy(update={"concepts": doubled}))
+
+
+def test_seed_requires_given_equations() -> None:
+    identities, cur = load_seed_files()
+    q = cur.questions[0]
+    bare = q.model_copy(
+        update={"reference": q.reference.model_copy(update={"given_equations": []})}
+    )
+    with pytest.raises(ValueError, match="given_equations"):
+        validate_references(identities, cur.model_copy(update={"questions": [bare]}))

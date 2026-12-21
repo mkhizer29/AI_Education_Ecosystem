@@ -1,0 +1,25 @@
+{
+  "contract": "StepCheckResult",
+  "description": "An incorrect step no misconception rule explains: deferred (A05), so no misconception is recorded.",
+  "example": {
+    "attempt_id": "att_5b7e2a9c1d3f4e60",
+    "step_id": "step_1b2c3d4e5f607182",
+    "step_index": 0,
+    "verdict": "incorrect",
+    "is_final_answer": false,
+    "confidence": 1.0,
+    "misconception": null,
+    "diagnosis": {
+      "category": "unclassified",
+      "rule": null,
+      "source_expressions": [],
+      "prerequisite_gap": false,
+      "candidate_misconception_ids": [],
+      "deferred_reason": "No known mistake pattern fits this step.",
+      "model_version": "a05-rules-v1"
+    },
+    "feedback": "This step doesn't follow from the equations. Check your working, or ask for a hint.",
+    "method": "symbolic",
+    "checked_at": "2026-11-17T09:05:30Z"
+  }
+}

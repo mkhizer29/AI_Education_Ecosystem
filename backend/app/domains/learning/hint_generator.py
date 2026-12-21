@@ -37,7 +37,9 @@ _STRATEGIES = (
         "both equations?",
     ),
     Strategy(
-        ("add", "subtract", "eliminat"),
+        # Not "add"/"subtract": one-unknown steps ("Subtract 4 from both sides") are not
+        # elimination. Every elimination step in the seed says "eliminate".
+        ("eliminat",),
         "Elimination: combine the two equations so that one unknown cancels out.",
         "Compare the coefficients of {variables} in the two equations. Would adding or "
         "subtracting the equations make one of them cancel?",
@@ -52,6 +54,13 @@ _STRATEGIES = (
         ("divide",),
         "To find an unknown, get it on its own on one side of the equation.",
         "What can you divide both sides by to leave the unknown on its own?",
+    ),
+    Strategy(
+        ("both sides",),
+        "Inverse operations: undo what is being done to the unknown by doing the opposite "
+        "operation to both sides.",
+        "What is being added, subtracted or multiplied with the unknown, and what opposite "
+        "operation on both sides would undo it?",
     ),
     Strategy(
         ("rearrang", "solve", "collect"),

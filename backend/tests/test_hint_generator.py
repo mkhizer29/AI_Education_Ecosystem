@@ -16,12 +16,13 @@ from app.domains.learning.hint_generator import (
 from app.domains.learning.step_checker import parse_step
 
 VARS = ["x", "y"]
+_SEED_QUESTIONS = json.loads((REPO_ROOT / "backend/seed/curriculum.json").read_text("utf-8"))[
+    "questions"
+]
 _QUESTIONS = {
-    q["question_id"]: QuestionReference.model_validate(q["reference"])
-    for q in json.loads((REPO_ROOT / "backend/seed/curriculum.json").read_text("utf-8"))[
-        "questions"
-    ]
+    q["question_id"]: QuestionReference.model_validate(q["reference"]) for q in _SEED_QUESTIONS
 }
+_VARIABLES = {q["question_id"]: q["answer_variables"] for q in _SEED_QUESTIONS}
 REF = _QUESTIONS["q_sle_001"]  # answer x = 3, y = 1
 
 
@@ -60,15 +61,15 @@ def test_ladder_gets_more_specific() -> None:
 @pytest.mark.parametrize("level", [1, 2, 3])
 @pytest.mark.parametrize("question_id", sorted(_QUESTIONS))
 def test_no_hint_reveals_an_unsolved_answer(question_id: str, level: int) -> None:
-    ref = _QUESTIONS[question_id]
+    ref, variables = _QUESTIONS[question_id], _VARIABLES[question_id]
     for position, step in enumerate(ref.reference_steps):
         solved = {
             v
             for s in ref.reference_steps[:position]
-            for v in VARS
+            for v in variables
             if s.expression == f"{v} = {ref.final_answer[v]}"
         }
-        hint_ctx = HintContext(level, VARS, ref.final_answer, solved, step)
+        hint_ctx = HintContext(level, variables, ref.final_answer, solved, step)
         hint = build_hint(hint_ctx)
         assert not reveals_unsolved_answer(hint.text, hint_ctx), hint.text
         assert hint.reveals_answer is False
@@ -126,3 +127,11 @@ def test_reveal_guard() -> None:
     assert not reveals_unsolved_answer("x = 3.5", hint_ctx)
     assert not reveals_unsolved_answer("x - y = 2", hint_ctx)
     assert not reveals_unsolved_answer("x = 3", ctx(1, solved={"x"}))
+
+
+def test_one_unknown_steps_get_inverse_operation_hints_not_elimination() -> None:
+    ref = _QUESTIONS["q_leq_002"]
+    for step in ref.reference_steps[:2]:  # "Subtract 2x from both sides.", "Add 7 to ..."
+        hint_ctx = HintContext(1, ["x"], ref.final_answer, set(), step)
+        text = build_hint(hint_ctx).text
+        assert text.startswith("Inverse operations"), text
