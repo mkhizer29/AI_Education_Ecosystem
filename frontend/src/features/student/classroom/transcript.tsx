@@ -110,8 +110,14 @@ function Message({
   }
   const beats = beatsOf(message, playing ? playback?.bilingual : classroom.bilingual)
     .flatMap((b, i) => (b.speak ? [{ index: i, text: b.speak.text, language: b.language }] : []));
-  // While a turn plays, only what has been said so far.
-  const said = playing ? beats.filter((b) => b.index <= (playback?.beat ?? 0)) : beats;
+  // While a turn plays, only what has been said so far; a turn the student cut into shows what
+  // they had heard, until it carries on.
+  const held = classroom.held?.messageId === message.message_id ? classroom.held : null;
+  const said = playing
+    ? beats.filter((b) => b.index <= (playback?.beat ?? 0))
+    : held
+      ? beats.filter((b) => b.index <= held.beat)
+      : beats;
   const steps = message.whiteboard_actions?.length ?? 0;
   const speaking = message.tutor ? playing : narrator.speakingId === message.message_id;
   return (

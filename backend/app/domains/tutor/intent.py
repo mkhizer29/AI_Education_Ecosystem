@@ -130,3 +130,8 @@ def classify(
     if pending and found.has_math:
         return "answer"
     return "other"
+
+
+def asks_something(text: str) -> bool:
+    """True when the message contains a question ("wait, what is DNA?")."""
+    return bool(_QUESTION.search(text)) or "?" in text

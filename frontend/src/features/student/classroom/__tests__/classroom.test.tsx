@@ -312,6 +312,131 @@ describe("when things go wrong", () => {
   });
 });
 
+/** A two-beat turn: "Board A" is written in beat 0, "Board B" in beat 1, then the question. */
+function twoBeatTurn(q: TutorQuestion): ChatMessage {
+  const m = tutorMessage(q) as unknown as { message_id: string; whiteboard_actions: unknown[]; tutor: { events: unknown[] } };
+  m.whiteboard_actions = [
+    { type: "write_text", action_id: "wb_001", text: "Board A" },
+    { type: "write_text", action_id: "wb_002", text: "Board B" },
+  ];
+  m.tutor.events = [
+    { type: "speak", event_id: "ev_001", beat: 0, text: "Line one, the nucleus.", speech_text: "a", tone: "playful", gesture: "explain", pause_after_ms: 0 },
+    { type: "write_board", event_id: "ev_002", beat: 0, action_id: "wb_001", gesture: "write" },
+    { type: "speak", event_id: "ev_003", beat: 1, text: "Line two, the mitochondria.", speech_text: "b", tone: "playful", gesture: "explain", pause_after_ms: 0 },
+    { type: "write_board", event_id: "ev_004", beat: 1, action_id: "wb_002", gesture: "write" },
+    { type: "speak", event_id: "ev_005", beat: 2, text: "Over to you.", speech_text: "c", tone: "curious", gesture: "listen", pause_after_ms: 0 },
+    { type: "ask_question", event_id: "ev_006", question: q },
+    { type: "await_input", event_id: "ev_007", question_id: q.question_id, accepts: ["text", "voice"], placeholder: null, suggestions: [] },
+  ];
+  return m as unknown as ChatMessage;
+}
+
+function sideAnswer(resumes: { message_id: string; beat: number } | null): ChatMessage {
+  const m = tutorMessage(null, { move: "answer_question", resumes }) as unknown as { tutor: { events: unknown[] } };
+  m.tutor.events = [
+    { type: "speak", event_id: "ev_001", beat: 0, text: "DNA is the genetic material.", speech_text: "x", tone: "neutral", gesture: "explain", pause_after_ms: 0 },
+    { type: "speak", event_id: "ev_002", beat: 1, text: "Back to where we were.", speech_text: "y", tone: "neutral", gesture: "point", pause_after_ms: 0 },
+    { type: "await_input", event_id: "ev_003", question_id: null, accepts: ["text", "voice"], placeholder: null, suggestions: [] },
+  ];
+  return m as unknown as ChatMessage;
+}
+
+const boardText = () => document.querySelector("[data-board-root]")?.textContent ?? "";
+const ask = (text: string) => {
+  fireEvent.change(screen.getAllByRole("textbox", { name: "Message the AI instructor" })[0], { target: { value: text } });
+  return act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Send" })[0]));
+};
+
+describe("cutting in while the tutor talks", () => {
+  it("stops, answers, then carries on from the beat that was cut, never replaying the rest", async () => {
+    first = twoBeatTurn(question());
+    reply = () => ok({ student_message: student("what is DNA?"), instructor_message: sideAnswer({ message_id: first.message_id, beat: 0 }) });
+    await start();
+    expect(screen.getByTestId("subtitles").textContent).toContain("Line one, the nucleus.");
+    await ask("what is DNA?");
+    expect(sent()).toEqual([
+      expect.objectContaining({ text: "what is DNA?", interruption: { message_id: first.message_id, beat: 0 } }),
+    ]);
+    // The side answer plays; what the student hadn't reached yet stays off the board.
+    expect(screen.getByTestId("subtitles").textContent).toContain("DNA is the genetic material.");
+    expect(boardText()).not.toContain("Board B");
+    expect(screen.getByTestId("transcript").textContent).not.toContain("Line two"); // not heard yet
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Skip to the end" })));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 5)))); // the reply has ended
+    // Then the interrupted turn carries on from the cut beat.
+    expect(screen.getByTestId("subtitles").textContent).toContain("Line one, the nucleus.");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next part" })));
+    expect(screen.getByTestId("subtitles").textContent).toContain("Line two, the mitochondria.");
+    expect(sent()).toHaveLength(1);
+  });
+
+  it("drops the interrupted turn when the lesson has moved on", async () => {
+    first = twoBeatTurn(question());
+    reply = () => ok({ student_message: student("explain differently"), instructor_message: sideAnswer(null) });
+    await start();
+    await ask("explain it differently");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Skip to the end" })));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 5))));
+    expect(boardText()).toContain("Board B"); // nothing held back any more
+    expect(screen.queryByRole("button", { name: "Skip to the end" })).toBeNull(); // no stale replay
+  });
+
+  it("pauses as soon as the student starts typing, and 'wait' / 'carry on' need no round trip", async () => {
+    first = twoBeatTurn(question());
+    await start();
+    fireEvent.change(screen.getAllByRole("textbox", { name: "Message the AI instructor" })[0], { target: { value: "w" } });
+    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
+    await ask("carry on");
+    expect(screen.getByRole("button", { name: "Wait" })).toBeTruthy();
+    await ask("wait");
+    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
+    expect(sent()).toHaveLength(0);
+  });
+
+  it("hands-free: talking over the tutor cuts in, its own voice doesn't, and the words are sent", async () => {
+    const speech = installSpeechFakes();
+    try {
+      first = twoBeatTurn(question());
+      reply = () => ok({ student_message: student("hang on why"), instructor_message: sideAnswer({ message_id: first.message_id, beat: 0 }) });
+      await start();
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Hands-free" })));
+      expect(screen.getByRole("button", { name: "Hands-free" }).getAttribute("aria-pressed")).toBe("true");
+      const rec = FakeRecognition.last;
+      act(() => rec.result([["line one the nucleus", false]])); // the tutor heard through the speakers
+      expect(screen.getByRole("button", { name: "Wait" })).toBeTruthy();
+      act(() => rec.result([["hang on why", false]]));
+      expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy(); // stopped mid-beat
+      await act(async () => {
+        rec.result([["hang on why does it need DNA", true]]);
+        rec.end();
+      });
+      expect(sent()).toEqual([
+        expect.objectContaining({ text: "hang on why does it need DNA", input_mode: "voice", interruption: { message_id: first.message_id, beat: 0 } }),
+      ]);
+    } finally {
+      speech.uninstall();
+    }
+  });
+
+  it("hands-free falls back to typing when the microphone can't be used", async () => {
+    const speech = installSpeechFakes();
+    try {
+      await start();
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Hands-free" })));
+      await act(async () => {
+        FakeRecognition.last.error("not-allowed");
+        FakeRecognition.last.end();
+        await new Promise((r) => setTimeout(r, 5));
+      });
+      await act(async () => void (await new Promise((r) => setTimeout(r, 5))));
+      expect(screen.getAllByRole("alert").some((a) => /microphone isn't allowed\. You can type instead\./.test(a.textContent ?? ""))).toBe(true);
+      expect(screen.getByRole("button", { name: "Hands-free" }).getAttribute("aria-pressed")).toBe("false");
+    } finally {
+      speech.uninstall();
+    }
+  });
+});
+
 describe("continuing a saved lesson", () => {
   it("opens the session from the link on a device that never saw it, only for its own student", async () => {
     mocks.GET.mockImplementation((path: string) => (path.includes("/sessions/") ? ok(session([first])) : fail(503, "service_unavailable")));

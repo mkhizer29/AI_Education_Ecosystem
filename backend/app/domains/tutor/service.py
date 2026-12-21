@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.contracts.instructor import ChatMessage, StudentMessageResponse
 from app.contracts.tutor import (
+    Interruption,
     StudentLearningMemory,
     TutorPreferences,
     TutorSessionState,
@@ -93,8 +94,56 @@ def _next_position(db: Session, session_id: str) -> int:
     return 0 if last is None else last + 1
 
 
+def _interrupted(
+    db: Session, session_id: str, interruption: Interruption | None
+) -> tuple[dict[str, Any] | None, bool]:
+    """The turn the student really cut into, and whether they had already heard its question.
+
+    Valid targets: the latest tutor turn, or the turn it leads back into (after a cut-in, the
+    reply answers it and the classroom carries on with the original turn, which can be cut into
+    again). Cutting into such a reply still owes the rest of the original turn, so the result
+    then points at the original turn, at the beat the student had reached. Anything else (an
+    older turn, a beat that doesn't exist) is stale and ignored: a normal message."""
+    if interruption is None:
+        return None, True
+    latest = db.scalar(
+        select(LessonMessageRow)
+        .where(LessonMessageRow.session_id == session_id, LessonMessageRow.role == "instructor")
+        .order_by(LessonMessageRow.position.desc())
+        .limit(1)
+    )
+    latest_turn = db.get(TutorMessageTurnRow, latest.id) if latest else None
+    if latest is None or latest_turn is None:
+        return None, True
+    owed = latest_turn.turn.get("resumes")  # the original turn this reply leads back into
+    if interruption.message_id == latest.id and owed:
+        target = dict(owed)
+    elif interruption.message_id == latest.id or (
+        owed and interruption.message_id == owed["message_id"]
+    ):
+        target = interruption.model_dump(mode="json")
+    else:
+        logger.info("Ignored a stale interruption of %s", interruption.message_id)
+        return None, True
+    turn = db.get(TutorMessageTurnRow, target["message_id"])
+    events = (turn.turn.get("events") if turn else None) or []
+    beats = [e["beat"] for e in events if e.get("type") == "speak"]
+    if not beats or target["beat"] > max(beats):
+        return None, True
+    asked_at, last = None, None
+    for e in events:
+        if e.get("type") == "speak":
+            last = e["beat"]
+        elif e.get("type") == "ask_question":
+            asked_at = last
+    return target, asked_at is None or target["beat"] >= asked_at
+
+
 def _turn_contract(
-    plan: engine.TurnPlan, state: dict[str, Any], composed: compose.Composed
+    plan: engine.TurnPlan,
+    state: dict[str, Any],
+    composed: compose.Composed,
+    interruption: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     unit = engine.current_unit(state)
     assessment = None
@@ -141,6 +190,8 @@ def _turn_contract(
         "awaiting_question_id": (state.get("pending") or {}).get("question_id"),
         "assessment": assessment,
         "events": composed.events,
+        "interruption": interruption,
+        "resumes": interruption if interruption and plan.resume else None,
     }
     return TutorTurn.model_validate(turn).model_dump(mode="json")
 
@@ -241,6 +292,7 @@ def handle_message(
     settings: Settings,
     model_factory: Any,
     question_id: str | None = None,
+    interruption: Interruption | None = None,
 ) -> StudentMessageResponse:
     state_row = db.get(TutorSessionStateRow, session.id)
     assert state_row is not None
@@ -260,7 +312,16 @@ def handle_message(
             "The tutor has already moved on from that question.",
             {"id": session.id, "reason": "stale_question", "pending_question_id": pending_id},
         )
-    plan = engine.step(state, pack, session.id, text, now, answering=question_id is not None)
+    cut_in, heard = _interrupted(db, session.id, interruption)
+    plan = engine.step(
+        state,
+        pack,
+        session.id,
+        text,
+        now,
+        answering=question_id is not None,
+        interrupted_before_question=cut_in is not None and not heard,
+    )
     profile = memory.load(db, session.student_id, session.topic_id)
     data = memory.apply_turn(
         db,
@@ -297,7 +358,7 @@ def handle_message(
     instructor_row = _instructor_row(session.id, position + 1, composed, clock())
     db.add_all([student_row, instructor_row])
     db.flush()
-    turn = _turn_contract(plan, state, composed)
+    turn = _turn_contract(plan, state, composed, cut_in)
     db.add(TutorMessageTurnRow(message_id=instructor_row.id, session_id=session.id, turn=turn))
     state_row.state = state
     profile.data = data

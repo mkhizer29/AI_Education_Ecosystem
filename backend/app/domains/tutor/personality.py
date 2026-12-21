@@ -97,6 +97,8 @@ _add(
             "clarify": ["I'm not sure I caught your answer there."],
             "slow": ["Of course, we'll take it slower."],
             "fast": ["Love the confidence, let's pick up the pace."],
+            "resume": ["Okay!", "Got it."],
+            "wait": ["Of course, take a second."],
             "complete": [
                 "You did it, {name}! That's the whole lesson. I'm genuinely proud of you."
             ],
@@ -152,6 +154,8 @@ _add(
             "clarify": ["Was that an answer or a riddle?"],
             "slow": ["Slowing down. Dramatically."],
             "fast": ["Speed mode, activated. Don't trip."],
+            "resume": ["Noted. The show goes on.", "Heckler acknowledged."],
+            "wait": ["Fine, a dramatic pause."],
             "complete": ["Lesson cleared, {name}. That topic never stood a chance."],
         },
         bold_lines={
@@ -258,6 +262,8 @@ _add(
             "clarify": ["Wait, I missed that. Was that your answer?"],
             "slow": ["Slow-motion replay, coming up."],
             "fast": ["Fast-forward to the good part!"],
+            "resume": ["Okay okay, I hear you.", "Mm-hm, noted."],
+            "wait": ["Hold that thought, babe."],
             "complete": [
                 "Season finale, {name}! Every secret is out, and you cracked all of them."
             ],
@@ -332,6 +338,8 @@ _add(
             "clarify": ["I could not identify an answer in that."],
             "slow": ["Certainly. We will go more slowly."],
             "fast": ["Very well, we will move faster."],
+            "resume": ["Noted."],
+            "wait": ["Certainly."],
             "complete": ["Well done, {name}. You have completed the lesson."],
         },
         tone_correct="neutral",
@@ -377,6 +385,8 @@ _add(
             "clarify": ["Write it as you would on the exam paper."],
             "slow": ["Accuracy beats speed. Slowing down."],
             "fast": ["Good. Exam pace."],
+            "resume": ["Noted."],
+            "wait": ["Brief pause."],
             "complete": ["Topic complete, {name}. That's exam-ready method."],
         },
         tone_correct="neutral",

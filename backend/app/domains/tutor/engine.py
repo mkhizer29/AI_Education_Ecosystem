@@ -79,6 +79,7 @@ class TurnPlan:
     advanced_from: str | None = None  # unit just mastered
     completed: bool = False
     situation: str = "intro"  # personality line key
+    resume: bool = False  # carry on with the interrupted turn after this one (FYP-21)
     struggles: list[Struggle] = field(default_factory=list)
     events: list[dict[str, Any]] = field(default_factory=list)  # learning events to record
 
@@ -356,13 +357,20 @@ def step(
     now: datetime,
     *,
     answering: bool = False,
+    interrupted_before_question: bool = False,
 ) -> TurnPlan:
     """One student message. `answering` = submitted through the pending question's answer widget,
-    so the text is the answer even if it looks like something else ("Cells don't move on")."""
+    so the text is the answer even if it looks like something else ("Cells don't move on").
+    `interrupted_before_question` = the student cut in while the tutor was still explaining, before
+    it had asked its question (FYP-21)."""
     state["turn"] += 1
     pending = state.get("pending")
     fmt = pending["answer_format"] if pending else None
     variables = (pending or {}).get("variables") or ["x", "y"]
+    if interrupted_before_question and pending and not answering and not state.get("completed"):
+        plan = _interruption(state, text, variables)
+        if plan is not None:
+            return plan
     intent = intents.classify(text, fmt, variables, (pending or {}).get("choices") or [])
     if answering and pending and (fmt == "choice" or intent not in _WIDGET_REQUESTS):
         intent = "answer"
@@ -379,6 +387,38 @@ def step(
     else:
         plan = _without_pending(state, pack, session_id, text, intent, now)
     plan.intent = intent
+    return plan
+
+
+# Cut-ins that don't change where the lesson is: answer or acknowledge, then carry on.
+_RESUMABLE = {"ask_question", "other", "ready", "greeting", "slow_down", "speed_up", "wait"}
+
+
+def _interruption(state: dict[str, Any], text: str, variables: list[str]) -> TurnPlan | None:
+    """The student cut in mid-explanation, before hearing the question. Nothing they say is
+    marked as an answer to a question they haven't heard. A side question, a comment or a pace
+    change is dealt with briefly and the interrupted turn carries on from where it was cut
+    (`resume`); anything that changes the lesson ("explain it differently", "skip") is handled
+    the usual way (returns None) and the old turn is not resumed."""
+    intent = intents.classify(text, None, variables, [])
+    if intent == "wait" and intents.asks_something(text):  # "wait, what is DNA?" is a question
+        intent = "ask_question"
+    if intent == "dont_know":  # "I don't get it" while it's still being explained
+        intent = "ask_alternative"
+    if intent not in _RESUMABLE:
+        return None
+    if intent == "slow_down":
+        state["prefs"]["pace"] = "slower"
+    elif intent == "speed_up":
+        state["prefs"]["pace"] = "faster"
+    if intent in ("ask_question", "other"):
+        plan = TurnPlan(move="answer_question", stage=state["stage"], situation="question")
+    else:
+        situation = {"slow_down": "slow", "speed_up": "fast", "wait": "wait"}.get(intent, "resume")
+        plan = TurnPlan(move="resume", stage=state["stage"], situation=situation)
+    plan.ask, plan.resume, plan.intent = False, True, intent
+    plan.events.append({"kind": "interruption", "unit_id": current_unit(state)["unit_id"],
+                        "detail": {"intent": intent, "text": text[:300]}})  # fmt: skip
     return plan
 
 

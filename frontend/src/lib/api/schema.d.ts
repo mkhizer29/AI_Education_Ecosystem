@@ -1713,6 +1713,21 @@ export interface components {
              */
             value: string;
         };
+        /**
+         * Interruption
+         * @description Where the student cut the tutor off: the instructor message being played and the beat
+         *     being said (0-based `SpeakEvent.beat`).
+         */
+        Interruption: {
+            /** Beat */
+            beat: number;
+            /**
+             * Message Id
+             * @description Prefixed identifier: `msg_...` (lowercase letters, digits, _).
+             * @example msg_8c21d0f4a9b34e17
+             */
+            message_id: string;
+        };
         /** LearningObjective */
         LearningObjective: {
             /**
@@ -3028,6 +3043,8 @@ export interface components {
              * @enum {string}
              */
             input_mode: "text" | "voice";
+            /** @description Adaptive mode: sent while the tutor was still presenting a turn (the student cut in). Ignored unless it names the session's latest tutor turn. */
+            interruption?: components["schemas"]["Interruption"] | null;
             /**
              * Question Id
              * @description Adaptive mode: set when the text is an answer submitted through the answer widget of this question. 409 `conflict` when the tutor has already moved on from it.
@@ -3688,6 +3705,8 @@ export interface components {
             concept_id?: string | null;
             /** Events */
             events: (components["schemas"]["SpeakEvent"] | components["schemas"]["WriteBoardEvent"] | components["schemas"]["HighlightEvent"] | components["schemas"]["PlotGraphEvent"] | components["schemas"]["DrawDiagramEvent"] | components["schemas"]["ClearBoardEvent"] | components["schemas"]["FeedbackEvent"] | components["schemas"]["HintEvent"] | components["schemas"]["AskQuestionEvent"] | components["schemas"]["AwaitInputEvent"])[];
+            /** @description The turn the student interrupted to say this, if any. */
+            interruption?: components["schemas"]["Interruption"] | null;
             /**
              * Lesson State
              * @description Where the lesson stops after this turn.
@@ -3708,7 +3727,7 @@ export interface components {
              * Move
              * @enum {string}
              */
-            move: "introduce" | "teach" | "praise_advance" | "praise_practice" | "targeted_feedback" | "hint" | "reteach" | "worked_step" | "answer_question" | "clarify" | "complete" | "example" | "pause" | "skip";
+            move: "introduce" | "teach" | "praise_advance" | "praise_practice" | "targeted_feedback" | "hint" | "reteach" | "worked_step" | "answer_question" | "clarify" | "complete" | "example" | "pause" | "skip" | "resume";
             /**
              * Personality
              * @enum {string}
@@ -3725,6 +3744,8 @@ export interface components {
              * @enum {string}
              */
             rendered_by: "llm" | "offline";
+            /** @description After playing this turn, carry on with the interrupted turn from this beat (its earlier beats were heard; replaying them would be stale). Null: the lesson moved on and the interrupted turn must not be resumed. */
+            resumes?: components["schemas"]["Interruption"] | null;
             /**
              * Stage
              * @enum {string}

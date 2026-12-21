@@ -2581,6 +2581,34 @@
         "title": "InteractionTarget",
         "type": "object"
       },
+      "Interruption": {
+        "additionalProperties": false,
+        "description": "Where the student cut the tutor off: the instructor message being played and the beat\nbeing said (0-based `SpeakEvent.beat`).",
+        "properties": {
+          "beat": {
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Beat",
+            "type": "integer"
+          },
+          "message_id": {
+            "description": "Prefixed identifier: `msg_...` (lowercase letters, digits, _).",
+            "examples": [
+              "msg_8c21d0f4a9b34e17"
+            ],
+            "maxLength": 80,
+            "pattern": "^msg_[a-z0-9_]+$",
+            "title": "Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id",
+          "beat"
+        ],
+        "title": "Interruption",
+        "type": "object"
+      },
       "LearningObjective": {
         "additionalProperties": false,
         "properties": {
@@ -5821,6 +5849,17 @@
             "title": "Input Mode",
             "type": "string"
           },
+          "interruption": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interruption"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Adaptive mode: sent while the tutor was still presenting a turn (the student cut in). Ignored unless it names the session's latest tutor turn."
+          },
           "question_id": {
             "anyOf": [
               {
@@ -7516,6 +7555,17 @@
             "title": "Events",
             "type": "array"
           },
+          "interruption": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interruption"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The turn the student interrupted to say this, if any."
+          },
           "lesson_state": {
             "description": "Where the lesson stops after this turn.",
             "enum": [
@@ -7571,7 +7621,8 @@
               "complete",
               "example",
               "pause",
-              "skip"
+              "skip",
+              "resume"
             ],
             "title": "Move",
             "type": "string"
@@ -7604,6 +7655,17 @@
             ],
             "title": "Rendered By",
             "type": "string"
+          },
+          "resumes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interruption"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "After playing this turn, carry on with the interrupted turn from this beat (its earlier beats were heard; replaying them would be stale). Null: the lesson moved on and the interrupted turn must not be resumed."
           },
           "stage": {
             "enum": [
