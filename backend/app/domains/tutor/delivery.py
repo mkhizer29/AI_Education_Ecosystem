@@ -31,6 +31,7 @@ class Delivery:
 DELIVERY: dict[str, Delivery] = {
     "supportive_friend": Delivery(
         leads={
+            "resume": ["Okay, back to where we were.", "Right, let's pick up where we left off."],
             "hook": [
                 "Let me start with a little picture.",
                 "Here's something to think about first.",
@@ -115,6 +116,7 @@ DELIVERY: dict[str, Delivery] = {
     ),
     "playful_savage": Delivery(
         leads={
+            "resume": ["Anyway. Where was I? Ah yes.", "Back to the main event."],
             "hook": [
                 "Right, dramatic opening. Cue the music.",
                 "Gather round, this one's a good one.",
@@ -216,6 +218,7 @@ DELIVERY: dict[str, Delivery] = {
     ),
     "juicy_gossip": Delivery(
         leads={
+            "resume": ["Okay, so, back to the story.", "Anyway, where was I? Oh yes."],
             "hook": [
                 "Okay, you need to hear this.",
                 "Okay, come closer, because you are not ready for this story.",
@@ -318,6 +321,7 @@ DELIVERY: dict[str, Delivery] = {
     ),
     "professional_teacher": Delivery(
         leads={
+            "resume": ["Let us return to where we were."],
             "hook": ["Let us begin with the context."],
             "agenda": ["The lesson has the following parts."],
             "explain": [
@@ -358,6 +362,7 @@ DELIVERY: dict[str, Delivery] = {
     ),
     "exam_focused": Delivery(
         leads={
+            "resume": ["Back to the syllabus point."],
             "hook": ["This comes up in papers, so here's why it matters."],
             "agenda": ["Today's syllabus points, in order."],
             "explain": [

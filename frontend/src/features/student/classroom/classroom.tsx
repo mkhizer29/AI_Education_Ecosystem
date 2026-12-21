@@ -65,7 +65,14 @@ export function ClassroomView({
   const [notes, setNotes] = useState(false);
 
   const { playback, player } = classroom;
-  const timeline = useMemo(() => buildTimeline(session.messages), [session.messages]);
+  const { held } = classroom;
+  const timeline = useMemo(() => {
+    const all = buildTimeline(session.messages);
+    if (!held) return all;
+    // A turn the student cut into keeps its unseen board items hidden until it carries on.
+    const seen = new Set(held.revealed.map((id) => `${held.messageId}:${id}`));
+    return all.filter((op) => op.messageId !== held.messageId || seen.has(op.key));
+  }, [session.messages, held]);
   // While the tutor plays a turn, the board shows only what it has written so far. The student
   // can take over (step through the board) without stopping the voice.
   const [released, setReleased] = useState<string | null>(null);

@@ -149,6 +149,8 @@ export function useLessonSession(
     inputMode: InputMode = "text",
     /** Set when the text was submitted through this question's answer widget. */
     questionId?: string | null,
+    /** Set when the student cut in while the tutor was presenting this turn (FYP-21). */
+    interruption?: { message_id: string; beat: number } | null,
   ): Promise<ChatMessage | null> {
     if (state.status !== "active" || inFlight.current) return null;
     inFlight.current = true;
@@ -163,6 +165,7 @@ export function useLessonSession(
             text,
             input_mode: inputMode,
             ...(questionId ? { question_id: questionId } : {}),
+            ...(interruption ? { interruption } : {}),
           },
         }),
       );

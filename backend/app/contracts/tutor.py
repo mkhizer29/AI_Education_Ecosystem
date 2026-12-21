@@ -22,6 +22,7 @@ from app.contracts.common import (
     ConceptId,
     Confidence,
     ContractModel,
+    MessageId,
     MisconceptionId,
     ObjectiveId,
     SessionId,
@@ -79,6 +80,7 @@ TutorMove = Literal[
     "example",
     "pause",
     "skip",
+    "resume",
 ]
 Tone = Literal["neutral", "encouraging", "celebrating", "playful", "serious", "curious"]
 Gesture = Literal[
@@ -353,6 +355,14 @@ TutorEvent = Annotated[
 ]
 
 
+class Interruption(ContractModel):
+    """Where the student cut the tutor off: the instructor message being played and the beat
+    being said (0-based `SpeakEvent.beat`)."""
+
+    message_id: MessageId
+    beat: int = Field(ge=0, le=200)
+
+
 class TutorTurn(ContractModel):
     """Attached to every instructor message of an adaptive session (`ChatMessage.tutor`)."""
 
@@ -381,6 +391,15 @@ class TutorTurn(ContractModel):
     awaiting_question_id: TutorQuestionId | None = None
     assessment: TutorAssessment | None = None
     events: list[TutorEvent]
+    interruption: Interruption | None = Field(
+        default=None, description="The turn the student interrupted to say this, if any."
+    )
+    resumes: Interruption | None = Field(
+        default=None,
+        description="After playing this turn, carry on with the interrupted turn from this beat "
+        "(its earlier beats were heard; replaying them would be stale). Null: the lesson moved on "
+        "and the interrupted turn must not be resumed.",
+    )
 
 
 # --- Session state -----------------------------------------------------------------------------

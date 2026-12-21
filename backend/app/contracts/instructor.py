@@ -25,6 +25,7 @@ from app.contracts.common import (
     WhiteboardActionId,
 )
 from app.contracts.tutor import (
+    Interruption,
     TutorMode,
     TutorPreferences,
     TutorQuestionId,
@@ -271,6 +272,11 @@ class StudentMessageRequest(ContractModel):
         default=None,
         description="Adaptive mode: set when the text is an answer submitted through the answer "
         "widget of this question. 409 `conflict` when the tutor has already moved on from it.",
+    )
+    interruption: Interruption | None = Field(
+        default=None,
+        description="Adaptive mode: sent while the tutor was still presenting a turn (the student "
+        "cut in). Ignored unless it names the session's latest tutor turn.",
     )
 
 

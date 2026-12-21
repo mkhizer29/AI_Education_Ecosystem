@@ -65,6 +65,25 @@ export function ControlBar({ classroom, children }: { classroom: Classroom; chil
             <span className="bg-accent" style={{ width: `${((playback.beat + 1) / playback.beats) * 100}%` }} />
           </span>
         )}
+        {classroom.handsFree && (
+          <span className="inline-flex items-center gap-1.5 text-red-700 dark:text-red-300">
+            <span aria-hidden className="size-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" />
+            Listening: just talk to cut in
+          </span>
+        )}
+        {classroom.latency !== null && (
+          <span title="From your words to the tutor's first word" data-testid="reply-latency">
+            Replied in {(classroom.latency / 1000).toFixed(1)} s
+          </span>
+        )}
+        {classroom.voiceNotice && (
+          <span role="alert" className="text-amber-800 dark:text-amber-200">
+            {classroom.voiceNotice}{" "}
+            <button type="button" onClick={classroom.dismissVoiceNotice} className="font-medium underline">
+              OK
+            </button>
+          </span>
+        )}
         {narrator.failing && (
           <span className="truncate">The natural voice isn&apos;t responding: lines are shown as text. Choose Smooth voice in Your tutor → Voice.</span>
         )}
@@ -103,6 +122,22 @@ export function ControlBar({ classroom, children }: { classroom: Classroom; chil
             </IconButton>
           )
         )}
+        <button
+          type="button"
+          aria-pressed={classroom.handsFree}
+          disabled={!classroom.active || !classroom.recognition.supported}
+          title={
+            classroom.recognition.supported
+              ? "Keep the microphone on: talk any time, even while the tutor is speaking, to cut in"
+              : "Voice input isn't supported in this browser"
+          }
+          onClick={() => classroom.setHandsFree(!classroom.handsFree)}
+          className={`rounded-md px-2 py-1 text-xs font-medium disabled:opacity-40 ${
+            classroom.handsFree ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300" : "text-muted hover:bg-border/50 hover:text-foreground"
+          }`}
+        >
+          Hands-free
+        </button>
         <IconButton
           label={classroom.autoSpeak ? "Mute the tutor" : "Turn the tutor's voice on"}
           pressed={classroom.autoSpeak}

@@ -83,7 +83,7 @@ GESTURE = {
     "introduce": "wave", "praise_advance": "celebrate", "praise_practice": "celebrate",
     "targeted_feedback": "encourage", "hint": "think", "reteach": "explain",
     "worked_step": "encourage", "answer_question": "explain", "clarify": "listen",
-    "teach": "explain", "complete": "celebrate",
+    "teach": "explain", "complete": "celebrate", "resume": "listen",
 }  # fmt: skip
 
 
@@ -366,6 +366,11 @@ def _directive(
         after.append("ask the student a question and wait")
     if after:
         lines.append("- Right after your words the engine will " + ", then ".join(after) + ".")
+    if plan.resume:
+        lines.append(
+            "- The student cut in while you were still explaining. Deal with it briefly; right "
+            "after your words the explanation carries on from where it stopped, so don't repeat it."
+        )
     if plan.move == "answer_question":
         lines.append(
             f"Answer the student's latest message helpfully in at most {words} words, using "
@@ -715,6 +720,12 @@ def compose(
             recap = _recap(state)
             b.speak(recap, to_speech(recap), "celebrate", "celebrating", "recap")
 
+    if plan.resume:
+        # Cut in mid-explanation: after dealing with it, lead back into the interrupted turn,
+        # which the classroom then carries on from the beat that was cut (FYP-21).
+        back = lead_in("resume") or "Back to where we were."
+        b.speak(back, to_speech(back), "point", role="resume")
+
     question_id = None
     if plan.ask and state.get("pending"):
         pending = state["pending"]
@@ -756,9 +767,9 @@ def compose(
     opening_text, opening_speech = rendered.opening or (fallback, to_speech(fallback))
     if plan.move == "answer_question" and rendered.opening is None:
         unit = current_unit(state)
+        answer = offline_answer(pack, student_text or "") or pack.teaching_notes(unit["unit_id"])
         opening_text = (
-            f"{fallback} {pack.teaching_notes(unit['unit_id'])} If that still feels "
-            "fuzzy, ask me to explain it another way."
+            f"{fallback} {answer} If that still feels fuzzy, ask me to explain it another way."
         ).strip()
         opening_speech = to_speech(opening_text)
     if opening is not None:
@@ -794,6 +805,40 @@ def compose(
         events=b.events,
         rendered_by="llm" if rendered.opening or retold else "offline",
     )
+
+
+_ASKING_WORDS = {
+    "what", "whats", "why", "how", "when", "where", "which", "who", "does", "do", "is", "are",
+    "the", "a", "an", "of", "in", "it", "its", "that", "this", "mean", "means", "meaning", "can",
+    "you", "explain", "tell", "me", "about", "again", "wait", "please", "so", "and", "to", "for",
+    "was", "were", "be", "did", "there", "they", "them", "i", "dont", "understand", "get",
+}  # fmt: skip
+
+
+def offline_answer(pack: TopicPack, question: str, most: int = 2) -> str | None:
+    """Answer a side question from the lesson's own checked sentences: the ones sharing the most
+    content words with the question (key points first on a tie). None when nothing matches, so
+    nothing unrelated is said with confidence."""
+    facts = getattr(pack, "facts", None)
+    if not callable(facts):
+        return None
+    words = {narration._stem(w) for w in re.findall(r"[a-z]{2,}", question.lower())
+             if w not in _ASKING_WORDS}  # fmt: skip
+    if not words:
+        return None
+    scored = []
+    for i, fact in enumerate(facts()):
+        have = {narration._stem(w) for w in re.findall(r"[a-z]{2,}", fact.lower())}
+        hits = len(words & have)
+        if hits:
+            scored.append((-hits, i, fact.strip()))
+    if not scored:
+        return None
+    best = sorted(scored)[:most]
+    top = best[0][0]
+    chosen = [f for score, _, f in best if score == top or len(best) == 1][:most]
+    text = " ".join(f if f.endswith((".", "!", "?")) else f + "." for f in chosen)
+    return text[:400]
 
 
 def _one_line(prompt: str) -> str:

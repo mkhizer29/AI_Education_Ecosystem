@@ -351,6 +351,49 @@ type your own notes (watch "Saved"). Go home: the lesson card shows Part 1 of 3.
 link in a private window: the same question and board come back. Tests:
 `backend/tests/test_notebook.py`, `frontend/src/features/student/notebook/__tests__/`.
 
+## Interrupting the tutor (FYP-21)
+
+A student can cut in at any time, typing or talking, and the tutor behaves like a teacher who
+was interrupted: it stops at once, deals with it, then picks up where it left off.
+
+* **Stopping.** Typing in the ask box while the tutor talks pauses it straight away. In
+  **Hands-free** (control bar) the microphone stays open while the tutor speaks; as soon as two
+  or more words are heard that aren't the tutor's own line (its voice coming back through the
+  speakers is filtered out), it stops mid-sentence.
+* **Playback words never reach the server.** "wait", "carry on", "say that again" while a turn
+  plays pause, resume or repeat it locally (`classroom/interruption.ts`).
+* **The cut-in.** Anything else is sent with `StudentMessageRequest.interruption`
+  (`{message_id, beat}`: the turn and the beat being said). The server only accepts it for the
+  latest tutor turn, or the turn a side answer leads back into; anything else is stale and the
+  message is handled normally (`TutorTurn.interruption` is then null).
+* **Dealing with it.** Before the turn has asked its question, nothing said is marked as an
+  answer to a question the student hasn't heard. A side question is answered (by the model, or
+  without one from the lesson's own checked sentences, never invented), a pace change ("slower")
+  is applied, a comment is acknowledged, each in the personality's words, ending with its own
+  "back to where we were" line. `TutorTurn.resumes` = `{message_id, beat}`.
+* **Carrying on, nothing stale.** After that reply, the classroom plays the interrupted turn from
+  the beat that was cut, not from the start. Until then its unseen board items and transcript lines
+  stay hidden. If the cut-in changed the lesson (an answer once the question was heard, "explain
+  it differently", skip), `resumes` is null and the old turn is not replayed. Cutting into the
+  side answer, or into the resumed turn, keeps the place.
+* **Fallback to text.** If the microphone is blocked, missing or speech recognition loses its
+  connection, Hands-free switches itself off and says so ("You can type instead"). A voice line
+  that can't be played is shown as text (see speech.md).
+* **Latency.** The control bar shows the time from the student's words (or Send) to the tutor's
+  first word of the reply ("Replied in 1.4 s").
+* Interruptions are recorded as `interruption` learning events.
+
+Demo: start the cell lesson; while it is drawing the cell, type "wait, what is DNA?" and press
+Send. The tutor stops, answers from the lesson, says "Okay, back to where we were." and carries
+on from the sentence that was cut; the parts not yet drawn appear only then. Type "wait" while it
+talks (it pauses with no reply), then "carry on". With Hands-free on (Chrome or Edge), just start
+talking while it speaks. Tests: `backend/tests/test_tutor_interruptions.py`,
+`frontend/src/features/student/classroom/__tests__/interruption.test.ts` and the "cutting in"
+section of `classroom.test.tsx`.
+
+Not streaming: replies are produced whole and voiced clip by clip (Kokoro) or by the browser, so
+"full duplex" here means listening while speaking and cutting in, not streamed audio both ways.
+
 ## Known limits
 
 * Coverage varies by topic. Simultaneous equations has a dedicated pack and several lessons have

@@ -546,6 +546,18 @@ class BlueprintPack:
             return None
         return concept.examples[index % len(concept.examples)].explanation()
 
+    def facts(self) -> list[str]:
+        """Every checked sentence the lesson teaches (key points first), to answer side
+        questions from when no language model is available."""
+        out: list[str] = []
+        for c in self.blueprint.concepts:
+            out += list(c.key_points)
+            for block in [c.explain, c.alternative, *c.examples]:
+                if block is not None:
+                    out += [x for x in _SENTENCE.split(block.text) if x.strip()]
+        out += [x for x in _SENTENCE.split(self.blueprint.recap.text) if x.strip()]
+        return out
+
     def agenda(self) -> Explanation:
         """What we'll cover, said and written as the first notes ("Today's lesson", 1., 2.)."""
         titles = [c.title for c in self.blueprint.concepts]
