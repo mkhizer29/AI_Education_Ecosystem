@@ -1,0 +1,68 @@
+{
+  "contract": "LessonCoverage",
+  "description": "Missing transcript evidence, which is not a suspected gap.",
+  "example": {
+    "recording_id": "rec_9e8d7c6b5a493827",
+    "status": "ready",
+    "error": null,
+    "plan": {
+      "recording_id": "rec_9e8d7c6b5a493827",
+      "source": "topic",
+      "updated_at": null,
+      "objectives": [
+        {
+          "key": "O1",
+          "objective_id": "obj_sle_scale_to_eliminate",
+          "text": "Multiply one equation by a constant so that a variable can be eliminated."
+        },
+        {
+          "key": "O2",
+          "objective_id": "obj_sle_solve_elimination",
+          "text": "Solve a pair of simultaneous linear equations in two unknowns using the elimination method."
+        },
+        {
+          "key": "O3",
+          "objective_id": "obj_sle_verify_solution",
+          "text": "Check a solution by substituting it into both original equations."
+        }
+      ]
+    },
+    "stale": false,
+    "report": {
+      "objectives": [
+        {
+          "key": "O3",
+          "objective_id": "obj_sle_verify_solution",
+          "text": "Check a solution by substituting it into both original equations.",
+          "status": "insufficient_evidence",
+          "explanation": "The transcript can't show this: many lines are hard to hear.",
+          "event_ids": [],
+          "evidence": [],
+          "unclear_evidence": [
+            {
+              "recording_id": "rec_9e8d7c6b5a493827",
+              "segment_id": "seg_rec_9e8d7c6b5a493827_0031",
+              "start_ms": 200000,
+              "end_ms": 205000,
+              "quote": null
+            }
+          ],
+          "question_ids": []
+        }
+      ],
+      "events": [],
+      "transcript": {
+        "reliable": false,
+        "limits": [
+          "unclear_speech",
+          "no_moments_found"
+        ],
+        "line_count": 40,
+        "unclear_line_count": 25,
+        "longest_gap_ms": 4000
+      },
+      "disclaimer": "Made from this recording's automated transcript, which can contain errors.",
+      "generated_at": "2026-12-01T10:00:00Z"
+    }
+  }
+}

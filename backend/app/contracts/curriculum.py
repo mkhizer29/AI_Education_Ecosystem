@@ -64,6 +64,10 @@ class Concept(ContractModel):
     topic_id: TopicId
     name: str
     description: str
+    prerequisite_concept_ids: list[ConceptId] = Field(
+        default_factory=list,
+        description="Concepts a student needs first (may be in another topic). Acyclic.",
+    )
 
 
 class Misconception(ContractModel):
@@ -169,6 +173,13 @@ class KnownMistake(ContractModel):
 class QuestionReference(ContractModel):
     """Server-side only (checker, hints, seed data). Must not be sent to the student UI."""
 
+    given_equations: list[str] = Field(
+        default_factory=list,
+        description="The question's equations in `plain` format, e.g. ['2*x + y = 7', "
+        "'x - y = 2']. "
+        "Starting points for misconception rules (A05). Seed content must set it; empty only "
+        "in databases seeded before A05 (rules then use the student's own steps).",
+    )
     final_answer: dict[str, str] = Field(description="Variable → value, e.g. {'x': '3'}.")
     reference_steps: list[ReferenceStep]
     known_mistakes: list[KnownMistake]

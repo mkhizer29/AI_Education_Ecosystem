@@ -100,3 +100,16 @@ class QuestionRow(Base):
     source: Mapped[dict[str, Any]] = mapped_column(JSON)
     # Server-side only: final answer, reference steps, known mistakes (QuestionReference).
     reference: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+# --- Additive (A03 slice for A04-A06). New table only: create_all() adds it to an existing
+# database, but the prerequisite content arrives only with `npm run seed` (reset).
+
+
+class ConceptPrerequisiteRow(Base):
+    """`concept_id` needs `prerequisite_id` first. Edges may cross topics; the graph is acyclic."""
+
+    __tablename__ = "concept_prerequisites"
+
+    concept_id: Mapped[str] = mapped_column(ForeignKey("concepts.id"), primary_key=True)
+    prerequisite_id: Mapped[str] = mapped_column(ForeignKey("concepts.id"), primary_key=True)

@@ -1,0 +1,28 @@
+{
+  "contract": "LibraryDocument",
+  "description": "A scan without text: the file is kept and can be opened.",
+  "example": {
+    "document_id": "doc_6f5e4d3c2b1a0918",
+    "teacher_id": "tch_demo_khan",
+    "class_id": "cls_demo_grade10",
+    "topic_id": null,
+    "topic_source": null,
+    "category": "other",
+    "category_source": "auto",
+    "title": "Scanned notes",
+    "original_filename": "scan.pdf",
+    "format": "pdf",
+    "content_type": "application/pdf",
+    "size_bytes": 184320,
+    "status": "failed",
+    "error": {
+      "code": "no_text_found",
+      "message": "No readable text was found in this file. It may be a scan or contain only images; text in images can't be read yet."
+    },
+    "locator_type": "page",
+    "unit_count": null,
+    "key_terms": [],
+    "created_at": "2026-12-01T09:00:00Z",
+    "updated_at": "2026-12-01T09:00:02Z"
+  }
+}

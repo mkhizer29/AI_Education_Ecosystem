@@ -1,0 +1,61 @@
+{
+  "contract": "InstructionalDecision",
+  "description": "A06 decision after a prerequisite mistake (-y = 2 + 3 from 3 - y = 2) during q_sle_001, with the inputs the policy saw.",
+  "example": {
+    "decision_id": "dec_63e8e8ec76b548f1",
+    "student_id": "stu_demo_ali",
+    "topic_id": "topic_simultaneous_linear_equations",
+    "session_id": null,
+    "action": "prerequisite_lesson",
+    "rule": "prerequisite_gap",
+    "reason": "Misconception 'misc_leq_term_moved_without_sign_change' (1x) belongs to prerequisite concept 'concept_leq_inverse_operations'; reteach it before continuing.",
+    "concept_id": "concept_leq_inverse_operations",
+    "misconception_id": "misc_leq_term_moved_without_sign_change",
+    "lesson_id": "lesson_leq_inverse_operations",
+    "question_ids": [],
+    "next_topic_id": null,
+    "inputs": {
+      "concepts": [
+        {
+          "concept_id": "concept_sle_back_substitution",
+          "is_prerequisite": false,
+          "status": "not_assessed",
+          "p_known": 0.3,
+          "evidence_count": 0
+        },
+        {
+          "concept_id": "concept_sle_elimination",
+          "is_prerequisite": false,
+          "status": "not_assessed",
+          "p_known": 0.3,
+          "evidence_count": 0
+        },
+        {
+          "concept_id": "concept_sle_scaling",
+          "is_prerequisite": false,
+          "status": "not_assessed",
+          "p_known": 0.3,
+          "evidence_count": 0
+        },
+        {
+          "concept_id": "concept_leq_inverse_operations",
+          "is_prerequisite": true,
+          "status": "uncertain",
+          "p_known": 0.1932,
+          "evidence_count": 1
+        }
+      ],
+      "active_misconceptions": [
+        {
+          "misconception_id": "misc_leq_term_moved_without_sign_change",
+          "concept_id": "concept_leq_inverse_operations",
+          "occurrences": 1
+        }
+      ],
+      "recent_actions": []
+    },
+    "policy_version": "a06-rules-v1",
+    "mastery_model_version": "a04-bkt-v1",
+    "created_at": "2026-12-01T20:38:10.486621Z"
+  }
+}

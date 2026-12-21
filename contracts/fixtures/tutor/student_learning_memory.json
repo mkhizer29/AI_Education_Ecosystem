@@ -1,0 +1,103 @@
+{
+  "contract": "StudentLearningMemory",
+  "description": "What the tutor remembers about a student on a topic.",
+  "example": {
+    "student_id": "stu_demo_ali",
+    "topic_id": "topic_simultaneous_linear_equations",
+    "concepts": [
+      {
+        "unit_id": "unit_sle_solution_meaning",
+        "title": "What a solution means",
+        "concept_id": null,
+        "mastery": 0.25,
+        "status": "not_started",
+        "evidence_count": 0
+      },
+      {
+        "unit_id": "unit_sle_eliminate_by_adding",
+        "title": "Eliminate by adding",
+        "concept_id": "concept_sle_elimination",
+        "mastery": 0.25,
+        "status": "not_started",
+        "evidence_count": 0
+      },
+      {
+        "unit_id": "unit_sle_back_substitution",
+        "title": "Back-substitution",
+        "concept_id": "concept_sle_back_substitution",
+        "mastery": 0.25,
+        "status": "not_started",
+        "evidence_count": 0
+      },
+      {
+        "unit_id": "unit_sle_eliminate_by_subtracting",
+        "title": "Eliminate by subtracting",
+        "concept_id": "concept_sle_elimination",
+        "mastery": 0.25,
+        "status": "not_started",
+        "evidence_count": 0
+      },
+      {
+        "unit_id": "unit_sle_scaling",
+        "title": "Scaling an equation",
+        "concept_id": "concept_sle_scaling",
+        "mastery": 0.5698,
+        "status": "developing",
+        "evidence_count": 2
+      },
+      {
+        "unit_id": "unit_sle_full_solve",
+        "title": "Solve a pair from start to finish",
+        "concept_id": "concept_sle_elimination",
+        "mastery": 0.25,
+        "status": "not_started",
+        "evidence_count": 0
+      }
+    ],
+    "weak_unit_ids": [
+      "unit_sle_scaling"
+    ],
+    "misconceptions": [
+      {
+        "misconception_id": "misc_sle_partial_scaling",
+        "label": "Scales only some terms",
+        "concept_id": "concept_sle_scaling",
+        "occurrences": 1,
+        "last_seen_at": "2026-11-30T08:52:34Z",
+        "resolved": false,
+        "examples": [
+          "6x + 6y = 27"
+        ]
+      }
+    ],
+    "recent_incorrect_answers": [
+      {
+        "unit_id": "unit_sle_scaling",
+        "question": "Multiply every term of $3x + 3y = 27$ by $2$. Write the new equation.",
+        "student_answer": "6x + 6y = 27",
+        "verdict": "incorrect",
+        "misconception_id": "misc_sle_partial_scaling",
+        "diagnosis": "partial_scaling",
+        "answered_at": "2026-11-30T08:52:34Z"
+      }
+    ],
+    "pace": {
+      "label": "unknown",
+      "avg_response_seconds": 70.0,
+      "avg_attempts_per_question": 2.0,
+      "questions_answered": 2
+    },
+    "teaching_style": {
+      "chosen": null,
+      "inferred": null,
+      "effectiveness": [],
+      "personality": "playful_savage"
+    },
+    "questions_answered": 2,
+    "correct_answers": 1,
+    "hints_used": 1,
+    "alternative_explanations_requested": 0,
+    "sessions_count": 1,
+    "updated_at": "2026-11-30T08:53:04Z"
+  }
+}

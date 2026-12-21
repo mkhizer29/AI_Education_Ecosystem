@@ -10,6 +10,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.contracts.common import ErrorBody, ErrorCode, ErrorResponse
@@ -45,9 +46,6 @@ PROTOTYPE_ISSUES: dict[str, tuple[str, str]] = {
     "P08": ("Khizer", "Implement transcription and teaching summaries"),
     "P09": ("Khizer", "Build teacher virtual TA Q&A over recordings"),
     "P10": ("Khizer", "Build basic teaching feedback and class insights"),
-    "P13": ("Kabeer", "Implement typed mathematical step checking"),
-    "P14": ("Kabeer", "Implement progressive AI hint generation"),
-    "P15": ("Kabeer", "Store student attempts, weaknesses and revision assignments"),
 }
 
 
@@ -70,6 +68,7 @@ def _envelope(status: int, code: ErrorCode, message: str, details: dict | None) 
 
 _HTTP_CODES: dict[int, ErrorCode] = {
     400: "bad_request",
+    403: "forbidden",
     404: "not_found",
     405: "bad_request",
     409: "conflict",
@@ -96,6 +95,19 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def _http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
         code = _HTTP_CODES.get(exc.status_code, "bad_request")
         return _envelope(exc.status_code, code, str(exc.detail), None)
+
+    @app.exception_handler(OperationalError)
+    async def _database_error(_: Request, exc: OperationalError) -> JSONResponse:
+        if "locked" in str(exc.orig).lower() or "busy" in str(exc.orig).lower():
+            logger.warning("Database busy; asked the client to retry")
+            return _envelope(
+                503,
+                "service_unavailable",
+                "The server is busy right now. Please try again in a moment.",
+                {"reason": "database_busy", "retry_after_seconds": 2},
+            )
+        logger.exception("Database error", exc_info=exc)
+        return _envelope(500, "internal_error", "An unexpected error occurred.", None)
 
     @app.exception_handler(Exception)
     async def _unhandled(_: Request, exc: Exception) -> JSONResponse:

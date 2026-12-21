@@ -1,0 +1,141 @@
+{
+  "contract": "StudentMessageResponse",
+  "description": "A wrong answer: feedback names the misconception (partial scaling), a level-1 hint, and the same question is asked again.",
+  "example": {
+    "student_message": {
+      "message_id": "msg_efee2d917cd7427b",
+      "session_id": "ses_9aa7c14c309846f4",
+      "role": "student",
+      "text": "6x + 6y = 27",
+      "input_mode": "text",
+      "speech_text": null,
+      "whiteboard_actions": [],
+      "tutor": null,
+      "created_at": "2026-11-30T08:52:34Z"
+    },
+    "instructor_message": {
+      "message_id": "msg_da6396469bb14f91",
+      "session_id": "ses_9aa7c14c309846f4",
+      "role": "instructor",
+      "text": "That answer took a wrong turn. Let's get it back on the road. Not every term was multiplied by $2$: look at the number on the right.\n\nHint, because I'm generous: Multiplying an equation means multiplying every term on both sides, including the number on the right.\n\nBack to the question. Multiply every term of $3x + 3y = 27$ by $2$. Write the new equation.",
+      "input_mode": null,
+      "speech_text": "That answer took a wrong turn. Let's get it back on the road. Not every term was multiplied by 2: look at the number on the right. Hint, because I'm generous: Multiply every term on both sides, including the number on the right. Back to the question. Multiply every term of 3 x plus 3 y equals 27 by 2. Write the new equation.",
+      "whiteboard_actions": [],
+      "tutor": {
+        "move": "targeted_feedback",
+        "phase": "awaiting_answer",
+        "stage": "feedback",
+        "unit_id": "unit_sle_scaling",
+        "unit_title": "Scaling an equation",
+        "concept_id": "concept_sle_scaling",
+        "unit_index": 4,
+        "unit_count": 6,
+        "mastery": 0.1821,
+        "strategy": "step_by_step",
+        "personality": "playful_savage",
+        "rendered_by": "offline",
+        "awaiting_question_id": "tq_efb6e393096441d3",
+        "assessment": {
+          "intent": "answer",
+          "question_id": null,
+          "verdict": "incorrect",
+          "misconception": {
+            "misconception_id": "misc_sle_partial_scaling",
+            "label": "Scales only some terms",
+            "confidence": 0.9
+          },
+          "diagnosis": "partial_scaling",
+          "correct_parts": [],
+          "missing_parts": [
+            "the number on the right"
+          ],
+          "method": "symbolic",
+          "response_seconds": 40.0
+        },
+        "events": [
+          {
+            "type": "feedback",
+            "event_id": "ev_001",
+            "verdict": "incorrect",
+            "misconception": {
+              "misconception_id": "misc_sle_partial_scaling",
+              "label": "Scales only some terms",
+              "confidence": 0.9
+            }
+          },
+          {
+            "type": "speak",
+            "event_id": "ev_002",
+            "beat": 0,
+            "text": "That answer took a wrong turn. Let's get it back on the road. Not every term was multiplied by $2$: look at the number on the right.",
+            "speech_text": "That answer took a wrong turn. Let's get it back on the road. Not every term was multiplied by 2: look at the number on the right.",
+            "tone": "encouraging",
+            "gesture": "encourage"
+          },
+          {
+            "type": "speak",
+            "event_id": "ev_003",
+            "beat": 1,
+            "text": "Hint, because I'm generous: Multiplying an equation means multiplying every term on both sides, including the number on the right.",
+            "speech_text": "Hint, because I'm generous: Multiply every term on both sides, including the number on the right.",
+            "tone": "neutral",
+            "gesture": "point"
+          },
+          {
+            "type": "give_hint",
+            "event_id": "ev_004",
+            "level": 1,
+            "text": "Multiplying an equation means multiplying every term on both sides, including the number on the right.",
+            "speech_text": "Multiply every term on both sides, including the number on the right."
+          },
+          {
+            "type": "speak",
+            "event_id": "ev_005",
+            "beat": 2,
+            "text": "Back to the question. Multiply every term of $3x + 3y = 27$ by $2$. Write the new equation.",
+            "speech_text": "Back to the question. Multiply every term of 3 x plus 3 y equals 27 by 2. Write the new equation.",
+            "tone": "curious",
+            "gesture": "point"
+          },
+          {
+            "type": "ask_question",
+            "event_id": "ev_006",
+            "question": {
+              "question_id": "tq_efb6e393096441d3",
+              "unit_id": "unit_sle_scaling",
+              "concept_id": "concept_sle_scaling",
+              "prompt": "Multiply every term of $3x + 3y = 27$ by $2$. Write the new equation.",
+              "prompt_speech": "Multiply every term of 3 x plus 3 y equals 27 by 2. Write the new equation.",
+              "answer_format": "equation",
+              "variables": [
+                "x",
+                "y"
+              ],
+              "choices": [],
+              "answer_example": "?x + ?y = ?",
+              "difficulty": "easy",
+              "attempt": 2,
+              "asked_at": "2026-11-30T08:51:54Z"
+            }
+          },
+          {
+            "type": "await_input",
+            "event_id": "ev_007",
+            "question_id": "tq_efb6e393096441d3",
+            "accepts": [
+              "text",
+              "voice"
+            ],
+            "placeholder": "Type your answer, e.g. ?x + ?y = ?",
+            "suggestions": [
+              "Give me a hint",
+              "Explain it differently",
+              "I don't know"
+            ]
+          }
+        ]
+      },
+      "created_at": "2026-11-30T08:52:34Z"
+    }
+  }
+}

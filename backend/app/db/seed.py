@@ -32,6 +32,7 @@ from app.db.base import Base
 from app.db.models import (
     BoardRow,
     ClassRow,
+    ConceptPrerequisiteRow,
     ConceptRow,
     EnrollmentRow,
     LearningObjectiveRow,
@@ -44,6 +45,8 @@ from app.db.models import (
     UserRow,
 )
 from app.db.session import create_db_engine, create_session_factory, init_db
+from app.domains.learning import step_checker
+from app.domains.papers.seed import load_seed_papers, seed_papers
 
 logger = logging.getLogger("app.seed")
 
@@ -131,6 +134,11 @@ def validate_references(identities: SeedIdentities, cur: SeedCurriculum) -> None
         check(item.topic_id, topics, f"{type(item).__name__} in topic {item.topic_id}")
     for m in cur.misconceptions:
         check(m.concept_id, concepts, f"misconception {m.misconception_id}.concept_id")
+    for c in cur.concepts:
+        check(c.prerequisite_concept_ids, concepts, f"concept {c.concept_id}.prerequisites")
+        if len(set(c.prerequisite_concept_ids)) != len(c.prerequisite_concept_ids):
+            problems.append(f"concept {c.concept_id}: duplicate prerequisite ids")
+    problems.extend(_prerequisite_cycles(cur))
     for lesson in cur.lessons:
         where = f"lesson {lesson.lesson_id}"
         check(lesson.topic_id, topics, where)
@@ -145,9 +153,32 @@ def validate_references(identities: SeedIdentities, cur: SeedCurriculum) -> None
         missing = set(q.answer_variables) - set(q.reference.final_answer)
         if missing:
             problems.append(f"{where}: final_answer missing {sorted(missing)}")
+        elif not q.reference.given_equations or not step_checker.is_valid_example(
+            ", ".join(q.reference.given_equations),
+            q.answer_variables,
+            step_checker.solution_values(q.reference),
+        ):
+            problems.append(f"{where}: given_equations unreadable or not solved by final_answer")
 
     if problems:
         raise ValueError("Invalid seed data:\n  " + "\n  ".join(problems))
+
+
+def _prerequisite_cycles(cur: SeedCurriculum) -> list[str]:
+    edges = {c.concept_id: c.prerequisite_concept_ids for c in cur.concepts}
+    state: dict[str, str] = {}  # visiting | done
+
+    def visit(concept_id: str, path: list[str]) -> list[str]:
+        if state.get(concept_id) == "done" or concept_id not in edges:
+            return []
+        if state.get(concept_id) == "visiting":
+            return [f"prerequisite cycle: {' -> '.join([*path, concept_id])}"]
+        state[concept_id] = "visiting"
+        found = [p for pre in edges[concept_id] for p in visit(pre, [*path, concept_id])]
+        state[concept_id] = "done"
+        return found
+
+    return [p for concept_id in edges for p in visit(concept_id, [])]
 
 
 def is_seeded(session: Session) -> bool:
@@ -199,6 +230,11 @@ def write_seed(session: Session, identities: SeedIdentities, cur: SeedCurriculum
             ConceptRow(id=c.concept_id, topic_id=c.topic_id, name=c.name, description=c.description)
         )
     session.flush()
+    for c in cur.concepts:
+        for prerequisite_id in c.prerequisite_concept_ids:
+            session.add(
+                ConceptPrerequisiteRow(concept_id=c.concept_id, prerequisite_id=prerequisite_id)
+            )
     for m in cur.misconceptions:
         session.add(
             MisconceptionRow(
@@ -250,14 +286,72 @@ def seed_database(engine: Engine, *, reset: bool = False) -> bool:
 
         Base.metadata.drop_all(engine)
     init_db(engine)
+    papers = load_seed_papers(SEED_DIR)
     session = create_session_factory(engine)()
     try:
-        if is_seeded(session):
-            return False
-        write_seed(session, identities, curriculum)
-        return True
+        written = False
+        if not is_seeded(session):
+            write_seed(session, identities, curriculum)
+            written = True
+        else:
+            # Already seeded: add curriculum rows that are new in the seed files (e.g. new
+            # subjects), never touching or deleting existing rows or anyone's work.
+            written = add_missing_curriculum(session, curriculum)
+        # Papers (E01) are added to existing databases too, so no reset is needed for them.
+        return seed_papers(session, papers) > 0 or written
     finally:
         session.close()
+
+
+def add_missing_curriculum(session: Session, cur: SeedCurriculum) -> bool:
+    """Insert curriculum rows whose IDs are not in the database yet. Returns True if any were."""
+    added = 0
+
+    def missing(model: type, key: str) -> bool:
+        return session.get(model, key) is None
+
+    for s in cur.subjects:
+        if missing(SubjectRow, s.subject_id):
+            session.add(SubjectRow(id=s.subject_id, qualification_id=s.qualification_id,
+                                   name=s.name, syllabus_code=s.syllabus_code,
+                                   syllabus_version=s.syllabus_version))  # fmt: skip
+            added += 1
+    session.flush()
+    for t in cur.topics:
+        if missing(TopicRow, t.topic_id):
+            session.add(TopicRow(id=t.topic_id, subject_id=t.subject_id, name=t.name,
+                                 description=t.description))  # fmt: skip
+            added += 1
+    session.flush()
+    for o in cur.objectives:
+        if missing(LearningObjectiveRow, o.objective_id):
+            session.add(LearningObjectiveRow(id=o.objective_id, topic_id=o.topic_id, code=o.code,
+                                             description=o.description))  # fmt: skip
+            added += 1
+    for c in cur.concepts:
+        if missing(ConceptRow, c.concept_id):
+            session.add(ConceptRow(id=c.concept_id, topic_id=c.topic_id, name=c.name,
+                                   description=c.description))  # fmt: skip
+            added += 1
+    session.flush()
+    for m in cur.misconceptions:
+        if missing(MisconceptionRow, m.misconception_id):
+            session.add(MisconceptionRow(id=m.misconception_id, topic_id=m.topic_id,
+                                         concept_id=m.concept_id, label=m.label,
+                                         description=m.description))  # fmt: skip
+            added += 1
+    for lesson in cur.lessons:
+        if missing(LessonRow, lesson.lesson_id):
+            session.add(LessonRow(
+                id=lesson.lesson_id, topic_id=lesson.topic_id, title=lesson.title,
+                summary=lesson.summary, objective_ids=lesson.objective_ids,
+                concept_ids=lesson.concept_ids,
+                worked_examples=[e.model_dump(mode="json") for e in lesson.worked_examples],
+            ))  # fmt: skip
+            added += 1
+    if added:
+        session.commit()
+    return added > 0
 
 
 def main() -> None:

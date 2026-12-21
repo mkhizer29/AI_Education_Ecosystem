@@ -49,9 +49,21 @@ HintId = _prefixed_id("hint", "hint_7d6c5b4a39281706")
 AnnotationId = _prefixed_id("ann", "ann_1f2e3d4c5b6a7980")
 RecordingId = _prefixed_id("rec", "rec_9e8d7c6b5a493827")
 SegmentId = _prefixed_id("seg", "seg_rec_9e8d7c6b5a493827_0001")
+DocumentId = _prefixed_id("doc", "doc_6f5e4d3c2b1a0918")
+PassageId = _prefixed_id("psg", "psg_doc_6f5e4d3c2b1a0918_0001")
 ObservationId = _prefixed_id("obs", "obs_2b3c4d5e6f708192")
 AssignmentId = _prefixed_id("asg", "asg_4a5b6c7d8e9f0a1b")
 WhiteboardActionId = _prefixed_id("wb", "wb_001")
+PaperId = _prefixed_id("paper", "paper_sle_sample_a")
+PaperQuestionId = _prefixed_id("pq", "pq_paper_sle_sample_a_01")
+PaperSessionId = _prefixed_id("psn", "psn_2c3d4e5f6a7b8c9d")
+MarkId = _prefixed_id("mk", "mk_lq3x9a_12")
+SnapshotId = _prefixed_id("snap", "snap_8d7c6b5a4f3e2d1c")
+PaperAnalysisId = _prefixed_id("pan", "pan_5e4d3c2b1a0f9e8d")
+PaperHintId = _prefixed_id("phn", "phn_4d3c2b1a0f9e8d7c")
+PaperMarkingId = _prefixed_id("pmk", "pmk_3c2b1a0f9e8d7c6b")
+PaperAssignmentId = _prefixed_id("pas", "pas_2b1a0f9e8d7c6b5a")
+DecisionId = _prefixed_id("dec", "dec_6c5d4e3f2a1b0c9d")
 
 Confidence = Annotated[float, Field(ge=0.0, le=1.0, description="0.0–1.0.")]
 UtcDateTime = Annotated[datetime, Field(description="ISO-8601 timestamp in UTC.")]
@@ -61,6 +73,7 @@ UtcDateTime = Annotated[datetime, Field(description="ISO-8601 timestamp in UTC."
 ErrorCode = Literal[
     "bad_request",
     "validation_error",
+    "forbidden",
     "not_found",
     "conflict",
     "not_implemented",

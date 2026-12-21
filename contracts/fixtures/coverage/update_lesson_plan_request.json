@@ -1,0 +1,17 @@
+{
+  "contract": "UpdateLessonPlanRequest",
+  "description": "One curriculum objective and one in the teacher's words.",
+  "example": {
+    "teacher_id": "tch_demo_khan",
+    "objectives": [
+      {
+        "objective_id": "obj_sle_verify_solution",
+        "text": null
+      },
+      {
+        "objective_id": null,
+        "text": "Set up equations from a word problem"
+      }
+    ]
+  }
+}

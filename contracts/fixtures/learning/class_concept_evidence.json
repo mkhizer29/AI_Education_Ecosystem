@@ -1,0 +1,156 @@
+{
+  "contract": "ClassConceptEvidence",
+  "description": "C02 for the demo class (trimmed to two concepts): an elimination lesson (summary + linked feedback via segment 3) meets a student's sign error on the same concept.",
+  "example": {
+    "class_id": "cls_demo_grade10",
+    "topic_id": "topic_simultaneous_linear_equations",
+    "teacher_id": "tch_demo_khan",
+    "curriculum": {
+      "board": {
+        "board_id": "board_cambridge",
+        "name": "Cambridge International",
+        "short_name": "Cambridge"
+      },
+      "qualification": {
+        "qualification_id": "qual_cambridge_igcse",
+        "board_id": "board_cambridge",
+        "name": "Cambridge IGCSE"
+      },
+      "subject": {
+        "subject_id": "subj_cambridge_igcse_mathematics",
+        "qualification_id": "qual_cambridge_igcse",
+        "name": "Mathematics",
+        "syllabus_code": "0580",
+        "syllabus_version": null
+      }
+    },
+    "concepts": [
+      {
+        "concept": {
+          "concept_id": "concept_sle_elimination",
+          "topic_id": "topic_simultaneous_linear_equations",
+          "name": "Elimination by adding or subtracting equations",
+          "description": "Combine the two equations so that one unknown cancels out.",
+          "prerequisite_concept_ids": [
+            "concept_leq_inverse_operations"
+          ]
+        },
+        "is_prerequisite": false,
+        "coverage": "taught_students_struggling",
+        "lesson_evidence": [
+          {
+            "recording_id": "rec_9e8d7c6b5a493827",
+            "recording_title": "Lesson rec_9e8d7c6b5a493827",
+            "recorded_at": "2026-12-01T20:50:48.443044Z",
+            "source": "lesson_summary",
+            "text": "Adding equations to eliminate y",
+            "kind": null,
+            "objective_id": null,
+            "evidence": [
+              {
+                "recording_id": "rec_9e8d7c6b5a493827",
+                "segment_id": "seg_rec_9e8d7c6b5a493827_0003",
+                "start_ms": 3000,
+                "end_ms": 3900,
+                "quote": null
+              }
+            ]
+          },
+          {
+            "recording_id": "rec_9e8d7c6b5a493827",
+            "recording_title": "Lesson rec_9e8d7c6b5a493827",
+            "recorded_at": "2026-12-01T20:50:48.443044Z",
+            "source": "teaching_feedback",
+            "text": "One worked example of elimination was shown.",
+            "kind": "observation",
+            "objective_id": null,
+            "evidence": [
+              {
+                "recording_id": "rec_9e8d7c6b5a493827",
+                "segment_id": "seg_rec_9e8d7c6b5a493827_0003",
+                "start_ms": 3000,
+                "end_ms": 3900,
+                "quote": null
+              }
+            ]
+          }
+        ],
+        "misconceptions": [
+          {
+            "misconception_id": "misc_sle_sign_error_negative_term",
+            "label": "Sign error with a negative term",
+            "affected_student_ids": [
+              "stu_demo_ali"
+            ],
+            "occurrences": 1,
+            "hint_requests": 0,
+            "example": {
+              "attempt_id": "att_003b917943eb4d00",
+              "step_id": "step_2b4549db376c4cc4",
+              "expression": "3x + 2y = 9"
+            }
+          }
+        ],
+        "students": [
+          {
+            "student_id": "stu_demo_ali",
+            "status": "uncertain",
+            "p_known": 0.1932,
+            "evidence_count": 1
+          },
+          {
+            "student_id": "stu_demo_hamza",
+            "status": "not_assessed",
+            "p_known": 0.3,
+            "evidence_count": 0
+          },
+          {
+            "student_id": "stu_demo_sara",
+            "status": "not_assessed",
+            "p_known": 0.3,
+            "evidence_count": 0
+          }
+        ]
+      },
+      {
+        "concept": {
+          "concept_id": "concept_leq_inverse_operations",
+          "topic_id": "topic_linear_equations_one_unknown",
+          "name": "Inverse operations on both sides",
+          "description": "Undo each operation on the unknown by applying the inverse operation to both sides.",
+          "prerequisite_concept_ids": []
+        },
+        "is_prerequisite": true,
+        "coverage": "no_evidence",
+        "lesson_evidence": [],
+        "misconceptions": [],
+        "students": [
+          {
+            "student_id": "stu_demo_ali",
+            "status": "not_assessed",
+            "p_known": 0.3,
+            "evidence_count": 0
+          },
+          {
+            "student_id": "stu_demo_hamza",
+            "status": "not_assessed",
+            "p_known": 0.3,
+            "evidence_count": 0
+          },
+          {
+            "student_id": "stu_demo_sara",
+            "status": "not_assessed",
+            "p_known": 0.3,
+            "evidence_count": 0
+          }
+        ]
+      }
+    ],
+    "recordings_considered": [
+      "rec_9e8d7c6b5a493827"
+    ],
+    "recordings_without_concept_links": [],
+    "mastery_model_version": "a04-bkt-v1",
+    "generated_at": "2026-12-01T20:50:48.574565Z"
+  }
+}

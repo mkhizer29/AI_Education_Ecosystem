@@ -1,0 +1,128 @@
+{
+  "contract": "StudentTopicMastery",
+  "description": "A04 mastery after: a prerequisite mistake on q_leq_001 (3x = 23), q_leq_002 solved, q_sle_001 solved. Events are the provenance.",
+  "example": {
+    "student_id": "stu_demo_ali",
+    "topic_id": "topic_simultaneous_linear_equations",
+    "model_version": "a04-bkt-v1",
+    "parameters": {
+      "p_init": 0.3,
+      "p_transit": 0.15,
+      "p_slip": 0.1,
+      "p_guess": 0.2
+    },
+    "min_evidence": 3,
+    "concepts": [
+      {
+        "concept_id": "concept_sle_back_substitution",
+        "topic_id": "topic_simultaneous_linear_equations",
+        "name": "Back-substitution",
+        "is_prerequisite": false,
+        "prerequisite_concept_ids": [
+          "concept_leq_inverse_operations",
+          "concept_sle_elimination"
+        ],
+        "p_known": 0.7098,
+        "status": "uncertain",
+        "evidence_count": 1,
+        "correct_count": 1,
+        "last_evidence_at": "2026-12-01T20:29:27.131234Z",
+        "events": [
+          {
+            "attempt_id": "att_d89c36a493964c3d",
+            "step_ids": [],
+            "outcome": "correct",
+            "reason": "solved",
+            "misconception_id": null,
+            "p_before": 0.3,
+            "p_after": 0.7098,
+            "observed_at": "2026-12-01T20:29:27.131234Z"
+          }
+        ]
+      },
+      {
+        "concept_id": "concept_sle_elimination",
+        "topic_id": "topic_simultaneous_linear_equations",
+        "name": "Elimination by adding or subtracting equations",
+        "is_prerequisite": false,
+        "prerequisite_concept_ids": [
+          "concept_leq_inverse_operations"
+        ],
+        "p_known": 0.7098,
+        "status": "uncertain",
+        "evidence_count": 1,
+        "correct_count": 1,
+        "last_evidence_at": "2026-12-01T20:29:27.131234Z",
+        "events": [
+          {
+            "attempt_id": "att_d89c36a493964c3d",
+            "step_ids": [],
+            "outcome": "correct",
+            "reason": "solved",
+            "misconception_id": null,
+            "p_before": 0.3,
+            "p_after": 0.7098,
+            "observed_at": "2026-12-01T20:29:27.131234Z"
+          }
+        ]
+      },
+      {
+        "concept_id": "concept_sle_scaling",
+        "topic_id": "topic_simultaneous_linear_equations",
+        "name": "Scaling an equation",
+        "is_prerequisite": false,
+        "prerequisite_concept_ids": [
+          "concept_leq_inverse_operations"
+        ],
+        "p_known": 0.3,
+        "status": "not_assessed",
+        "evidence_count": 0,
+        "correct_count": 0,
+        "last_evidence_at": null,
+        "events": []
+      },
+      {
+        "concept_id": "concept_leq_inverse_operations",
+        "topic_id": "topic_linear_equations_one_unknown",
+        "name": "Inverse operations on both sides",
+        "is_prerequisite": true,
+        "prerequisite_concept_ids": [],
+        "p_known": 0.5909,
+        "status": "uncertain",
+        "evidence_count": 2,
+        "correct_count": 1,
+        "last_evidence_at": "2026-12-01T20:29:27.027537Z",
+        "events": [
+          {
+            "attempt_id": "att_f5a8076bdc1e45a5",
+            "step_ids": [
+              "step_f0c471012653410c"
+            ],
+            "outcome": "incorrect",
+            "reason": "misconception",
+            "misconception_id": "misc_leq_term_moved_without_sign_change",
+            "p_before": 0.3,
+            "p_after": 0.1932,
+            "observed_at": "2026-12-01T20:29:26.936218Z"
+          },
+          {
+            "attempt_id": "att_eac5e670eaa7438c",
+            "step_ids": [],
+            "outcome": "correct",
+            "reason": "solved",
+            "misconception_id": null,
+            "p_before": 0.1932,
+            "p_after": 0.5909,
+            "observed_at": "2026-12-01T20:29:27.027537Z"
+          }
+        ]
+      }
+    ],
+    "overall": {
+      "value": 0.7098,
+      "method": "a04-bkt-v1: mean P(known) over assessed concepts",
+      "evidence_count": 2
+    },
+    "generated_at": "2026-12-01T20:29:27.172168Z"
+  }
+}

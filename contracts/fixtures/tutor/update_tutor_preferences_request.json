@@ -1,0 +1,9 @@
+{
+  "contract": "UpdateTutorPreferencesRequest",
+  "description": "Switch personality and teaching style mid-lesson (partial update).",
+  "example": {
+    "student_id": "stu_demo_ali",
+    "personality": "juicy_gossip",
+    "teaching_style": "visual"
+  }
+}

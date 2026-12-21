@@ -1,0 +1,131 @@
+{
+  "contract": "StudentMessageResponse",
+  "description": "A correct answer: celebration, mastery update and the next question.",
+  "example": {
+    "student_message": {
+      "message_id": "msg_45b5befd604844ee",
+      "session_id": "ses_9aa7c14c309846f4",
+      "role": "student",
+      "text": "6x + 6y = 54",
+      "input_mode": "text",
+      "speech_text": null,
+      "whiteboard_actions": [],
+      "tutor": null,
+      "created_at": "2026-11-30T08:53:04Z"
+    },
+    "instructor_message": {
+      "message_id": "msg_8c1a84f129164191",
+      "session_id": "ses_9aa7c14c309846f4",
+      "role": "instructor",
+      "text": "Correct. Annoyingly correct. One more. I need proof that wasn't luck.\n\nYour turn. Multiply every term of $x + 3y = 25$ by $3$. Write the new equation.",
+      "input_mode": null,
+      "speech_text": "Correct. Annoyingly correct. One more. I need proof that wasn't luck. Your turn. Multiply every term of x plus 3 y equals 25 by 3. Write the new equation.",
+      "whiteboard_actions": [
+        {
+          "type": "write_math",
+          "action_id": "wb_001",
+          "latex": "x + 3y = 25 \\quad (\\times 3)",
+          "label": null
+        }
+      ],
+      "tutor": {
+        "move": "praise_practice",
+        "phase": "awaiting_answer",
+        "stage": "try_it",
+        "unit_id": "unit_sle_scaling",
+        "unit_title": "Scaling an equation",
+        "concept_id": "concept_sle_scaling",
+        "unit_index": 4,
+        "unit_count": 6,
+        "mastery": 0.5698,
+        "strategy": "step_by_step",
+        "personality": "playful_savage",
+        "rendered_by": "offline",
+        "awaiting_question_id": "tq_5943f2fbff8b4fe2",
+        "assessment": {
+          "intent": "answer",
+          "question_id": null,
+          "verdict": "correct",
+          "misconception": null,
+          "diagnosis": null,
+          "correct_parts": [
+            "every term multiplied"
+          ],
+          "missing_parts": [],
+          "method": "symbolic",
+          "response_seconds": 70.0
+        },
+        "events": [
+          {
+            "type": "feedback",
+            "event_id": "ev_001",
+            "verdict": "correct",
+            "misconception": null
+          },
+          {
+            "type": "speak",
+            "event_id": "ev_002",
+            "beat": 0,
+            "text": "Correct. Annoyingly correct. One more. I need proof that wasn't luck.",
+            "speech_text": "Correct. Annoyingly correct. One more. I need proof that wasn't luck.",
+            "tone": "celebrating",
+            "gesture": "celebrate"
+          },
+          {
+            "type": "speak",
+            "event_id": "ev_003",
+            "beat": 1,
+            "text": "Your turn. Multiply every term of $x + 3y = 25$ by $3$. Write the new equation.",
+            "speech_text": "Your turn. Multiply every term of x plus 3 y equals 25 by 3. Write the new equation.",
+            "tone": "curious",
+            "gesture": "point"
+          },
+          {
+            "type": "write_board",
+            "event_id": "ev_004",
+            "beat": 1,
+            "action_id": "wb_001",
+            "gesture": "write"
+          },
+          {
+            "type": "ask_question",
+            "event_id": "ev_005",
+            "question": {
+              "question_id": "tq_5943f2fbff8b4fe2",
+              "unit_id": "unit_sle_scaling",
+              "concept_id": "concept_sle_scaling",
+              "prompt": "Multiply every term of $x + 3y = 25$ by $3$. Write the new equation.",
+              "prompt_speech": "Multiply every term of x plus 3 y equals 25 by 3. Write the new equation.",
+              "answer_format": "equation",
+              "variables": [
+                "x",
+                "y"
+              ],
+              "choices": [],
+              "answer_example": "?x + ?y = ?",
+              "difficulty": "medium",
+              "attempt": 1,
+              "asked_at": "2026-11-30T08:53:04Z"
+            }
+          },
+          {
+            "type": "await_input",
+            "event_id": "ev_006",
+            "question_id": "tq_5943f2fbff8b4fe2",
+            "accepts": [
+              "text",
+              "voice"
+            ],
+            "placeholder": "Type your answer, e.g. ?x + ?y = ?",
+            "suggestions": [
+              "Give me a hint",
+              "Explain it differently",
+              "I don't know"
+            ]
+          }
+        ]
+      },
+      "created_at": "2026-11-30T08:53:04Z"
+    }
+  }
+}

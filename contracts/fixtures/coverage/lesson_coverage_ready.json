@@ -1,0 +1,142 @@
+{
+  "contract": "LessonCoverage",
+  "description": "Covered, weak practice and a suspected gap, with evidence.",
+  "example": {
+    "recording_id": "rec_9e8d7c6b5a493827",
+    "status": "ready",
+    "error": null,
+    "plan": {
+      "recording_id": "rec_9e8d7c6b5a493827",
+      "source": "topic",
+      "updated_at": null,
+      "objectives": [
+        {
+          "key": "O1",
+          "objective_id": "obj_sle_scale_to_eliminate",
+          "text": "Multiply one equation by a constant so that a variable can be eliminated."
+        },
+        {
+          "key": "O2",
+          "objective_id": "obj_sle_solve_elimination",
+          "text": "Solve a pair of simultaneous linear equations in two unknowns using the elimination method."
+        },
+        {
+          "key": "O3",
+          "objective_id": "obj_sle_verify_solution",
+          "text": "Check a solution by substituting it into both original equations."
+        }
+      ]
+    },
+    "stale": false,
+    "report": {
+      "objectives": [
+        {
+          "key": "O1",
+          "objective_id": "obj_sle_scale_to_eliminate",
+          "text": "Multiply one equation by a constant so that a variable can be eliminated.",
+          "status": "practice_not_found",
+          "explanation": "Explained in the lesson. No example or exercise for it was found in the transcript; it may have been on the board, or in another lesson.",
+          "event_ids": [
+            "E2"
+          ],
+          "evidence": [
+            {
+              "recording_id": "rec_9e8d7c6b5a493827",
+              "segment_id": "seg_rec_9e8d7c6b5a493827_0020",
+              "start_ms": 120000,
+              "end_ms": 125000,
+              "quote": null
+            }
+          ],
+          "unclear_evidence": [],
+          "question_ids": [
+            "q_sle_003"
+          ]
+        },
+        {
+          "key": "O2",
+          "objective_id": "obj_sle_solve_elimination",
+          "text": "Solve a pair of simultaneous linear equations in two unknowns using the elimination method.",
+          "status": "covered",
+          "explanation": "Found in the lesson, with 1 example.",
+          "event_ids": [
+            "E1"
+          ],
+          "evidence": [
+            {
+              "recording_id": "rec_9e8d7c6b5a493827",
+              "segment_id": "seg_rec_9e8d7c6b5a493827_0012",
+              "start_ms": 83500,
+              "end_ms": 88500,
+              "quote": "add the equations"
+            }
+          ],
+          "unclear_evidence": [],
+          "question_ids": [
+            "q_sle_001",
+            "q_sle_002",
+            "q_sle_003"
+          ]
+        },
+        {
+          "key": "O3",
+          "objective_id": "obj_sle_verify_solution",
+          "text": "Check a solution by substituting it into both original equations.",
+          "status": "possible_gap",
+          "explanation": "No moment about this was found in a clear transcript. It may have been taught on the board or in another lesson.",
+          "event_ids": [],
+          "evidence": [],
+          "unclear_evidence": [],
+          "question_ids": []
+        }
+      ],
+      "events": [
+        {
+          "event_id": "E1",
+          "kind": "example",
+          "label": "Adding two equations to eliminate y",
+          "objective_keys": [
+            "O2"
+          ],
+          "concept_id": "concept_sle_elimination",
+          "evidence": [
+            {
+              "recording_id": "rec_9e8d7c6b5a493827",
+              "segment_id": "seg_rec_9e8d7c6b5a493827_0012",
+              "start_ms": 83500,
+              "end_ms": 88500,
+              "quote": "add the equations"
+            }
+          ]
+        },
+        {
+          "event_id": "E2",
+          "kind": "concept",
+          "label": "Multiplying an equation to match coefficients",
+          "objective_keys": [
+            "O1"
+          ],
+          "concept_id": "concept_sle_scaling",
+          "evidence": [
+            {
+              "recording_id": "rec_9e8d7c6b5a493827",
+              "segment_id": "seg_rec_9e8d7c6b5a493827_0020",
+              "start_ms": 120000,
+              "end_ms": 125000,
+              "quote": null
+            }
+          ]
+        }
+      ],
+      "transcript": {
+        "reliable": true,
+        "limits": [],
+        "line_count": 60,
+        "unclear_line_count": 2,
+        "longest_gap_ms": 9000
+      },
+      "disclaimer": "Made from this recording's automated transcript, which can contain errors.",
+      "generated_at": "2026-12-01T10:00:00Z"
+    }
+  }
+}

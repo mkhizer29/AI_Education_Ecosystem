@@ -1,0 +1,38 @@
+{
+  "contract": "DiagnosticPlan",
+  "description": "A04 diagnostic for the same student: concepts still uncertain or unassessed, fewest questions covering them.",
+  "example": {
+    "student_id": "stu_demo_ali",
+    "topic_id": "topic_simultaneous_linear_equations",
+    "target_concept_ids": [
+      "concept_sle_back_substitution",
+      "concept_sle_elimination",
+      "concept_sle_scaling",
+      "concept_leq_inverse_operations"
+    ],
+    "items": [
+      {
+        "question_id": "q_leq_001",
+        "topic_id": "topic_linear_equations_one_unknown",
+        "title": "Two inverse operations",
+        "difficulty": "easy",
+        "concept_ids": [
+          "concept_leq_inverse_operations"
+        ]
+      },
+      {
+        "question_id": "q_sle_003",
+        "topic_id": "topic_simultaneous_linear_equations",
+        "title": "Scale, then eliminate",
+        "difficulty": "medium",
+        "concept_ids": [
+          "concept_sle_back_substitution",
+          "concept_sle_elimination",
+          "concept_sle_scaling"
+        ]
+      }
+    ],
+    "uncovered_concept_ids": [],
+    "generated_at": "2026-12-01T20:29:27.184172Z"
+  }
+}

@@ -1,0 +1,710 @@
+/*
+ * Student-area theme and styles. Imported only by the student layout, so the shared layout,
+ * home page and teacher area are unaffected.
+ *
+ * Theme ("Aurora", shared with the rest of the product): violet-indigo for actions, warm gold
+ * for highlights, on an airy canvas. The shared design tokens (--surface, --border, --muted, ...) are redefined inside
+ * `.student-theme`, so every existing utility such as `bg-surface` picks up the new colours.
+ */
+
+.student-theme {
+  --background: #f6f5fb;
+  --foreground: #1a1638;
+  --surface: #ffffff;
+  --border: #e9e7f3;
+  --muted: #5d5a78;
+  --accent: #6a3fee;
+  --paper-shadow: 0 1px 2px rgb(40 30 100 / 0.04), 0 8px 24px -12px rgb(40 30 100 / 0.16);
+  color: var(--foreground);
+}
+
+@media (prefers-color-scheme: dark) {
+  .student-theme {
+    --background: #0e0b1f;
+    --foreground: #ecebf7;
+    --surface: #17132e;
+    --border: #2a2550;
+    --muted: #a19dbf;
+    --accent: #a08bff;
+    --paper-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -14px rgb(0 0 0 / 0.6);
+  }
+}
+
+/* The page background behind the student area (the shared <body> keeps its own elsewhere). */
+body:has(.student-theme) {
+  background: #f6f5fb;
+}
+@media (prefers-color-scheme: dark) {
+  body:has(.student-theme) {
+    background: #0e0b1f;
+  }
+}
+
+/* Soft card shadow used across the student screens. */
+.paper {
+  box-shadow: var(--paper-shadow);
+}
+
+/* Subtle dot grid that gives the teaching area a whiteboard feel. */
+.board-surface {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--muted) 22%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  background-position: -11px -11px;
+}
+
+/* --- Motion (all of it is switched off for prefers-reduced-motion) ------------------- */
+
+/* Screens and cards rise in gently; `--delay` staggers lists. */
+.rise-in {
+  animation: rise-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Chat bubbles pop in. */
+.pop-in {
+  animation: pop-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+/* Stickers float slowly at their own tilt (`--tilt`). */
+.sticker {
+  transform: rotate(var(--tilt, 0deg));
+  animation: sticker-float 6s ease-in-out infinite;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes sticker-float {
+  0%,
+  100% {
+    transform: rotate(var(--tilt, 0deg)) translateY(0);
+  }
+  50% {
+    transform: rotate(calc(var(--tilt, 0deg) + 3deg)) translateY(-6px);
+  }
+}
+
+/* Lift on hover for clickable cards. */
+.lift {
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+.lift:hover {
+  transform: translateY(-2px);
+}
+
+/* Newly revealed worked-example steps fade in. */
+.board-step {
+  animation: rise-in 300ms ease-out both;
+}
+
+/* Countdown bar before a spoken question is sent (duration matches AUTO_SEND_MS). */
+.voice-countdown {
+  transform-origin: left;
+  animation: voice-countdown 3s linear forwards;
+}
+@keyframes voice-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in,
+  .pop-in,
+  .sticker,
+  .board-step,
+  .voice-countdown {
+    animation: none;
+  }
+  .lift:hover {
+    transform: none;
+  }
+}
+
+
+/* --- Live whiteboard (adaptive tutor): the tutor writes on a plain board ------------ */
+/* Overrides the dotted teaching surface above for the board the tutor writes on. */
+.board-surface {
+  /* A whiteboard: plain white with a faint grid, like a real classroom board. */
+  background-color: #fdfdfb;
+  background-image:
+    linear-gradient(rgb(31 78 121 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(31 78 121 / 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+@media (prefers-color-scheme: dark) {
+  .board-surface {
+    background-color: #1b1a17;
+  }
+}
+
+/* Marker ink on the board. */
+.board-ink {
+  color: #1f3a5f;
+}
+@media (prefers-color-scheme: dark) {
+  .board-ink {
+    color: #cfe0f2;
+  }
+}
+
+/* Writing: the line is revealed left to right while a marker tip moves along it. */
+.write-in {
+  clip-path: inset(0 100% 0 0);
+  animation: write-wipe var(--write-ms, 1100ms) linear forwards;
+}
+@keyframes write-wipe {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.write-pen {
+  position: absolute;
+  top: 55%;
+  left: 0;
+  pointer-events: none;
+  transform: translate(-2px, -18px);
+  animation: pen-move var(--write-ms, 1100ms) linear forwards;
+}
+@keyframes pen-move {
+  0% {
+    left: 0;
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+/* Highlighter: the colour is swiped in behind the line. */
+.marker-swipe {
+  background-image: linear-gradient(var(--marker), var(--marker));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  animation: marker-swipe 500ms ease-out both;
+}
+@keyframes marker-swipe {
+  from {
+    background-size: 0% 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .write-in {
+    clip-path: none;
+    animation: none;
+  }
+  .write-pen {
+    display: none;
+  }
+  .marker-swipe {
+    animation: none;
+  }
+}
+
+/* --- Tutor character (character/svg-tutor.tsx) ------------------------------------------ */
+/* One state at a time, set by character-state.ts from lesson events. Reduced motion keeps the
+   poses but drops the movement. */
+.tutor-svg {
+  overflow: visible;
+}
+.tutor-svg * {
+  transform-box: fill-box;
+}
+.tutor-svg .t-shadow {
+  fill: color-mix(in oklab, var(--foreground) 14%, transparent);
+}
+.tutor-svg .t-cheek {
+  fill: #ff7a90;
+  opacity: 0.28;
+}
+.tutor-svg .t-figure {
+  transform-origin: 50% 100%;
+  animation: t-breathe 3.6s ease-in-out infinite;
+}
+.tutor-svg .t-head {
+  transform-origin: 50% 92%;
+  transition: transform 260ms ease;
+}
+.tutor-svg .t-arm {
+  transform-origin: 50% 4%;
+  transition: transform 320ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.tutor-svg .t-eye {
+  transform-origin: 50% 50%;
+  animation: t-blink 4.8s infinite;
+}
+.tutor-svg .t-eye:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.tutor-svg .t-pupil,
+.tutor-svg .t-brow {
+  transition: transform 240ms ease;
+}
+.tutor-svg .t-mouth,
+.tutor-svg .t-eyes-happy,
+.tutor-svg .t-prop,
+.tutor-svg .t-thumb {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.tutor-svg .t-mouth-smile {
+  opacity: 1;
+}
+.tutor-svg .t-mouth-talk {
+  transform-origin: 50% 30%;
+}
+
+/* Talking: approximate mouth movement while a line is spoken or read (not lip-sync). */
+.tutor-svg[data-talking="true"] .t-mouth {
+  opacity: 0;
+}
+.tutor-svg[data-talking="true"] .t-mouth-talk {
+  opacity: 1;
+  animation: t-talk 0.42s steps(3, jump-none) infinite alternate;
+}
+.tutor-svg[data-talking="true"] .t-head {
+  animation: t-bob 1.4s ease-in-out infinite;
+}
+
+/* speaking: an open, explaining hand */
+.tutor-svg[data-state="speaking"] .t-arm-front {
+  transform: rotate(28deg);
+}
+
+/* writing: marker arm up at the board (to the character's right = viewer's left), scribbling */
+.tutor-svg[data-state="writing"] .t-arm-front {
+  animation: t-scribble 0.5s ease-in-out infinite alternate;
+}
+.tutor-svg[data-state="writing"] .t-pupil {
+  transform: translate(-2.2px, -1.5px);
+}
+
+/* pointing: arm straight towards the board, brows up */
+.tutor-svg[data-state="pointing"] .t-arm-front {
+  transform: rotate(98deg);
+}
+.tutor-svg[data-state="pointing"] .t-pupil {
+  transform: translate(-2.2px, 0);
+}
+.tutor-svg[data-state="pointing"] .t-brow {
+  transform: translateY(-2px);
+}
+
+/* thinking: hand to chin, eyes up, thought bubble */
+.tutor-svg[data-state="thinking"] .t-arm-back {
+  transform: rotate(150deg);
+}
+.tutor-svg[data-state="thinking"] .t-pupil {
+  transform: translate(1.5px, -2.4px);
+}
+.tutor-svg[data-state="thinking"] .t-head {
+  transform: rotate(-4deg);
+}
+.tutor-svg[data-state="thinking"] .t-mouth-smile {
+  opacity: 0;
+}
+.tutor-svg[data-state="thinking"] .t-mouth-o,
+.tutor-svg[data-state="thinking"] .t-think {
+  opacity: 1;
+}
+.tutor-svg[data-state="thinking"] .t-think {
+  animation: t-float 2s ease-in-out infinite;
+}
+
+/* listening: head tilted towards the student, sound waves, slow nods */
+.tutor-svg[data-state="listening"] .t-head {
+  animation: t-nod 2.6s ease-in-out infinite;
+}
+.tutor-svg[data-state="listening"] .t-listen {
+  opacity: 1;
+  animation: t-pulse 1.6s ease-in-out infinite;
+}
+
+/* happy: big smile, happy eyes, arm up, sparkles, a little bounce */
+.tutor-svg[data-state="happy"] .t-eyes {
+  opacity: 0;
+}
+.tutor-svg[data-state="happy"] .t-eyes-happy,
+.tutor-svg[data-state="happy"] .t-sparkles {
+  opacity: 1;
+}
+.tutor-svg[data-state="happy"] .t-mouth-smile {
+  opacity: 0;
+}
+.tutor-svg[data-state="happy"]:not([data-talking="true"]) .t-mouth-grin {
+  opacity: 1;
+}
+.tutor-svg[data-state="happy"] .t-arm-back {
+  transform: rotate(-150deg);
+}
+.tutor-svg[data-state="happy"] .t-figure {
+  animation: t-bounce 0.9s ease-in-out 2;
+}
+.tutor-svg[data-state="happy"] .t-sparkles {
+  animation: t-twinkle 1.2s ease-in-out infinite;
+}
+
+/* encouraging: thumbs up and a warm smile */
+.tutor-svg[data-state="encouraging"] .t-arm-back {
+  transform: rotate(-140deg);
+}
+.tutor-svg[data-state="encouraging"] .t-thumb {
+  opacity: 1;
+}
+.tutor-svg[data-state="encouraging"] .t-mouth-smile {
+  opacity: 0;
+}
+.tutor-svg[data-state="encouraging"]:not([data-talking="true"]) .t-mouth-grin {
+  opacity: 1;
+}
+.tutor-svg[data-state="encouraging"] .t-head {
+  animation: t-nod 1.6s ease-in-out 2;
+}
+
+/* confused: head tilt, one brow up, question mark */
+.tutor-svg[data-state="confused"] .t-head {
+  transform: rotate(-8deg);
+}
+.tutor-svg[data-state="confused"] .t-brow-l {
+  transform: translateY(-4px) rotate(-8deg);
+}
+.tutor-svg[data-state="confused"] .t-mouth-smile {
+  opacity: 0;
+}
+.tutor-svg[data-state="confused"] .t-mouth-o,
+.tutor-svg[data-state="confused"] .t-question {
+  opacity: 1;
+}
+
+@keyframes t-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-1px) scaleY(1.012);
+  }
+}
+@keyframes t-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes t-talk {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1.1);
+  }
+}
+@keyframes t-bob {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(2deg) translateY(-1px);
+  }
+}
+@keyframes t-scribble {
+  from {
+    transform: rotate(104deg);
+  }
+  to {
+    transform: rotate(118deg);
+  }
+}
+@keyframes t-nod {
+  0%,
+  100% {
+    transform: rotate(5deg);
+  }
+  50% {
+    transform: rotate(5deg) translateY(2px);
+  }
+}
+@keyframes t-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes t-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes t-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes t-twinkle {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutor-svg *,
+  .tutor-svg .t-figure,
+  .tutor-svg .t-eye {
+    animation: none !important;
+  }
+  .tutor-svg[data-state="writing"] .t-arm-front {
+    transform: rotate(110deg);
+  }
+}
+
+/* --- Labelled figures (cells, organs, apparatus), drawn like a marker -------------------- */
+.fig {
+  --fig-soft: rgb(255 214 222 / 0.45);
+  --fig-pink: rgb(255 170 190 / 0.5);
+  --fig-purple: rgb(165 140 240 / 0.5);
+  --fig-orange: rgb(255 176 92 / 0.7);
+  --fig-green: rgb(120 200 140 / 0.55);
+  --fig-blue: rgb(130 180 235 / 0.5);
+  --fig-active: #b42318;
+}
+@media (prefers-color-scheme: dark) {
+  .fig {
+    --fig-soft: rgb(255 150 175 / 0.14);
+    --fig-pink: rgb(255 150 175 / 0.28);
+    --fig-purple: rgb(160 135 255 / 0.38);
+    --fig-orange: rgb(255 165 80 / 0.45);
+    --fig-green: rgb(110 210 140 / 0.35);
+    --fig-blue: rgb(120 175 240 / 0.35);
+    --fig-active: #ff8f80;
+  }
+}
+.fig .fig-line {
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fig .fig-leader {
+  opacity: 0.75;
+}
+.fig .fig-pin,
+.fig .fig-dots circle,
+.fig .fig-nucleolus,
+.fig .fig-grana {
+  fill: currentColor;
+}
+.fig .fig-nucleolus {
+  opacity: 0.55;
+}
+.fig .fig-grana {
+  opacity: 0.4;
+}
+.fig .fig-text {
+  fill: currentColor;
+  font-size: 21px;
+  transition: fill 300ms ease;
+}
+.fig .fig-text-active {
+  fill: var(--fig-active);
+}
+/* A newly added part: outline drawn in, then filled, then its label written. */
+.fig .fig-new {
+  --at: calc(var(--step, 0) * 700ms);
+}
+.fig .fig-new .fig-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: fig-draw 900ms ease-in-out var(--at) both;
+}
+.fig .fig-new path.fig-line:not(.fig-detail),
+.fig .fig-new ellipse.fig-line,
+.fig .fig-new rect.fig-line {
+  fill-opacity: 0;
+  animation:
+    fig-draw 900ms ease-in-out var(--at) both,
+    fig-fill 500ms ease var(--at) both;
+  animation-delay: var(--at), calc(var(--at) + 700ms);
+}
+.fig .fig-new .fig-detail {
+  opacity: 0;
+  animation: fig-appear 400ms ease calc(var(--at) + 800ms) forwards;
+}
+.fig .fig-new path.fig-detail {
+  opacity: 1;
+  animation: fig-draw 700ms ease-in-out calc(var(--at) + 800ms) both;
+}
+.fig .fig-new .fig-dots circle {
+  opacity: 0;
+  animation: fig-appear 200ms ease calc(var(--at) + var(--d) * 45ms) forwards;
+}
+.fig .fig-new .fig-leader {
+  animation-delay: calc(var(--at) + 900ms);
+  animation-duration: 350ms;
+}
+.fig .fig-new .fig-pin,
+.fig .fig-new .fig-text {
+  opacity: 0;
+  animation: fig-appear 350ms ease calc(var(--at) + 1150ms) forwards;
+}
+/* Hidden until it starts: a round line cap would otherwise show as a dot on an undrawn stroke. */
+@keyframes fig-draw {
+  from {
+    stroke-dashoffset: 1;
+    stroke-opacity: 0;
+  }
+  2% {
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    stroke-opacity: 1;
+  }
+}
+@keyframes fig-fill {
+  to {
+    fill-opacity: 1;
+  }
+}
+@keyframes fig-appear {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fig .fig-new *,
+  .fig .fig-new .fig-line {
+    animation: none !important;
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+    fill-opacity: 1 !important;
+  }
+  .fig .fig-new .fig-leader {
+    opacity: 0.75 !important;
+  }
+  .fig .fig-new .fig-nucleolus {
+    opacity: 0.55 !important;
+  }
+}
+
+/* --- The tutor's marker hand follows what it is writing or pointing at (--aim, degrees) ---- */
+.tutor-svg[data-aiming="true"][data-state="pointing"] .t-arm-front {
+  transform: rotate(var(--aim));
+}
+.tutor-svg[data-aiming="true"][data-state="writing"] .t-arm-front {
+  animation-name: t-scribble-aim;
+}
+.tutor-svg[data-aiming="true"][data-state="speaking"] .t-arm-front {
+  transform: rotate(calc(var(--aim) * 0.55));
+}
+@keyframes t-scribble-aim {
+  from {
+    transform: rotate(calc(var(--aim) - 6deg));
+  }
+  to {
+    transform: rotate(calc(var(--aim) + 6deg));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutor-svg[data-aiming="true"][data-state="writing"] .t-arm-front {
+    transform: rotate(var(--aim));
+  }
+}
+
+/* --- Mouth follows the sound (voice/mouth.ts sets --mouth and data-lipsync) ---------------- */
+[data-lipsync="true"] .tutor-svg[data-talking="true"] .t-mouth-talk {
+  animation: none;
+  transform: scale(calc(0.85 + var(--mouth, 0) * 0.25), calc(0.18 + var(--mouth, 0) * 1.25));
+  transition: transform 60ms linear;
+}
+
+/* --- Diagram questions: parts can be clicked ------------------------------------------------ */
+.fig .fig-pick {
+  cursor: pointer;
+}
+.fig .fig-pick .fig-line {
+  transition:
+    stroke-width 150ms ease,
+    stroke 150ms ease;
+}
+.fig .fig-pick:hover .fig-line:not(.fig-leader):not(.fig-detail),
+.fig .fig-picked .fig-line:not(.fig-leader):not(.fig-detail) {
+  stroke: var(--accent);
+  stroke-width: 4.5;
+}
+.fig .fig-picked .fig-text {
+  fill: var(--accent);
+  font-weight: 700;
+}
+/* A wide invisible-feeling target around small parts. */
+.fig .fig-pick .fig-text {
+  font-size: 26px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lipsync="true"] .tutor-svg[data-talking="true"] .t-mouth-talk {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Printing a revision notebook prints only the notebook, not the app around it. */
+@media print {
+  body:has([data-print-root]) * {
+    visibility: hidden;
+  }
+  body:has([data-print-root]) [data-print-root],
+  body:has([data-print-root]) [data-print-root] * {
+    visibility: visible;
+  }
+  /* Its containers stop positioning it, so it starts at the top left of the page. */
+  body:has([data-print-root]) :has([data-print-root]) {
+    position: static !important;
+  }
+  body:has([data-print-root]) [data-print-root] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "_note": "Past-paper studio seed (E01, FYP-28). Only original or licensed/permitted papers may be published; the loader refuses a published paper that fails the licensing gate. PDF files live in seed/papers/ (sle-practice-set-a.pdf is built by `python -m app.scripts.make_sample_paper`).",
+  "papers": [
+    {
+      "paper_id": "paper_sle_practice_set_a",
+      "title": "Simultaneous Linear Equations",
+      "series": "Practice Set A (PDF)",
+      "board_id": "board_cambridge",
+      "subject_id": "subj_cambridge_igcse_mathematics",
+      "topic_ids": ["topic_simultaneous_linear_equations"],
+      "format": "pdf",
+      "status": "published",
+      "file": "sle-practice-set-a.pdf",
+      "duration_minutes": 20,
+      "instructions": [
+        "Answer all questions.",
+        "Show all your working; marks are given for correct method.",
+        "Give exact answers. You may not use a calculator."
+      ],
+      "source": {
+        "kind": "original",
+        "attribution": "AI Education Ecosystem team",
+        "license": null,
+        "permission_reference": null
+      },
+      "questions": [
+        {"number": "1", "page": 2, "marks": 3, "question_id": "q_sle_001", "region": {"top": 0.06, "bottom": 0.44}},
+        {"number": "2", "page": 2, "marks": 3, "question_id": "q_sle_002", "region": {"top": 0.46, "bottom": 0.77}},
+        {"number": "3", "page": 3, "marks": 4, "question_id": "q_sle_003", "region": {"top": 0.06, "bottom": 0.44}}
+      ]
+    },
+    {
+      "paper_id": "paper_sle_exam_style_b",
+      "title": "Simultaneous Linear Equations",
+      "series": "Exam-style Set B",
+      "board_id": "board_cambridge",
+      "subject_id": "subj_cambridge_igcse_mathematics",
+      "topic_ids": ["topic_simultaneous_linear_equations"],
+      "format": "structured",
+      "status": "published",
+      "page_count": 2,
+      "duration_minutes": 20,
+      "instructions": [
+        "Answer all questions.",
+        "Show your working in the answer box for each question.",
+        "Write your final answer as x = ..., y = ..."
+      ],
+      "source": {
+        "kind": "original",
+        "attribution": "AI Education Ecosystem team",
+        "license": null,
+        "permission_reference": null
+      },
+      "questions": [
+        {"number": "1", "page": 1, "marks": 3, "question_id": "q_sle_002"},
+        {"number": "2", "page": 1, "marks": 4, "question_id": "q_sle_003"},
+        {"number": "3", "page": 2, "marks": 3, "question_id": "q_sle_001"}
+      ]
+    },
+    {
+      "paper_id": "paper_board_past_paper_pending",
+      "title": "Board past paper (permission pending)",
+      "series": "Example of a blocked paper",
+      "board_id": "board_cambridge",
+      "subject_id": "subj_cambridge_igcse_mathematics",
+      "topic_ids": ["topic_simultaneous_linear_equations"],
+      "format": "structured",
+      "status": "draft",
+      "page_count": 1,
+      "duration_minutes": null,
+      "instructions": [],
+      "source": {
+        "kind": "licensed",
+        "attribution": "Exam board (rights holder)",
+        "license": null,
+        "permission_reference": null
+      },
+      "questions": [
+        {"number": "1", "page": 1, "marks": 3, "question_id": "q_sle_001"}
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, utcnow
@@ -60,3 +60,21 @@ class HintRow(Base):
     misconception_id: Mapped[str | None] = mapped_column(ForeignKey("misconceptions.id"))
     reveals_answer: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# --- Additive (A05). New table only: create_all() adds it to an existing database.
+
+
+class StepDiagnosisRow(Base):
+    """How an incorrect step went wrong (A05), with the rule and sources that explain it."""
+
+    __tablename__ = "step_diagnoses"
+
+    step_id: Mapped[str] = mapped_column(ForeignKey("attempt_steps.id"), primary_key=True)
+    category: Mapped[str] = mapped_column(String(32), index=True)
+    rule: Mapped[str | None] = mapped_column(String(64))
+    source_expressions: Mapped[list[str]] = mapped_column(JSON, default=list)
+    prerequisite_gap: Mapped[bool] = mapped_column(Boolean, default=False)
+    candidate_misconception_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    deferred_reason: Mapped[str | None] = mapped_column(Text)
+    model_version: Mapped[str] = mapped_column(String(32))

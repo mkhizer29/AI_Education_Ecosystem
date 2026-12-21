@@ -7,6 +7,7 @@
 *.mp3 binary
 *.mp4 binary
 *.wav binary
+*.pdf binary
 
 # Generated contract artefacts: collapse in PR diffs, regenerate instead of hand-merging.
 contracts/openapi.json linguist-generated=true

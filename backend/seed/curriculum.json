@@ -1,10 +1,18 @@
 {
   "_note": "SAMPLE seed content created during bootstrap so every module can integrate against real IDs. Content ownership: P12 (Kabeer) validates, corrects and expands it. All questions are original; syllabus_version and objective codes are intentionally null until verified against the official syllabus.",
   "boards": [
-    { "board_id": "board_cambridge", "name": "Cambridge International", "short_name": "Cambridge" }
+    {
+      "board_id": "board_cambridge",
+      "name": "Cambridge International",
+      "short_name": "Cambridge"
+    }
   ],
   "qualifications": [
-    { "qualification_id": "qual_cambridge_igcse", "board_id": "board_cambridge", "name": "Cambridge IGCSE" }
+    {
+      "qualification_id": "qual_cambridge_igcse",
+      "board_id": "board_cambridge",
+      "name": "Cambridge IGCSE"
+    }
   ],
   "subjects": [
     {
@@ -12,6 +20,27 @@
       "qualification_id": "qual_cambridge_igcse",
       "name": "Mathematics",
       "syllabus_code": "0580",
+      "syllabus_version": null
+    },
+    {
+      "subject_id": "subj_cambridge_igcse_biology",
+      "qualification_id": "qual_cambridge_igcse",
+      "name": "Biology",
+      "syllabus_code": "0610",
+      "syllabus_version": null
+    },
+    {
+      "subject_id": "subj_cambridge_igcse_chemistry",
+      "qualification_id": "qual_cambridge_igcse",
+      "name": "Chemistry",
+      "syllabus_code": "0620",
+      "syllabus_version": null
+    },
+    {
+      "subject_id": "subj_cambridge_igcse_physics",
+      "qualification_id": "qual_cambridge_igcse",
+      "name": "Physics",
+      "syllabus_code": "0625",
       "syllabus_version": null
     }
   ],
@@ -21,6 +50,36 @@
       "subject_id": "subj_cambridge_igcse_mathematics",
       "name": "Simultaneous linear equations",
       "description": "Solving a pair of linear equations in two unknowns, focusing on the elimination method."
+    },
+    {
+      "topic_id": "topic_photosynthesis",
+      "subject_id": "subj_cambridge_igcse_biology",
+      "name": "Photosynthesis",
+      "description": "How green plants use light energy to make glucose from carbon dioxide and water, and what limits the rate."
+    },
+    {
+      "topic_id": "topic_balancing_equations",
+      "subject_id": "subj_cambridge_igcse_chemistry",
+      "name": "Balancing chemical equations",
+      "description": "Using the conservation of atoms to balance symbol equations with coefficients."
+    },
+    {
+      "topic_id": "topic_speed_distance_time",
+      "subject_id": "subj_cambridge_igcse_physics",
+      "name": "Speed, distance and time",
+      "description": "Calculating speed, rearranging speed = distance / time, and reading distance-time graphs."
+    },
+    {
+      "topic_id": "topic_cell_structure",
+      "subject_id": "subj_cambridge_igcse_biology",
+      "name": "Cell structure",
+      "description": "The parts of animal and plant cells and what each one does, focusing on the nucleus (control) and the mitochondria (aerobic respiration releasing energy)."
+    },
+    {
+      "topic_id": "topic_linear_equations_one_unknown",
+      "subject_id": "subj_cambridge_igcse_mathematics",
+      "name": "Linear equations in one unknown",
+      "description": "Solving a linear equation in one unknown by applying the same inverse operation to both sides. Prerequisite for simultaneous equations."
     }
   ],
   "objectives": [
@@ -41,6 +100,84 @@
       "topic_id": "topic_simultaneous_linear_equations",
       "code": null,
       "description": "Check a solution by substituting it into both original equations."
+    },
+    {
+      "objective_id": "obj_ps_define",
+      "topic_id": "topic_photosynthesis",
+      "code": null,
+      "description": "Describe photosynthesis as the process by which plants make carbohydrates from raw materials using energy from light."
+    },
+    {
+      "objective_id": "obj_ps_equation",
+      "topic_id": "topic_photosynthesis",
+      "code": null,
+      "description": "State the word equation and the balanced symbol equation for photosynthesis."
+    },
+    {
+      "objective_id": "obj_ps_limiting",
+      "topic_id": "topic_photosynthesis",
+      "code": null,
+      "description": "Explain how light intensity, carbon dioxide concentration and temperature limit the rate of photosynthesis."
+    },
+    {
+      "objective_id": "obj_be_conservation",
+      "topic_id": "topic_balancing_equations",
+      "code": null,
+      "description": "Explain that atoms are not created or destroyed in a chemical reaction."
+    },
+    {
+      "objective_id": "obj_be_count",
+      "topic_id": "topic_balancing_equations",
+      "code": null,
+      "description": "Count the atoms of each element in a formula, including subscripts and coefficients."
+    },
+    {
+      "objective_id": "obj_be_balance",
+      "topic_id": "topic_balancing_equations",
+      "code": null,
+      "description": "Balance a symbol equation by changing coefficients only."
+    },
+    {
+      "objective_id": "obj_sdt_define",
+      "topic_id": "topic_speed_distance_time",
+      "code": null,
+      "description": "Define speed as distance travelled per unit time."
+    },
+    {
+      "objective_id": "obj_sdt_calculate",
+      "topic_id": "topic_speed_distance_time",
+      "code": null,
+      "description": "Calculate speed, distance or time using speed = distance / time, with correct units."
+    },
+    {
+      "objective_id": "obj_sdt_graph",
+      "topic_id": "topic_speed_distance_time",
+      "code": null,
+      "description": "Determine speed from the gradient of a distance-time graph."
+    },
+    {
+      "objective_id": "obj_cell_identify",
+      "topic_id": "topic_cell_structure",
+      "code": null,
+      "description": "Identify the cell membrane, cytoplasm, nucleus and mitochondria in a diagram of an animal cell."
+    },
+    {
+      "objective_id": "obj_cell_functions",
+      "topic_id": "topic_cell_structure",
+      "code": null,
+      "description": "State the functions of the nucleus (contains genetic material that controls the cell) and mitochondria (site of aerobic respiration)."
+    },
+    {
+      "objective_id": "obj_cell_relate",
+      "topic_id": "topic_cell_structure",
+      "code": null,
+      "description": "Relate the number of mitochondria in a cell to how much energy the cell needs."
+    },
+    {
+      "objective_id": "obj_leq_solve_one_unknown",
+      "topic_id": "topic_linear_equations_one_unknown",
+      "code": null,
+      "description": "Solve a linear equation in one unknown, including unknowns on both sides."
     }
   ],
   "concepts": [
@@ -48,19 +185,107 @@
       "concept_id": "concept_sle_elimination",
       "topic_id": "topic_simultaneous_linear_equations",
       "name": "Elimination by adding or subtracting equations",
-      "description": "Combine the two equations so that one unknown cancels out."
+      "description": "Combine the two equations so that one unknown cancels out.",
+      "prerequisite_concept_ids": [
+        "concept_leq_inverse_operations"
+      ]
     },
     {
       "concept_id": "concept_sle_scaling",
       "topic_id": "topic_simultaneous_linear_equations",
       "name": "Scaling an equation",
-      "description": "Multiply every term on both sides of an equation by the same constant."
+      "description": "Multiply every term on both sides of an equation by the same constant.",
+      "prerequisite_concept_ids": [
+        "concept_leq_inverse_operations"
+      ]
     },
     {
       "concept_id": "concept_sle_back_substitution",
       "topic_id": "topic_simultaneous_linear_equations",
       "name": "Back-substitution",
-      "description": "Substitute the first value found into an equation to find the second unknown."
+      "description": "Substitute the first value found into an equation to find the second unknown.",
+      "prerequisite_concept_ids": [
+        "concept_sle_elimination",
+        "concept_leq_inverse_operations"
+      ]
+    },
+    {
+      "concept_id": "concept_ps_inputs_outputs",
+      "topic_id": "topic_photosynthesis",
+      "name": "Reactants and products",
+      "description": "Carbon dioxide and water are turned into glucose and oxygen."
+    },
+    {
+      "concept_id": "concept_ps_light_chlorophyll",
+      "topic_id": "topic_photosynthesis",
+      "name": "Light and chlorophyll",
+      "description": "Chlorophyll in chloroplasts absorbs light energy to drive the reaction."
+    },
+    {
+      "concept_id": "concept_ps_limiting_factors",
+      "topic_id": "topic_photosynthesis",
+      "name": "Limiting factors",
+      "description": "The factor in shortest supply limits the rate of photosynthesis."
+    },
+    {
+      "concept_id": "concept_be_conservation",
+      "topic_id": "topic_balancing_equations",
+      "name": "Conservation of atoms",
+      "description": "The same number of each type of atom appears on both sides of an equation."
+    },
+    {
+      "concept_id": "concept_be_counting",
+      "topic_id": "topic_balancing_equations",
+      "name": "Counting atoms",
+      "description": "A subscript counts atoms in one particle; a coefficient multiplies the whole formula."
+    },
+    {
+      "concept_id": "concept_be_coefficients",
+      "topic_id": "topic_balancing_equations",
+      "name": "Balancing with coefficients",
+      "description": "Balance by putting numbers in front of formulae, never by changing subscripts."
+    },
+    {
+      "concept_id": "concept_sdt_speed",
+      "topic_id": "topic_speed_distance_time",
+      "name": "Speed equation",
+      "description": "Speed is the distance travelled divided by the time taken."
+    },
+    {
+      "concept_id": "concept_sdt_rearrange",
+      "topic_id": "topic_speed_distance_time",
+      "name": "Rearranging the equation",
+      "description": "distance = speed x time and time = distance / speed."
+    },
+    {
+      "concept_id": "concept_sdt_graph",
+      "topic_id": "topic_speed_distance_time",
+      "name": "Distance-time graphs",
+      "description": "The gradient (steepness) of a distance-time graph is the speed."
+    },
+    {
+      "concept_id": "concept_cell_nucleus",
+      "topic_id": "topic_cell_structure",
+      "name": "The nucleus",
+      "description": "The nucleus contains the genetic material (DNA) that controls the activities of the cell."
+    },
+    {
+      "concept_id": "concept_cell_mitochondria",
+      "topic_id": "topic_cell_structure",
+      "name": "Mitochondria",
+      "description": "Mitochondria are where aerobic respiration happens, releasing energy from glucose for the cell."
+    },
+    {
+      "concept_id": "concept_cell_energy_demand",
+      "topic_id": "topic_cell_structure",
+      "name": "Mitochondria and energy demand",
+      "description": "Cells that need a lot of energy, such as muscle and sperm cells, have many mitochondria."
+    },
+    {
+      "concept_id": "concept_leq_inverse_operations",
+      "topic_id": "topic_linear_equations_one_unknown",
+      "name": "Inverse operations on both sides",
+      "description": "Undo each operation on the unknown by applying the inverse operation to both sides."
     }
   ],
   "misconceptions": [
@@ -91,6 +316,83 @@
       "concept_id": "concept_sle_back_substitution",
       "label": "Stops after one unknown",
       "description": "Finds one unknown and does not substitute back to find the other."
+    },
+    {
+      "misconception_id": "misc_ps_food_from_soil",
+      "topic_id": "topic_photosynthesis",
+      "concept_id": "concept_ps_inputs_outputs",
+      "label": "Plants get food from soil",
+      "description": "Thinks plants take their food (glucose) from the soil rather than making it."
+    },
+    {
+      "misconception_id": "misc_ps_oxygen_reactant",
+      "topic_id": "topic_photosynthesis",
+      "concept_id": "concept_ps_inputs_outputs",
+      "label": "Oxygen as a reactant",
+      "description": "Thinks oxygen is used up in photosynthesis instead of being produced."
+    },
+    {
+      "misconception_id": "misc_ps_more_always_faster",
+      "topic_id": "topic_photosynthesis",
+      "concept_id": "concept_ps_limiting_factors",
+      "label": "More of any factor is always faster",
+      "description": "Thinks increasing any factor always increases the rate, ignoring the limiting factor."
+    },
+    {
+      "misconception_id": "misc_be_change_subscript",
+      "topic_id": "topic_balancing_equations",
+      "concept_id": "concept_be_coefficients",
+      "label": "Changes subscripts",
+      "description": "Changes a subscript (e.g. H2O to H2O2) to balance, which changes the substance."
+    },
+    {
+      "misconception_id": "misc_be_coefficient_only_first",
+      "topic_id": "topic_balancing_equations",
+      "concept_id": "concept_be_counting",
+      "label": "Coefficient applies to first element only",
+      "description": "Thinks a coefficient multiplies only the first element of a formula."
+    },
+    {
+      "misconception_id": "misc_sdt_inverted",
+      "topic_id": "topic_speed_distance_time",
+      "concept_id": "concept_sdt_speed",
+      "label": "Divides time by distance",
+      "description": "Calculates time / distance instead of distance / time."
+    },
+    {
+      "misconception_id": "misc_sdt_units",
+      "topic_id": "topic_speed_distance_time",
+      "concept_id": "concept_sdt_speed",
+      "label": "Mixes units",
+      "description": "Uses minutes or kilometres without converting, giving the wrong unit."
+    },
+    {
+      "misconception_id": "misc_sdt_graph_height",
+      "topic_id": "topic_speed_distance_time",
+      "concept_id": "concept_sdt_graph",
+      "label": "Reads speed from height",
+      "description": "Reads the speed from the height of a distance-time graph instead of its gradient."
+    },
+    {
+      "misconception_id": "misc_cell_nucleus_energy",
+      "topic_id": "topic_cell_structure",
+      "concept_id": "concept_cell_mitochondria",
+      "label": "Nucleus supplies energy",
+      "description": "Thinks the nucleus releases the cell's energy because it controls the cell, confusing control with energy release by respiration in the mitochondria."
+    },
+    {
+      "misconception_id": "misc_cell_active_few_mitochondria",
+      "topic_id": "topic_cell_structure",
+      "concept_id": "concept_cell_energy_demand",
+      "label": "Active cells need few mitochondria",
+      "description": "Does not link a cell's energy needs to the number of mitochondria it has."
+    },
+    {
+      "misconception_id": "misc_leq_term_moved_without_sign_change",
+      "topic_id": "topic_linear_equations_one_unknown",
+      "concept_id": "concept_leq_inverse_operations",
+      "label": "Moves a term without changing its sign",
+      "description": "Moves a term to the other side but keeps its sign (3x + 2 = 11 becomes 3x = 11 + 2)."
     }
   ],
   "lessons": [
@@ -98,8 +400,16 @@
       "lesson_id": "lesson_sle_elimination_intro",
       "topic_id": "topic_simultaneous_linear_equations",
       "title": "Solving simultaneous equations by elimination",
-      "objective_ids": ["obj_sle_solve_elimination", "obj_sle_scale_to_eliminate", "obj_sle_verify_solution"],
-      "concept_ids": ["concept_sle_elimination", "concept_sle_scaling", "concept_sle_back_substitution"],
+      "objective_ids": [
+        "obj_sle_solve_elimination",
+        "obj_sle_scale_to_eliminate",
+        "obj_sle_verify_solution"
+      ],
+      "concept_ids": [
+        "concept_sle_elimination",
+        "concept_sle_scaling",
+        "concept_sle_back_substitution"
+      ],
       "summary": "Add or subtract the equations so one unknown disappears, solve for the other, then substitute back and check in both equations. If no coefficients match, first multiply an equation so they do.",
       "worked_examples": [
         {
@@ -107,10 +417,131 @@
           "problem": "Solve x + y = 10 and x - y = 4.",
           "problem_latex": "x + y = 10,\\quad x - y = 4",
           "steps": [
-            { "index": 0, "expression": "2*x = 14", "latex": "2x = 14", "explanation": "Add the equations: the +y and -y cancel." },
-            { "index": 1, "expression": "x = 7", "latex": "x = 7", "explanation": "Divide both sides by 2." },
-            { "index": 2, "expression": "7 + y = 10", "latex": "7 + y = 10", "explanation": "Substitute x = 7 into the first equation." },
-            { "index": 3, "expression": "y = 3", "latex": "y = 3", "explanation": "Subtract 7 from both sides. Check: 7 - 3 = 4." }
+            {
+              "index": 0,
+              "expression": "2*x = 14",
+              "latex": "2x = 14",
+              "explanation": "Add the equations: the +y and -y cancel."
+            },
+            {
+              "index": 1,
+              "expression": "x = 7",
+              "latex": "x = 7",
+              "explanation": "Divide both sides by 2."
+            },
+            {
+              "index": 2,
+              "expression": "7 + y = 10",
+              "latex": "7 + y = 10",
+              "explanation": "Substitute x = 7 into the first equation."
+            },
+            {
+              "index": 3,
+              "expression": "y = 3",
+              "latex": "y = 3",
+              "explanation": "Subtract 7 from both sides. Check: 7 - 3 = 4."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "lesson_id": "lesson_ps_how_plants_make_food",
+      "topic_id": "topic_photosynthesis",
+      "title": "How plants make their own food",
+      "objective_ids": [
+        "obj_ps_define",
+        "obj_ps_equation",
+        "obj_ps_limiting"
+      ],
+      "concept_ids": [
+        "concept_ps_inputs_outputs",
+        "concept_ps_light_chlorophyll",
+        "concept_ps_limiting_factors"
+      ],
+      "summary": "Plants use light energy, absorbed by chlorophyll, to turn carbon dioxide and water into glucose and oxygen. The rate is limited by whichever factor is in shortest supply.",
+      "worked_examples": []
+    },
+    {
+      "lesson_id": "lesson_be_balancing_intro",
+      "topic_id": "topic_balancing_equations",
+      "title": "Balancing equations step by step",
+      "objective_ids": [
+        "obj_be_conservation",
+        "obj_be_count",
+        "obj_be_balance"
+      ],
+      "concept_ids": [
+        "concept_be_conservation",
+        "concept_be_counting",
+        "concept_be_coefficients"
+      ],
+      "summary": "Atoms are rearranged, not created or destroyed, so both sides must have the same atoms. Count atoms carefully, then balance using coefficients only.",
+      "worked_examples": []
+    },
+    {
+      "lesson_id": "lesson_sdt_speed_basics",
+      "topic_id": "topic_speed_distance_time",
+      "title": "Speed, distance and time",
+      "objective_ids": [
+        "obj_sdt_define",
+        "obj_sdt_calculate",
+        "obj_sdt_graph"
+      ],
+      "concept_ids": [
+        "concept_sdt_speed",
+        "concept_sdt_rearrange",
+        "concept_sdt_graph"
+      ],
+      "summary": "Speed is distance divided by time. Rearrange the equation to find distance or time, and read speed from the gradient of a distance-time graph.",
+      "worked_examples": []
+    },
+    {
+      "lesson_id": "lesson_cell_nucleus_mitochondria",
+      "topic_id": "topic_cell_structure",
+      "title": "The nucleus and mitochondria",
+      "objective_ids": [
+        "obj_cell_identify",
+        "obj_cell_functions",
+        "obj_cell_relate"
+      ],
+      "concept_ids": [
+        "concept_cell_nucleus",
+        "concept_cell_mitochondria",
+        "concept_cell_energy_demand"
+      ],
+      "summary": "The nucleus holds DNA and controls the cell. Mitochondria are where aerobic respiration releases energy, so cells that need lots of energy have many of them.",
+      "worked_examples": []
+    },
+    {
+      "lesson_id": "lesson_leq_inverse_operations",
+      "topic_id": "topic_linear_equations_one_unknown",
+      "title": "Solving linear equations with inverse operations",
+      "objective_ids": [
+        "obj_leq_solve_one_unknown"
+      ],
+      "concept_ids": [
+        "concept_leq_inverse_operations"
+      ],
+      "summary": "Keep the equation balanced: whatever you do to one side, do to the other. Undo adding with subtracting and multiplying with dividing until the unknown is on its own.",
+      "worked_examples": [
+        {
+          "title": "Undo the +2, then the 3x",
+          "problem": "Solve 3x + 2 = 11.",
+          "problem_latex": "3x + 2 = 11",
+          "steps": [
+            {
+              "index": 0,
+              "expression": "3*x = 9",
+              "latex": "3x = 9",
+              "explanation": "Subtract 2 from both sides."
+            },
+            {
+              "index": 1,
+              "expression": "x = 3",
+              "latex": "x = 3",
+              "explanation": "Divide both sides by 3. Check: 3(3) + 2 = 11."
+            }
           ]
         }
       ]
@@ -120,77 +551,327 @@
     {
       "question_id": "q_sle_001",
       "topic_id": "topic_simultaneous_linear_equations",
-      "objective_ids": ["obj_sle_solve_elimination"],
-      "concept_ids": ["concept_sle_elimination", "concept_sle_back_substitution"],
+      "objective_ids": [
+        "obj_sle_solve_elimination"
+      ],
+      "concept_ids": [
+        "concept_sle_elimination",
+        "concept_sle_back_substitution"
+      ],
       "title": "Eliminate by adding",
       "prompt": "Solve the simultaneous equations 2x + y = 7 and x - y = 2.",
       "prompt_latex": "2x + y = 7,\\quad x - y = 2",
-      "answer_variables": ["x", "y"],
+      "answer_variables": [
+        "x",
+        "y"
+      ],
       "marks": 3,
       "difficulty": "easy",
-      "source": { "kind": "original", "attribution": "AI Education Ecosystem team (sample)", "license": null },
+      "source": {
+        "kind": "original",
+        "attribution": "AI Education Ecosystem team (sample)",
+        "license": null
+      },
       "reference": {
-        "final_answer": { "x": "3", "y": "1" },
+        "given_equations": [
+          "2*x + y = 7",
+          "x - y = 2"
+        ],
+        "final_answer": {
+          "x": "3",
+          "y": "1"
+        },
         "reference_steps": [
-          { "index": 0, "expression": "3*x = 9", "latex": "3x = 9", "explanation": "Add the equations to eliminate y." },
-          { "index": 1, "expression": "x = 3", "latex": "x = 3", "explanation": "Divide both sides by 3." },
-          { "index": 2, "expression": "3 - y = 2", "latex": "3 - y = 2", "explanation": "Substitute x = 3 into x - y = 2." },
-          { "index": 3, "expression": "y = 1", "latex": "y = 1", "explanation": "Rearrange. Check: 2(3) + 1 = 7." }
+          {
+            "index": 0,
+            "expression": "3*x = 9",
+            "latex": "3x = 9",
+            "explanation": "Add the equations to eliminate y."
+          },
+          {
+            "index": 1,
+            "expression": "x = 3",
+            "latex": "x = 3",
+            "explanation": "Divide both sides by 3."
+          },
+          {
+            "index": 2,
+            "expression": "3 - y = 2",
+            "latex": "3 - y = 2",
+            "explanation": "Substitute x = 3 into x - y = 2."
+          },
+          {
+            "index": 3,
+            "expression": "y = 1",
+            "latex": "y = 1",
+            "explanation": "Rearrange. Check: 2(3) + 1 = 7."
+          }
         ],
         "known_mistakes": [
-          { "misconception_id": "misc_sle_sign_error_negative_term", "example_step": "3*x + 2*y = 9", "explanation": "Added -y as if it were +y, so y was not eliminated." },
-          { "misconception_id": "misc_sle_incomplete_solution", "example_step": "x = 3", "explanation": "Submitted x = 3 as the final answer without finding y." }
+          {
+            "misconception_id": "misc_sle_sign_error_negative_term",
+            "example_step": "3*x + 2*y = 9",
+            "explanation": "Added -y as if it were +y, so y was not eliminated."
+          },
+          {
+            "misconception_id": "misc_sle_incomplete_solution",
+            "example_step": "x = 3",
+            "explanation": "Submitted x = 3 as the final answer without finding y."
+          }
         ]
       }
     },
     {
       "question_id": "q_sle_002",
       "topic_id": "topic_simultaneous_linear_equations",
-      "objective_ids": ["obj_sle_solve_elimination"],
-      "concept_ids": ["concept_sle_elimination", "concept_sle_back_substitution"],
+      "objective_ids": [
+        "obj_sle_solve_elimination"
+      ],
+      "concept_ids": [
+        "concept_sle_elimination",
+        "concept_sle_back_substitution"
+      ],
       "title": "Eliminate by subtracting",
       "prompt": "Solve the simultaneous equations 3x + 2y = 12 and x + 2y = 8.",
       "prompt_latex": "3x + 2y = 12,\\quad x + 2y = 8",
-      "answer_variables": ["x", "y"],
+      "answer_variables": [
+        "x",
+        "y"
+      ],
       "marks": 3,
       "difficulty": "easy",
-      "source": { "kind": "original", "attribution": "AI Education Ecosystem team (sample)", "license": null },
+      "source": {
+        "kind": "original",
+        "attribution": "AI Education Ecosystem team (sample)",
+        "license": null
+      },
       "reference": {
-        "final_answer": { "x": "2", "y": "3" },
+        "given_equations": [
+          "3*x + 2*y = 12",
+          "x + 2*y = 8"
+        ],
+        "final_answer": {
+          "x": "2",
+          "y": "3"
+        },
         "reference_steps": [
-          { "index": 0, "expression": "2*x = 4", "latex": "2x = 4", "explanation": "Subtract the second equation from the first to eliminate y." },
-          { "index": 1, "expression": "x = 2", "latex": "x = 2", "explanation": "Divide both sides by 2." },
-          { "index": 2, "expression": "2 + 2*y = 8", "latex": "2 + 2y = 8", "explanation": "Substitute x = 2 into x + 2y = 8." },
-          { "index": 3, "expression": "y = 3", "latex": "y = 3", "explanation": "Solve for y. Check: 3(2) + 2(3) = 12." }
+          {
+            "index": 0,
+            "expression": "2*x = 4",
+            "latex": "2x = 4",
+            "explanation": "Subtract the second equation from the first to eliminate y."
+          },
+          {
+            "index": 1,
+            "expression": "x = 2",
+            "latex": "x = 2",
+            "explanation": "Divide both sides by 2."
+          },
+          {
+            "index": 2,
+            "expression": "2 + 2*y = 8",
+            "latex": "2 + 2y = 8",
+            "explanation": "Substitute x = 2 into x + 2y = 8."
+          },
+          {
+            "index": 3,
+            "expression": "y = 3",
+            "latex": "y = 3",
+            "explanation": "Solve for y. Check: 3(2) + 2(3) = 12."
+          }
         ],
         "known_mistakes": [
-          { "misconception_id": "misc_sle_inconsistent_operation", "example_step": "2*x = 20", "explanation": "Subtracted the left-hand sides but added the right-hand sides (12 + 8)." }
+          {
+            "misconception_id": "misc_sle_inconsistent_operation",
+            "example_step": "2*x = 20",
+            "explanation": "Subtracted the left-hand sides but added the right-hand sides (12 + 8)."
+          }
         ]
       }
     },
     {
       "question_id": "q_sle_003",
       "topic_id": "topic_simultaneous_linear_equations",
-      "objective_ids": ["obj_sle_solve_elimination", "obj_sle_scale_to_eliminate"],
-      "concept_ids": ["concept_sle_scaling", "concept_sle_elimination", "concept_sle_back_substitution"],
+      "objective_ids": [
+        "obj_sle_solve_elimination",
+        "obj_sle_scale_to_eliminate"
+      ],
+      "concept_ids": [
+        "concept_sle_scaling",
+        "concept_sle_elimination",
+        "concept_sle_back_substitution"
+      ],
       "title": "Scale, then eliminate",
       "prompt": "Solve the simultaneous equations 2x + 3y = 13 and 3x - y = 3.",
       "prompt_latex": "2x + 3y = 13,\\quad 3x - y = 3",
-      "answer_variables": ["x", "y"],
+      "answer_variables": [
+        "x",
+        "y"
+      ],
       "marks": 4,
       "difficulty": "medium",
-      "source": { "kind": "original", "attribution": "AI Education Ecosystem team (sample)", "license": null },
+      "source": {
+        "kind": "original",
+        "attribution": "AI Education Ecosystem team (sample)",
+        "license": null
+      },
       "reference": {
-        "final_answer": { "x": "2", "y": "3" },
+        "given_equations": [
+          "2*x + 3*y = 13",
+          "3*x - y = 3"
+        ],
+        "final_answer": {
+          "x": "2",
+          "y": "3"
+        },
         "reference_steps": [
-          { "index": 0, "expression": "9*x - 3*y = 9", "latex": "9x - 3y = 9", "explanation": "Multiply every term of the second equation by 3." },
-          { "index": 1, "expression": "11*x = 22", "latex": "11x = 22", "explanation": "Add to the first equation to eliminate y." },
-          { "index": 2, "expression": "x = 2", "latex": "x = 2", "explanation": "Divide both sides by 11." },
-          { "index": 3, "expression": "6 - y = 3", "latex": "6 - y = 3", "explanation": "Substitute x = 2 into 3x - y = 3." },
-          { "index": 4, "expression": "y = 3", "latex": "y = 3", "explanation": "Rearrange. Check: 2(2) + 3(3) = 13." }
+          {
+            "index": 0,
+            "expression": "9*x - 3*y = 9",
+            "latex": "9x - 3y = 9",
+            "explanation": "Multiply every term of the second equation by 3."
+          },
+          {
+            "index": 1,
+            "expression": "11*x = 22",
+            "latex": "11x = 22",
+            "explanation": "Add to the first equation to eliminate y."
+          },
+          {
+            "index": 2,
+            "expression": "x = 2",
+            "latex": "x = 2",
+            "explanation": "Divide both sides by 11."
+          },
+          {
+            "index": 3,
+            "expression": "6 - y = 3",
+            "latex": "6 - y = 3",
+            "explanation": "Substitute x = 2 into 3x - y = 3."
+          },
+          {
+            "index": 4,
+            "expression": "y = 3",
+            "latex": "y = 3",
+            "explanation": "Rearrange. Check: 2(2) + 3(3) = 13."
+          }
         ],
         "known_mistakes": [
-          { "misconception_id": "misc_sle_partial_scaling", "example_step": "9*x - 3*y = 3", "explanation": "Multiplied the left-hand side by 3 but not the right-hand side." }
+          {
+            "misconception_id": "misc_sle_partial_scaling",
+            "example_step": "9*x - 3*y = 3",
+            "explanation": "Multiplied the left-hand side by 3 but not the right-hand side."
+          }
+        ]
+      }
+    },
+    {
+      "question_id": "q_leq_001",
+      "topic_id": "topic_linear_equations_one_unknown",
+      "objective_ids": [
+        "obj_leq_solve_one_unknown"
+      ],
+      "concept_ids": [
+        "concept_leq_inverse_operations"
+      ],
+      "title": "Two inverse operations",
+      "prompt": "Solve the equation 3x + 4 = 19.",
+      "prompt_latex": "3x + 4 = 19",
+      "answer_variables": [
+        "x"
+      ],
+      "marks": 2,
+      "difficulty": "easy",
+      "source": {
+        "kind": "original",
+        "attribution": "AI Education Ecosystem team (sample)",
+        "license": null
+      },
+      "reference": {
+        "given_equations": [
+          "3*x + 4 = 19"
+        ],
+        "final_answer": {
+          "x": "5"
+        },
+        "reference_steps": [
+          {
+            "index": 0,
+            "expression": "3*x = 15",
+            "latex": "3x = 15",
+            "explanation": "Subtract 4 from both sides."
+          },
+          {
+            "index": 1,
+            "expression": "x = 5",
+            "latex": "x = 5",
+            "explanation": "Divide both sides by 3. Check: 3(5) + 4 = 19."
+          }
+        ],
+        "known_mistakes": [
+          {
+            "misconception_id": "misc_leq_term_moved_without_sign_change",
+            "example_step": "3*x = 23",
+            "explanation": "Moved +4 to the right-hand side as +4 instead of subtracting it."
+          }
+        ]
+      }
+    },
+    {
+      "question_id": "q_leq_002",
+      "topic_id": "topic_linear_equations_one_unknown",
+      "objective_ids": [
+        "obj_leq_solve_one_unknown"
+      ],
+      "concept_ids": [
+        "concept_leq_inverse_operations"
+      ],
+      "title": "Unknowns on both sides",
+      "prompt": "Solve the equation 5x - 7 = 2x + 8.",
+      "prompt_latex": "5x - 7 = 2x + 8",
+      "answer_variables": [
+        "x"
+      ],
+      "marks": 3,
+      "difficulty": "medium",
+      "source": {
+        "kind": "original",
+        "attribution": "AI Education Ecosystem team (sample)",
+        "license": null
+      },
+      "reference": {
+        "given_equations": [
+          "5*x - 7 = 2*x + 8"
+        ],
+        "final_answer": {
+          "x": "5"
+        },
+        "reference_steps": [
+          {
+            "index": 0,
+            "expression": "3*x - 7 = 8",
+            "latex": "3x - 7 = 8",
+            "explanation": "Subtract 2x from both sides."
+          },
+          {
+            "index": 1,
+            "expression": "3*x = 15",
+            "latex": "3x = 15",
+            "explanation": "Add 7 to both sides."
+          },
+          {
+            "index": 2,
+            "expression": "x = 5",
+            "latex": "x = 5",
+            "explanation": "Divide both sides by 3. Check: 5(5) - 7 = 18 = 2(5) + 8."
+          }
+        ],
+        "known_mistakes": [
+          {
+            "misconception_id": "misc_leq_term_moved_without_sign_change",
+            "example_step": "3*x = 1",
+            "explanation": "Moved -7 to the right-hand side as -7 instead of adding 7."
+          }
         ]
       }
     }

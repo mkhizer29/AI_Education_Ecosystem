@@ -56,6 +56,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/classes/{class_id}/topics/{topic_id}/concept-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [C02] Lesson evidence and student evidence per curriculum concept (class owner only) */
+        get: operations["get_class_concept_evidence_api_v1_classes__class_id__topics__topic_id__concept_evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/classes/{class_id}/topics/{topic_id}/insights": {
         parameters: {
             query?: never;
@@ -243,6 +260,504 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/instructor/sessions/{session_id}/my-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** [FYP-27] Save the student's own notes for a lesson */
+        put: operations["save_my_notes_api_v1_instructor_sessions__session_id__my_notes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instructor/sessions/{session_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [FYP-27] A lesson's revision notebook: notes, summary, transcript, own notes */
+        get: operations["get_lesson_review_api_v1_instructor_sessions__session_id__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instructor/sessions/{session_id}/tutor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [Tutor] Plan progress, pending question and preferences of an adaptive session */
+        get: operations["get_tutor_state_api_v1_instructor_sessions__session_id__tutor_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** [Tutor] Change personality, teaching style, intensity, pace or custom instructions */
+        patch: operations["update_tutor_preferences_api_v1_instructor_sessions__session_id__tutor_patch"];
+        trace?: never;
+    };
+    "/api/v1/instructor/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [Speech] Say one line in the tutor's voice (WAV) */
+        post: operations["speak_api_v1_instructor_speech_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instructor/speech/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * [Speech] Natural voices the tutor can use
+         * @description `warm=true` loads the voice model in the background. Only asked for when the student uses
+         *     the natural voice, so a browser-voice lesson never pays for the model's memory.
+         */
+        get: operations["get_catalog_api_v1_instructor_speech_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instructor/students/{student_id}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [FYP-27] The student's saved lessons, most recently active first */
+        get: operations["list_saved_lessons_api_v1_instructor_students__student_id__lessons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instructor/tutor/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [Tutor] Personalities and teaching styles the student can pick */
+        get: operations["get_catalog_api_v1_instructor_tutor_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [S07] System status: components, alerts, latency, AI usage and jobs */
+        get: operations["get_status_api_v1_ops_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paper-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E07] List paper assignments (filter by teacher, student or class) */
+        get: operations["list_assignments_api_v1_paper_assignments_get"];
+        put?: never;
+        /** [E07] Assign a paper, or some of its questions, to students in your class */
+        post: operations["create_assignments_api_v1_paper_assignments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paper-assignments/{assignment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E07] One assignment, for its teacher or its student */
+        get: operations["get_assignment_api_v1_paper_assignments__assignment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paper-assignments/{assignment_id}/remediation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [E07] Set targeted revision practice (a P15 revision assignment) from the review */
+        post: operations["create_remediation_api_v1_paper_assignments__assignment_id__remediation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paper-assignments/{assignment_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E07] The teacher's view: answers, step checks, hints, marks and weaknesses */
+        get: operations["review_api_v1_paper_assignments__assignment_id__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * [E01] List published papers
+         * @description Only `published` papers. Pass `student_id` to include that student's saved progress.
+         */
+        get: operations["list_papers_api_v1_papers_get"];
+        put?: never;
+        /** [E01] Upload a PDF paper with its question map (stored as a draft) */
+        post: operations["upload_paper_api_v1_papers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E01] A student's saved session */
+        get: operations["get_session_api_v1_papers_sessions__session_id__get"];
+        /** [E01] Save page, zoom and changed answers (409 if another tab saved first) */
+        put: operations["save_session_api_v1_papers_sessions__session_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E03] Analyses of the session's working, oldest first */
+        get: operations["list_analyses_api_v1_papers_sessions__session_id__analyses_get"];
+        put?: never;
+        /** [E03] Check one question's typed or handwritten working step by step */
+        post: operations["request_analysis_api_v1_papers_sessions__session_id__analyses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/hint-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E04] Whether checkpoint hints are muted or snoozed */
+        get: operations["get_hint_preferences_api_v1_papers_sessions__session_id__hint_preferences_get"];
+        /** [E04] Mute, unmute or snooze checkpoint hints */
+        put: operations["update_hint_preferences_api_v1_papers_sessions__session_id__hint_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/hints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E04] Hints shown in the session, oldest first */
+        get: operations["list_hints_api_v1_papers_sessions__session_id__hints_get"];
+        put?: never;
+        /** [E04] Next hint on checked working (or the same level explained another way) */
+        post: operations["request_hint_api_v1_papers_sessions__session_id__hints_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/ink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E02] The student's marks on every page of the paper */
+        get: operations["get_ink_api_v1_papers_sessions__session_id__ink_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/ink/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** [E02] Replace one page's marks (409 if another tab saved first) */
+        put: operations["save_page_ink_api_v1_papers_sessions__session_id__ink__page__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/marking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E06] The latest marking of the attempt (404 before it is marked) */
+        get: operations["get_marking_api_v1_papers_sessions__session_id__marking_get"];
+        put?: never;
+        /** [E06] Mark a submitted attempt step by step, with worked solutions */
+        post: operations["mark_session_api_v1_papers_sessions__session_id__marking_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** [E05] Guided practice: turn hints and instant feedback on or off */
+        put: operations["update_session_settings_api_v1_papers_sessions__session_id__settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E02] Snapshots the student submitted, oldest first */
+        get: operations["list_snapshots_api_v1_papers_sessions__session_id__snapshots_get"];
+        put?: never;
+        /** [E02] Freeze a page's marks (and optional PNG) for interpretation */
+        post: operations["submit_snapshot_api_v1_papers_sessions__session_id__snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/sessions/{session_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [E05] Hand the attempt in (no more edits; checks and review open up) */
+        post: operations["submit_session_api_v1_papers_sessions__session_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/snapshots/{snapshot_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E02] The page image submitted with a snapshot */
+        get: operations["snapshot_image_api_v1_papers_snapshots__snapshot_id__image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/{paper_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * [E01] A paper with its instructions and question map
+         * @description Students get published papers only. The uploading teacher can also open drafts.
+         */
+        get: operations["get_paper_api_v1_papers__paper_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/{paper_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [E01] The paper's PDF (pdf papers only) */
+        get: operations["get_paper_file_api_v1_papers__paper_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/{paper_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [E01] Publish a draft (refused unless the licensing gate passes) */
+        post: operations["publish_paper_api_v1_papers__paper_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/papers/{paper_id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * [E01] Start working on a paper, or resume the saved session
+         * @description 201 with a new session, or 200 with the student's existing one (same page, answers).
+         */
+        post: operations["start_session_api_v1_papers__paper_id__sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/practice/attempts": {
         parameters: {
             query?: never;
@@ -362,6 +877,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/{student_id}/topics/{topic_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [A06] Logged decisions with their inputs and reasons, most recent first */
+        get: operations["list_decisions_api_v1_students__student_id__topics__topic_id__decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{student_id}/topics/{topic_id}/diagnostic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [A04] Questions that establish a concept-level baseline (prerequisites first) */
+        get: operations["get_student_topic_diagnostic_api_v1_students__student_id__topics__topic_id__diagnostic_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students/{student_id}/topics/{topic_id}/evidence": {
         parameters: {
             query?: never;
@@ -373,6 +922,199 @@ export interface paths {
         get: operations["get_student_topic_evidence_api_v1_students__student_id__topics__topic_id__evidence_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{student_id}/topics/{topic_id}/learning-memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [Tutor] What the tutor remembers: mastery, misconceptions, pace, preferred style */
+        get: operations["get_learning_memory_api_v1_students__student_id__topics__topic_id__learning_memory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{student_id}/topics/{topic_id}/mastery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [A04] Concept mastery (BKT) for a topic and its prerequisites, with provenance */
+        get: operations["get_student_topic_mastery_api_v1_students__student_id__topics__topic_id__mastery_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{student_id}/topics/{topic_id}/next-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [A06] Decide (and log) the next instructional action for a student and topic */
+        post: operations["decide_next_action_api_v1_students__student_id__topics__topic_id__next_action_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/classes/{class_id}/topics/{topic_id}/learning-signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [Virtual TA] Students who need attention, from adaptive-tutor evidence */
+        get: operations["get_learning_signals_api_v1_teacher_classes__class_id__topics__topic_id__learning_signals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * [T01] Upload a document (multipart/form-data)
+         * @description Stored with status `processing`; its text is read after the response (poll the document).
+         *
+         *     Leave `category` or `topic_id` out to have them detected from the content.
+         */
+        post: operations["upload_document_api_v1_teacher_library_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [T01] Document details and processing status */
+        get: operations["get_document_api_v1_teacher_library_documents__document_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** [T01] Change a document's title, category, class or topic */
+        patch: operations["update_document_api_v1_teacher_library_documents__document_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teacher/library/documents/{document_id}/passages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [T01] Extracted text with page, slide or section numbers */
+        get: operations["get_passages_api_v1_teacher_library_documents__document_id__passages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/documents/{document_id}/process": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [T01] Retry reading a document that failed */
+        post: operations["process_document_api_v1_teacher_library_documents__document_id__process_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [T01] List and search a teacher's recordings and documents */
+        get: operations["list_items_api_v1_teacher_library_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/items/{item_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [T01] Open or download the original file of a recording or document */
+        get: operations["get_file_api_v1_teacher_library_items__item_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [T02] Ask across recordings and documents (answers cite times and pages) */
+        post: operations["ask_library_api_v1_teacher_library_questions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -414,6 +1156,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/recordings/{recording_id}/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [T03] Stored comparison of the plan with the lesson (never calls the AI) */
+        get: operations["get_coverage_api_v1_teacher_recordings__recording_id__coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/recordings/{recording_id}/coverage/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [T03] Compare the plan with the lesson (background; poll the coverage) */
+        post: operations["generate_coverage_api_v1_teacher_recordings__recording_id__coverage_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/recordings/{recording_id}/feedback": {
         parameters: {
             query?: never;
@@ -424,6 +1200,41 @@ export interface paths {
         /** [P10] Evidence-linked teaching observations and suggestions */
         get: operations["get_feedback_api_v1_teacher_recordings__recording_id__feedback_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/recordings/{recording_id}/feedback/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [P10] Generate teaching feedback once (returns the stored feedback if it exists) */
+        post: operations["generate_feedback_api_v1_teacher_recordings__recording_id__feedback_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/recordings/{recording_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [T03] Planned objectives of a lesson (saved, else those of its topic) */
+        get: operations["get_plan_api_v1_teacher_recordings__recording_id__plan_get"];
+        /** [T03] Save the planned objectives */
+        put: operations["update_plan_api_v1_teacher_recordings__recording_id__plan_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -499,6 +1310,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/recordings/{recording_id}/transcript/views/{mode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [P08] Transcript in a display mode: original, mixed (English + Roman Urdu) or english */
+        get: operations["get_transcript_view_api_v1_teacher_recordings__recording_id__transcript_views__mode__get"];
+        put?: never;
+        /** [P08] Generate a transcript display mode once (cached afterwards) */
+        post: operations["generate_transcript_view_api_v1_teacher_recordings__recording_id__transcript_views__mode__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -508,6 +1337,187 @@ export interface components {
             llm: components["schemas"]["ProviderStatus"];
             speech_to_text: components["schemas"]["ProviderStatus"];
             text_to_speech: components["schemas"]["ProviderStatus"];
+        };
+        /** AiDay */
+        AiDay: {
+            /** Audio Seconds */
+            audio_seconds: number;
+            /** Calls */
+            calls: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /**
+             * Date
+             * @description UTC day.
+             */
+            date: string;
+            /**
+             * Estimated Cost Usd
+             * @description From the AI_PRICE_* settings (0 = free).
+             */
+            estimated_cost_usd: number;
+            /**
+             * Failed
+             * @description Provider errors and unusable output.
+             */
+            failed: number;
+            /**
+             * Held Back
+             * @description Not sent, to stay inside the free tier.
+             */
+            held_back: number;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+        };
+        /** AiFeature */
+        AiFeature: {
+            /** Audio Seconds */
+            audio_seconds: number;
+            /** Calls */
+            calls: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /**
+             * Estimated Cost Usd
+             * @description From the AI_PRICE_* settings (0 = free).
+             */
+            estimated_cost_usd: number;
+            /**
+             * Failed
+             * @description Provider errors and unusable output.
+             */
+            failed: number;
+            /** Feature */
+            feature: string;
+            /**
+             * Held Back
+             * @description Not sent, to stay inside the free tier.
+             */
+            held_back: number;
+            /** Median Ms */
+            median_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+        };
+        /** AiStats */
+        AiStats: {
+            /**
+             * Days
+             * @description The last 7 days, oldest first, including empty ones.
+             */
+            days: components["schemas"]["AiDay"][];
+            /**
+             * Features
+             * @description Last 7 days, most calls first.
+             */
+            features: components["schemas"]["AiFeature"][];
+            /**
+             * Outcomes
+             * @description Last 7 days: how calls ended.
+             */
+            outcomes: {
+                [key: string]: number;
+            };
+            /**
+             * Priced
+             * @description False: prices are 0, so cost is shown as free.
+             */
+            priced: boolean;
+            today: components["schemas"]["AiUsage"];
+            /** Tokens Last Minute */
+            tokens_last_minute: number;
+            /** Tokens Per Minute Limit */
+            tokens_per_minute_limit: number;
+        };
+        /** AiUsage */
+        AiUsage: {
+            /** Audio Seconds */
+            audio_seconds: number;
+            /** Calls */
+            calls: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /**
+             * Estimated Cost Usd
+             * @description From the AI_PRICE_* settings (0 = free).
+             */
+            estimated_cost_usd: number;
+            /**
+             * Failed
+             * @description Provider errors and unusable output.
+             */
+            failed: number;
+            /**
+             * Held Back
+             * @description Not sent, to stay inside the free tier.
+             */
+            held_back: number;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+        };
+        /** Alert */
+        Alert: {
+            /**
+             * Action
+             * @description What to do about it.
+             */
+            action: string;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "database_unreachable" | "storage_unavailable" | "low_disk_space" | "server_errors" | "slow_responses" | "ai_failures" | "ai_auth_failed" | "ai_budget" | "stuck_jobs" | "failed_jobs";
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "warning" | "critical";
+            /** Message */
+            message: string;
+        };
+        /** AnalysedStep */
+        AnalysedStep: {
+            /**
+             * Confidence
+             * @description Checker confidence.
+             */
+            confidence?: number | null;
+            /** Feedback */
+            feedback?: string | null;
+            /** Index */
+            index: number;
+            location: components["schemas"]["StepLocation"];
+            misconception?: components["schemas"]["AnalysisMisconception"] | null;
+            /**
+             * Recognition Confidence
+             * @description Handwriting only; null for typed and confirmed lines.
+             */
+            recognition_confidence?: number | null;
+            /** Text */
+            text: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "correct" | "incorrect" | "uncertain" | "unsupported";
+        };
+        /** AnalysisMisconception */
+        AnalysisMisconception: {
+            /**
+             * Confidence
+             * @description 0.0–1.0.
+             */
+            confidence: number;
+            /** Label */
+            label: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
         };
         /** Annotation */
         Annotation: {
@@ -540,6 +1550,61 @@ export interface components {
              * @enum {string}
              */
             target: "question" | "whiteboard";
+        };
+        /** AskQuestionEvent */
+        AskQuestionEvent: {
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            question: components["schemas"]["TutorQuestion"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ask_question";
+        };
+        /** AssignmentQuestionReview */
+        AssignmentQuestionReview: {
+            /** @description The latest step check (E03), with the steps' verdicts. */
+            analysis?: components["schemas"]["PaperAnalysis"] | null;
+            /**
+             * Answer
+             * @description The typed answer ('' if none).
+             */
+            answer: string;
+            /**
+             * Hints
+             * @description Hints the student was shown (E04).
+             */
+            hints: components["schemas"]["PaperHint"][];
+            marking?: components["schemas"]["QuestionMarking"] | null;
+            /** Max Marks */
+            max_marks: number;
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /** Question Id */
+            question_id?: string | null;
+            /** Question Number */
+            question_number: string;
+        };
+        /** AssignmentScore */
+        AssignmentScore: {
+            /** Awarded */
+            awarded: number;
+            /**
+             * Marked
+             * @description Marks available on the questions that were scored.
+             */
+            marked: number;
+            /** Needs Review */
+            needs_review: number;
         };
         /**
          * AssignmentTarget
@@ -689,6 +1754,57 @@ export interface components {
              */
             topic_id: string;
         };
+        /**
+         * AwaitInputEvent
+         * @description Always the last event of an adaptive turn: stop talking and wait for the student.
+         */
+        AwaitInputEvent: {
+            /** Accepts */
+            accepts?: ("text" | "voice")[];
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /** Placeholder */
+            placeholder?: string | null;
+            /** Question Id */
+            question_id?: string | null;
+            /**
+             * Suggestions
+             * @description Quick replies, e.g. 'Give me a hint'.
+             */
+            suggestions?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "await_input";
+        };
+        /** BktParameters */
+        BktParameters: {
+            /**
+             * P Guess
+             * @description P(right although not known).
+             */
+            p_guess: number;
+            /**
+             * P Init
+             * @description P(known) before any evidence (the baseline prior).
+             */
+            p_init: number;
+            /**
+             * P Slip
+             * @description P(wrong although known).
+             */
+            p_slip: number;
+            /**
+             * P Transit
+             * @description P(learning) after each opportunity.
+             */
+            p_transit: number;
+        };
         /** Board */
         Board: {
             /**
@@ -716,6 +1832,47 @@ export interface components {
             qualifications: components["schemas"]["QualificationNode"][];
             /** Short Name */
             short_name: string;
+        };
+        /** Body_upload_document_api_v1_teacher_library_documents_post */
+        Body_upload_document_api_v1_teacher_library_documents_post: {
+            /** Category */
+            category?: ("notes" | "slides" | "worksheet" | "reference" | "other") | null;
+            /** Class Id */
+            class_id?: string | null;
+            /**
+             * File
+             * @description PDF, PowerPoint, Word, text or Markdown.
+             */
+            file: string;
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /** Title */
+            title: string;
+            /** Topic Id */
+            topic_id?: string | null;
+        };
+        /** Body_upload_paper_api_v1_papers_post */
+        Body_upload_paper_api_v1_papers_post: {
+            /**
+             * File
+             * @description The paper as a PDF.
+             */
+            file: string;
+            /**
+             * Metadata
+             * @description JSON `PaperMetadataInput`: title, source, question map, ...
+             */
+            metadata: string;
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
         };
         /** Body_upload_recording_api_v1_teacher_recordings_post */
         Body_upload_recording_api_v1_teacher_recordings_post: {
@@ -778,8 +1935,83 @@ export interface components {
             speech_text?: string | null;
             /** Text */
             text: string;
+            /** @description Adaptive sessions, instructor messages only: the structured turn (move, assessment, ordered events). Null in chat mode. */
+            tutor?: components["schemas"]["TutorTurn"] | null;
             /** Whiteboard Actions */
-            whiteboard_actions?: (components["schemas"]["WriteMathAction"] | components["schemas"]["WriteTextAction"] | components["schemas"]["HighlightAction"] | components["schemas"]["ClearBoardAction"])[];
+            whiteboard_actions?: (components["schemas"]["WriteMathAction"] | components["schemas"]["WriteTextAction"] | components["schemas"]["HighlightAction"] | components["schemas"]["ClearBoardAction"] | components["schemas"]["PlotFunctionAction"] | components["schemas"]["DrawGeometryAction"] | components["schemas"]["DrawFigureAction"])[];
+        };
+        /**
+         * ClassConceptEvidence
+         * @description Teacher lesson evidence and student concept evidence joined on curriculum concept IDs.
+         */
+        ClassConceptEvidence: {
+            /**
+             * Class Id
+             * @description Prefixed identifier: `cls_...` (lowercase letters, digits, _).
+             * @example cls_demo_grade10
+             */
+            class_id: string;
+            /**
+             * Concepts
+             * @description The topic's concepts, then their prerequisites.
+             */
+            concepts: components["schemas"]["ConceptEvidenceLink"][];
+            curriculum: components["schemas"]["CurriculumSource"];
+            /**
+             * Generated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            generated_at: string;
+            /** Mastery Model Version */
+            mastery_model_version: string;
+            /**
+             * Recordings Considered
+             * @description The class's processed (ready) recordings for these topics.
+             */
+            recordings_considered: string[];
+            /**
+             * Recordings Without Concept Links
+             * @description Ready recordings whose summary matched none of the concepts (possible topic mismatch, P10).
+             */
+            recordings_without_concept_links: string[];
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+        };
+        /** ClassLearningSignals */
+        ClassLearningSignals: {
+            /**
+             * Class Id
+             * @description Prefixed identifier: `cls_...` (lowercase letters, digits, _).
+             * @example cls_demo_grade10
+             */
+            class_id: string;
+            /**
+             * Generated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            generated_at: string;
+            /** Needs Attention Count */
+            needs_attention_count: number;
+            /** Students */
+            students: components["schemas"]["StudentLearningSignal"][];
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
         };
         /** ClassMisconceptionSummary */
         ClassMisconceptionSummary: {
@@ -796,8 +2028,13 @@ export interface components {
              * @example misc_sle_subtraction_sign_error
              */
             misconception_id: string;
-            /** Occurrences */
+            /**
+             * Occurrences
+             * @description Practice steps plus adaptive-tutor answers.
+             */
             occurrences: number;
+            /** Tutor Occurrences */
+            tutor_occurrences?: number;
         };
         /** ClassRoster */
         ClassRoster: {
@@ -838,6 +2075,8 @@ export interface components {
             student_count: number;
             /** Students With Attempts */
             students_with_attempts: number;
+            /** Students With Tutor Activity */
+            students_with_tutor_activity?: number;
             /**
              * Topic Id
              * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
@@ -859,6 +2098,49 @@ export interface components {
              */
             type: "clear";
         };
+        /** ClearBoardEvent */
+        ClearBoardEvent: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Beat */
+            beat: number;
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Gesture
+             * @default idle
+             * @enum {string}
+             */
+            gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "clear_board";
+        };
+        /** ComponentStatus */
+        ComponentStatus: {
+            /** Detail */
+            detail: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "ok" | "warning" | "critical";
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "database" | "storage" | "llm" | "speech_to_text" | "ffmpeg";
+        };
         /**
          * Concept
          * @description A teachable skill inside a topic. Mistakes and evidence are grouped by concept.
@@ -875,11 +2157,108 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Prerequisite Concept Ids
+             * @description Concepts a student needs first (may be in another topic). Acyclic.
+             */
+            prerequisite_concept_ids?: string[];
+            /**
              * Topic Id
              * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
              * @example topic_simultaneous_linear_equations
              */
             topic_id: string;
+        };
+        /** ConceptEvidenceLink */
+        ConceptEvidenceLink: {
+            concept: components["schemas"]["Concept"];
+            /**
+             * Coverage
+             * @enum {string}
+             */
+            coverage: "taught_students_struggling" | "struggling_without_lesson_evidence" | "taught" | "no_evidence";
+            /** Is Prerequisite */
+            is_prerequisite: boolean;
+            /** Lesson Evidence */
+            lesson_evidence: components["schemas"]["LessonConceptEvidence"][];
+            /** Misconceptions */
+            misconceptions: components["schemas"]["ConceptMisconceptionEvidence"][];
+            /**
+             * Students
+             * @description Every enrolled student (A04).
+             */
+            students: components["schemas"]["StudentConceptMastery"][];
+        };
+        /** ConceptMastery */
+        ConceptMastery: {
+            /**
+             * Concept Id
+             * @description Prefixed identifier: `concept_...` (lowercase letters, digits, _).
+             * @example concept_elimination_method
+             */
+            concept_id: string;
+            /** Correct Count */
+            correct_count: number;
+            /**
+             * Events
+             * @description Oldest first.
+             */
+            events: components["schemas"]["MasteryEvent"][];
+            /** Evidence Count */
+            evidence_count: number;
+            /**
+             * Is Prerequisite
+             * @description From a prerequisite topic, not the requested one.
+             */
+            is_prerequisite: boolean;
+            /** Last Evidence At */
+            last_evidence_at?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * P Known
+             * @description 0.0–1.0.
+             */
+            p_known: number;
+            /** Prerequisite Concept Ids */
+            prerequisite_concept_ids: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_assessed" | "uncertain" | "needs_support" | "developing" | "mastered";
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+        };
+        /** ConceptMisconceptionEvidence */
+        ConceptMisconceptionEvidence: {
+            /** Affected Student Ids */
+            affected_student_ids: string[];
+            example?: components["schemas"]["StepEvidence"] | null;
+            /**
+             * Hint Requests
+             * @description Repair hints students asked for about it.
+             */
+            hint_requests: number;
+            /** Label */
+            label: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
+            /** Occurrences */
+            occurrences: number;
+        };
+        /** ConfirmedLine */
+        ConfirmedLine: {
+            region?: components["schemas"]["QuestionRegion"] | null;
+            /** Text */
+            text: string;
         };
         /** ContentSource */
         ContentSource: {
@@ -904,6 +2283,67 @@ export interface components {
             label: string;
             /** Objective Id */
             objective_id?: string | null;
+        };
+        /** CreatePaperAssignmentRequest */
+        CreatePaperAssignmentRequest: {
+            /**
+             * Class Id
+             * @description Prefixed identifier: `cls_...` (lowercase letters, digits, _).
+             * @example cls_demo_grade10
+             */
+            class_id: string;
+            /** Due At */
+            due_at?: string | null;
+            /**
+             * Mode
+             * @default guided
+             * @enum {string}
+             */
+            mode: "guided" | "exam";
+            /** Note */
+            note?: string | null;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /**
+             * Paper Question Ids
+             * @description The segment to attempt; empty means the whole paper.
+             */
+            paper_question_ids?: string[];
+            /** @description Guided only (an exam has hints and checking off). */
+            settings?: components["schemas"]["PaperSessionSettings"] | null;
+            /** Student Ids */
+            student_ids: string[];
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+        };
+        /** CreatePaperRemediationRequest */
+        CreatePaperRemediationRequest: {
+            /**
+             * Focus Misconception Id
+             * @description Defaults to the top weakness.
+             */
+            focus_misconception_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Question Ids
+             * @description Practice questions; empty uses the review's suggestions.
+             */
+            question_ids?: string[];
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
         };
         /** CreateRevisionAssignmentRequest */
         CreateRevisionAssignmentRequest: {
@@ -938,6 +2378,81 @@ export interface components {
             /** Boards */
             boards: components["schemas"]["BoardNode"][];
         };
+        /**
+         * CurriculumSource
+         * @description The curriculum the evidence is mapped against, so links stay tied to a board/version.
+         */
+        CurriculumSource: {
+            board: components["schemas"]["Board"];
+            qualification: components["schemas"]["Qualification"];
+            /** @description Includes syllabus_code and syllabus_version. */
+            subject: components["schemas"]["Subject"];
+        };
+        /** DecisionConceptInput */
+        DecisionConceptInput: {
+            /**
+             * Concept Id
+             * @description Prefixed identifier: `concept_...` (lowercase letters, digits, _).
+             * @example concept_elimination_method
+             */
+            concept_id: string;
+            /** Evidence Count */
+            evidence_count: number;
+            /** Is Prerequisite */
+            is_prerequisite: boolean;
+            /**
+             * P Known
+             * @description 0.0–1.0.
+             */
+            p_known: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_assessed" | "uncertain" | "needs_support" | "developing" | "mastered";
+        };
+        /**
+         * DecisionInputs
+         * @description Snapshot of exactly what the policy saw, kept with the decision for review.
+         */
+        DecisionInputs: {
+            /** Active Misconceptions */
+            active_misconceptions: components["schemas"]["DecisionMisconceptionInput"][];
+            /** Concepts */
+            concepts: components["schemas"]["DecisionConceptInput"][];
+            /**
+             * Recent Actions
+             * @description Most recent first.
+             */
+            recent_actions: components["schemas"]["DecisionPastAction"][];
+        };
+        /** DecisionMisconceptionInput */
+        DecisionMisconceptionInput: {
+            /**
+             * Concept Id
+             * @description Prefixed identifier: `concept_...` (lowercase letters, digits, _).
+             * @example concept_elimination_method
+             */
+            concept_id: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
+            /** Occurrences */
+            occurrences: number;
+        };
+        /** DecisionPastAction */
+        DecisionPastAction: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "explanation" | "analogy" | "visual_demonstration" | "worked_example" | "understanding_check" | "prerequisite_lesson" | "topic_progression";
+            /** Concept Id */
+            concept_id?: string | null;
+        };
         /** DemoIdentities */
         DemoIdentities: {
             /** Classes */
@@ -947,13 +2462,201 @@ export interface components {
             /** Teachers */
             teachers: components["schemas"]["UserSummary"][];
         };
+        /** DiagnosticItem */
+        DiagnosticItem: {
+            /**
+             * Concept Ids
+             * @description Unassessed concepts this question covers.
+             */
+            concept_ids: string[];
+            /**
+             * Difficulty
+             * @enum {string}
+             */
+            difficulty: "easy" | "medium" | "hard";
+            /**
+             * Question Id
+             * @description Prefixed identifier: `q_...` (lowercase letters, digits, _).
+             * @example q_sle_001
+             */
+            question_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+        };
+        /**
+         * DiagnosticPlan
+         * @description Questions to answer (as normal practice attempts) to establish a concept-level baseline.
+         *     Prerequisite topics come first. Empty `items` means every concept already has enough
+         *     evidence.
+         */
+        DiagnosticPlan: {
+            /**
+             * Generated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            generated_at: string;
+            /** Items */
+            items: components["schemas"]["DiagnosticItem"][];
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Target Concept Ids
+             * @description Concepts that are not_assessed or uncertain.
+             */
+            target_concept_ids: string[];
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+            /**
+             * Uncovered Concept Ids
+             * @description Targets no available question covers (content gap).
+             */
+            uncovered_concept_ids: string[];
+        };
+        /**
+         * DocumentPassage
+         * @description A piece of a document's text, in reading order. Long pages are split into several.
+         */
+        DocumentPassage: {
+            /**
+             * Document Id
+             * @description Prefixed identifier: `doc_...` (lowercase letters, digits, _).
+             * @example doc_6f5e4d3c2b1a0918
+             */
+            document_id: string;
+            /** Heading */
+            heading?: string | null;
+            /** Index */
+            index: number;
+            /**
+             * Locator Type
+             * @enum {string}
+             */
+            locator_type: "page" | "slide" | "section";
+            /**
+             * Number
+             * @description 1-based page, slide or section number.
+             */
+            number: number;
+            /**
+             * Passage Id
+             * @description Prefixed identifier: `psg_...` (lowercase letters, digits, _).
+             * @example psg_doc_6f5e4d3c2b1a0918_0001
+             */
+            passage_id: string;
+            /** Text */
+            text: string;
+        };
+        /** DocumentPassageList */
+        DocumentPassageList: {
+            /**
+             * Document Id
+             * @description Prefixed identifier: `doc_...` (lowercase letters, digits, _).
+             * @example doc_6f5e4d3c2b1a0918
+             */
+            document_id: string;
+            /** Passages */
+            passages: components["schemas"]["DocumentPassage"][];
+        };
+        /** DrawDiagramEvent */
+        DrawDiagramEvent: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Beat */
+            beat: number;
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Gesture
+             * @default write
+             * @enum {string}
+             */
+            gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "draw_diagram";
+        };
+        /**
+         * DrawFigureAction
+         * @description A labelled diagram drawn part by part. `layer_of` adds parts to an earlier figure in the
+         *     same message, so a diagram can be built up over several spoken beats.
+         */
+        DrawFigureAction: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Layer Of */
+            layer_of?: string | null;
+            /** Parts */
+            parts: components["schemas"]["FigurePart"][];
+            /** Title */
+            title?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "draw_figure";
+        };
+        /** DrawGeometryAction */
+        DrawGeometryAction: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Circles */
+            circles?: components["schemas"]["GeoCircle"][];
+            /** Points */
+            points: components["schemas"]["GeoPoint"][];
+            /** Polygons */
+            polygons?: components["schemas"]["GeoPolygon"][];
+            /** Right Angles */
+            right_angles?: components["schemas"]["GeoRightAngle"][];
+            /** Segments */
+            segments?: components["schemas"]["GeoSegment"][];
+            /** Title */
+            title?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "draw_geometry";
+        };
         /** ErrorBody */
         ErrorBody: {
             /**
              * Code
              * @enum {string}
              */
-            code: "bad_request" | "validation_error" | "not_found" | "conflict" | "not_implemented" | "ai_not_configured" | "service_unavailable" | "internal_error";
+            code: "bad_request" | "validation_error" | "forbidden" | "not_found" | "conflict" | "not_implemented" | "ai_not_configured" | "service_unavailable" | "internal_error";
             /** Details */
             details?: {
                 [key: string]: unknown;
@@ -1000,6 +2703,113 @@ export interface components {
             segment_id?: string | null;
             /** Start Ms */
             start_ms: number;
+        };
+        /** FeedbackEvent */
+        FeedbackEvent: {
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            misconception?: components["schemas"]["TutorMisconception"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "feedback";
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "correct" | "partially_correct" | "incorrect" | "unclear";
+        };
+        /**
+         * FigurePart
+         * @description One labelled part of a drawn figure (a cell, an organ, apparatus).
+         */
+        FigurePart: {
+            /**
+             * Detail
+             * @enum {string}
+             */
+            detail?: "none" | "cristae" | "nucleolus" | "chloroplast";
+            /**
+             * Fill
+             * @enum {string}
+             */
+            fill?: "none" | "soft" | "pink" | "purple" | "orange" | "green" | "blue";
+            /** Id */
+            id: string;
+            /** Label */
+            label?: string | null;
+            /** Label X */
+            label_x?: number | null;
+            /** Label Y */
+            label_y?: number | null;
+            /** Rotate */
+            rotate?: number;
+            /** Rx */
+            rx: number;
+            /** Ry */
+            ry: number;
+            /**
+             * Shape
+             * @description blob: hand-drawn closed outline (membranes); dots: speckles (cytoplasm).
+             * @enum {string}
+             */
+            shape?: "ellipse" | "blob" | "dots" | "rounded_rect";
+            /**
+             * X
+             * @description Centre. Drawing box is x 0-10, y 0-7, y up.
+             */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** GeoCircle */
+        GeoCircle: {
+            /** Center */
+            center: string;
+            /** Radius */
+            radius: number;
+        };
+        /** GeoPoint */
+        GeoPoint: {
+            /** Id */
+            id: string;
+            /** Label */
+            label?: string | null;
+            /**
+             * X
+             * @description 0-10 drawing box, y up.
+             */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** GeoPolygon */
+        GeoPolygon: {
+            /** Points */
+            points: string[];
+        };
+        /** GeoRightAngle */
+        GeoRightAngle: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            /** Vertex */
+            vertex: string;
+        };
+        /** GeoSegment */
+        GeoSegment: {
+            /** From */
+            from: string;
+            /** Label */
+            label?: string | null;
+            /** To */
+            to: string;
         };
         /** HealthResponse */
         HealthResponse: {
@@ -1055,6 +2865,34 @@ export interface components {
              */
             type: "highlight";
         };
+        /** HighlightEvent */
+        HighlightEvent: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Beat */
+            beat: number;
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Gesture
+             * @default point
+             * @enum {string}
+             */
+            gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "highlight";
+        };
         /**
          * Hint
          * @description Returned by the hint endpoint and stored on the attempt (hint state lives server-side).
@@ -1102,6 +2940,29 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** HintEvent */
+        HintEvent: {
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Level
+             * @description 1 nudge, 2 guided, 3 explicit next step.
+             */
+            level: number;
+            /** Speech Text */
+            speech_text: string;
+            /** Text */
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "give_hint";
+        };
         /** HintRequest */
         HintRequest: {
             /**
@@ -1109,6 +2970,208 @@ export interface components {
              * @description Step the hint is about; null means 'help with the next step'.
              */
             step_id?: string | null;
+        };
+        /** IncorrectAnswerRecord */
+        IncorrectAnswerRecord: {
+            /**
+             * Answered At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            answered_at: string;
+            /** Diagnosis */
+            diagnosis?: string | null;
+            /** Misconception Id */
+            misconception_id?: string | null;
+            /** Question */
+            question: string;
+            /** Student Answer */
+            student_answer: string;
+            /**
+             * Unit Id
+             * @description Prefixed identifier: `unit_...` (lowercase letters, digits, _).
+             * @example unit_sle_elimination_add
+             */
+            unit_id: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "correct" | "partially_correct" | "incorrect" | "unclear";
+        };
+        /**
+         * InkSnapshot
+         * @description A frozen copy of one page's marks, submitted for interpretation (E03 analysis).
+         */
+        InkSnapshot: {
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /** Has Image */
+            has_image: boolean;
+            /** Marks */
+            marks: components["schemas"]["PaperMark"][];
+            /** Page */
+            page: number;
+            /** Page Height */
+            page_height: number;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /** Paper Question Id */
+            paper_question_id?: string | null;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /**
+             * Snapshot Id
+             * @description Prefixed identifier: `snap_...` (lowercase letters, digits, _).
+             * @example snap_8d7c6b5a4f3e2d1c
+             */
+            snapshot_id: string;
+            /**
+             * Status
+             * @description `analysed` once an E03 analysis read it; the marks never change.
+             * @enum {string}
+             */
+            status: "submitted" | "analysed";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** InkSnapshotList */
+        InkSnapshotList: {
+            /** Snapshots */
+            snapshots: components["schemas"]["InkSnapshot"][];
+        };
+        /** InstructionalDecision */
+        InstructionalDecision: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "explanation" | "analogy" | "visual_demonstration" | "worked_example" | "understanding_check" | "prerequisite_lesson" | "topic_progression";
+            /** Concept Id */
+            concept_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Decision Id
+             * @description Prefixed identifier: `dec_...` (lowercase letters, digits, _).
+             * @example dec_6c5d4e3f2a1b0c9d
+             */
+            decision_id: string;
+            inputs: components["schemas"]["DecisionInputs"];
+            /**
+             * Lesson Id
+             * @description Lesson to teach from, if any.
+             */
+            lesson_id?: string | null;
+            /** Mastery Model Version */
+            mastery_model_version: string;
+            /** Misconception Id */
+            misconception_id?: string | null;
+            /**
+             * Next Topic Id
+             * @description For topic_progression: the topic to move on to, if any.
+             */
+            next_topic_id?: string | null;
+            /** Policy Version */
+            policy_version: string;
+            /**
+             * Question Ids
+             * @description Questions for an understanding_check.
+             */
+            question_ids?: string[];
+            /**
+             * Reason
+             * @description Human-readable justification, for teachers and evaluation.
+             */
+            reason: string;
+            /**
+             * Rule
+             * @description Which policy rule produced the action.
+             * @enum {string}
+             */
+            rule: "prerequisite_gap" | "check_prerequisite" | "recurring_misconception" | "needs_support" | "assess" | "consolidate" | "progress";
+            /** Session Id */
+            session_id?: string | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+        };
+        /** InstructionalDecisionList */
+        InstructionalDecisionList: {
+            /**
+             * Decisions
+             * @description Most recent first.
+             */
+            decisions: components["schemas"]["InstructionalDecision"][];
+        };
+        /**
+         * InteractionTarget
+         * @description One clickable part of a `label_diagram` question.
+         */
+        InteractionTarget: {
+            /**
+             * Part Id
+             * @description Part of `visual.parts` to click (neutral id).
+             */
+            part_id: string;
+            /**
+             * Value
+             * @description Text to send as the answer, e.g. 'A'.
+             */
+            value: string;
+        };
+        /** JobStats */
+        JobStats: {
+            /** Active */
+            active: number;
+            /** Failed 24H */
+            failed_24h: number;
+            /**
+             * Failure Codes
+             * @description Reasons for failures in the last 24 hours.
+             */
+            failure_codes: {
+                [key: string]: number;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "recordings" | "documents" | "transcript_views" | "coverage";
+            /**
+             * Stuck
+             * @description Active without progress for over 30 minutes.
+             */
+            stuck: number;
         };
         /** LearningObjective */
         LearningObjective: {
@@ -1131,6 +3194,20 @@ export interface components {
              * @example topic_simultaneous_linear_equations
              */
             topic_id: string;
+        };
+        /** LearningPace */
+        LearningPace: {
+            /** Avg Attempts Per Question */
+            avg_attempts_per_question?: number | null;
+            /** Avg Response Seconds */
+            avg_response_seconds?: number | null;
+            /**
+             * Label
+             * @enum {string}
+             */
+            label: "needs_more_time" | "steady" | "quick" | "unknown";
+            /** Questions Answered */
+            questions_answered: number;
         };
         /** Lesson */
         Lesson: {
@@ -1157,6 +3234,43 @@ export interface components {
             /** Worked Examples */
             worked_examples: components["schemas"]["WorkedExample"][];
         };
+        /** LessonConceptEvidence */
+        LessonConceptEvidence: {
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceRef"][];
+            /**
+             * Kind
+             * @description For teaching_feedback only.
+             */
+            kind?: ("observation" | "suggestion") | null;
+            /** Objective Id */
+            objective_id?: string | null;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description When the recording was uploaded.
+             */
+            recorded_at: string;
+            /**
+             * Recording Id
+             * @description Prefixed identifier: `rec_...` (lowercase letters, digits, _).
+             * @example rec_9e8d7c6b5a493827
+             */
+            recording_id: string;
+            /** Recording Title */
+            recording_title: string;
+            /**
+             * Source
+             * @description lesson_summary: P08 covered topic validated against this concept. teaching_feedback: P10 observation citing a segment a summary tied to this concept.
+             * @enum {string}
+             */
+            source: "lesson_summary" | "teaching_feedback";
+            /**
+             * Text
+             * @description Covered-topic label or observation text.
+             */
+            text: string;
+        };
         /**
          * LessonContext
          * @description What the instructor is teaching. Sent when a session starts; echoed on the session.
@@ -1175,6 +3289,11 @@ export interface components {
             /** Lesson Id */
             lesson_id?: string | null;
             /**
+             * Objective Id
+             * @description Learning objective to plan the lesson around. Without `lesson_id`, the lesson that covers it is chosen; if none does, one is planned for it.
+             */
+            objective_id?: string | null;
+            /**
              * Question Id
              * @description Set when the student asks about a specific practice question.
              */
@@ -1185,6 +3304,138 @@ export interface components {
              * @example topic_simultaneous_linear_equations
              */
             topic_id: string;
+        };
+        /** LessonCorrection */
+        LessonCorrection: {
+            /** Feedback */
+            feedback: string;
+            /** Misconception */
+            misconception?: string | null;
+            /** Part */
+            part: string;
+            /** Question */
+            question: string;
+            /**
+             * Solution
+             * @description The model answer; null while the question is still open.
+             */
+            solution?: string | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "incorrect" | "partially_correct";
+            /** Your Answer */
+            your_answer: string;
+        };
+        /** LessonCoverage */
+        LessonCoverage: {
+            error?: components["schemas"]["ErrorInfo"] | null;
+            /** @description The current plan (a ready report may be older). */
+            plan: components["schemas"]["RecordingLessonPlan"];
+            /**
+             * Recording Id
+             * @description Prefixed identifier: `rec_...` (lowercase letters, digits, _).
+             * @example rec_9e8d7c6b5a493827
+             */
+            recording_id: string;
+            report?: components["schemas"]["LessonCoverageReport"] | null;
+            /**
+             * Stale
+             * @description True when the plan or the translated transcript changed since the report.
+             */
+            stale: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_generated" | "generating" | "ready" | "failed";
+        };
+        /** LessonCoverageReport */
+        LessonCoverageReport: {
+            /** Disclaimer */
+            disclaimer: string;
+            /** Events */
+            events: components["schemas"]["LessonEvent"][];
+            /**
+             * Generated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            generated_at: string;
+            /** Objectives */
+            objectives: components["schemas"]["ObjectiveCoverage"][];
+            transcript: components["schemas"]["TranscriptReliability"];
+        };
+        /**
+         * LessonEvent
+         * @description A moment in the lesson. Always has clear transcript evidence.
+         */
+        LessonEvent: {
+            /** Concept Id */
+            concept_id?: string | null;
+            /** Event Id */
+            event_id: string;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceRef"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "concept" | "example" | "exercise";
+            /** Label */
+            label: string;
+            /**
+             * Objective Keys
+             * @description Planned objectives this moment belongs to.
+             */
+            objective_keys: string[];
+        };
+        /**
+         * LessonPlan
+         * @description The tutor's plan for the whole lesson and where the student is in it.
+         */
+        LessonPlan: {
+            /**
+             * Fallback Reason
+             * @description Why a planned lesson wasn't used (no model, model error, invalid plan); the lesson was then built from the curriculum.
+             */
+            fallback_reason?: string | null;
+            /** Objectives */
+            objectives?: components["schemas"]["PlanObjective"][];
+            /**
+             * Resume At
+             * @description Where the lesson carries on, in words for the student.
+             */
+            resume_at: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "authored" | "generated" | "curriculum" | "topic_pack";
+            /** Steps */
+            steps: components["schemas"]["LessonPlanStep"][];
+        };
+        /** LessonPlanStep */
+        LessonPlanStep: {
+            /** Goal */
+            goal?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "intro" | "concept" | "practice" | "recap";
+            /** Phases */
+            phases?: components["schemas"]["PlanPhase"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "current" | "upcoming" | "skipped";
+            /** Title */
+            title: string;
+            /** Unit Id */
+            unit_id?: string | null;
         };
         /** LessonRef */
         LessonRef: {
@@ -1197,6 +3448,76 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** LessonReview */
+        LessonReview: {
+            /**
+             * Last Active At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            last_active_at: string;
+            /** Lesson Id */
+            lesson_id?: string | null;
+            /**
+             * My Notes
+             * @default
+             */
+            my_notes: string;
+            /** My Notes Updated At */
+            my_notes_updated_at?: string | null;
+            /** Notes */
+            notes: components["schemas"]["NoteSection"][];
+            plan?: components["schemas"]["LessonPlan"] | null;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_progress" | "completed";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            summary: components["schemas"]["LessonReviewSummary"];
+            /** Title */
+            title: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+            /** Topic Name */
+            topic_name: string;
+            /** Transcript */
+            transcript: components["schemas"]["TranscriptLine"][];
+        };
+        /** LessonReviewSummary */
+        LessonReviewSummary: {
+            /** Correct Answers */
+            correct_answers: number;
+            /** Corrections */
+            corrections: components["schemas"]["LessonCorrection"][];
+            /** Mastered */
+            mastered: string[];
+            /** Questions Answered */
+            questions_answered: number;
+            /** To Revisit */
+            to_revisit: string[];
+        };
         /** LessonSession */
         LessonSession: {
             context: components["schemas"]["LessonContext"];
@@ -1208,6 +3529,12 @@ export interface components {
             created_at: string;
             /** Messages */
             messages?: components["schemas"]["ChatMessage"][];
+            /**
+             * Mode
+             * @description adaptive or chat (see the request).
+             * @enum {string}
+             */
+            mode?: "adaptive" | "chat";
             /**
              * Session Id
              * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
@@ -1225,6 +3552,8 @@ export interface components {
              * @example stu_demo_ali
              */
             student_id: string;
+            /** @description Adaptive sessions only: plan progress and pending question. */
+            tutor?: components["schemas"]["TutorSessionState"] | null;
         };
         /** LessonSummary */
         LessonSummary: {
@@ -1247,9 +3576,363 @@ export interface components {
             /** Topics Covered */
             topics_covered: components["schemas"]["CoveredTopic"][];
         };
+        /** LibraryAnswer */
+        LibraryAnswer: {
+            /** Answer */
+            answer: string;
+            /**
+             * Answerable
+             * @description False when the searched material has no answer.
+             */
+            answerable: boolean;
+            coverage: components["schemas"]["LibraryCoverage"];
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /** Question */
+            question: string;
+            /** Sources */
+            sources: components["schemas"]["LibrarySource"][];
+            /**
+             * Support
+             * @enum {string}
+             */
+            support: "explicit" | "inferred" | "none";
+        };
+        /**
+         * LibraryCoverage
+         * @description What was searched for this answer, so a 'not found' can be judged.
+         */
+        LibraryCoverage: {
+            /** Documents Searched */
+            documents_searched: number;
+            /**
+             * Not Searchable
+             * @description Items in scope without readable text (not processed or failed).
+             */
+            not_searchable: number;
+            /**
+             * Partial
+             * @description True for broad questions, which use a sample of the newest items.
+             */
+            partial: boolean;
+            /** Recordings Searched */
+            recordings_searched: number;
+        };
+        /** LibraryDocument */
+        LibraryDocument: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "notes" | "slides" | "worksheet" | "reference" | "other";
+            /**
+             * Category Source
+             * @enum {string}
+             */
+            category_source: "teacher" | "auto";
+            /**
+             * Class Id
+             * @description Null: not tied to one class (usable with every class).
+             */
+            class_id?: string | null;
+            /** Content Type */
+            content_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Document Id
+             * @description Prefixed identifier: `doc_...` (lowercase letters, digits, _).
+             * @example doc_6f5e4d3c2b1a0918
+             */
+            document_id: string;
+            error?: components["schemas"]["ErrorInfo"] | null;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "pptx" | "docx" | "txt" | "md";
+            /**
+             * Key Terms
+             * @description Main terms found in the text (automatic), most important first.
+             */
+            key_terms: string[];
+            /**
+             * Locator Type
+             * @enum {string}
+             */
+            locator_type: "page" | "slide" | "section";
+            /** Original Filename */
+            original_filename: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "processing" | "ready" | "failed";
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /** Title */
+            title: string;
+            /** Topic Id */
+            topic_id?: string | null;
+            /**
+             * Topic Source
+             * @description `teacher` with a null topic_id: the teacher cleared the topic.
+             */
+            topic_source?: ("teacher" | "auto") | null;
+            /**
+             * Unit Count
+             * @description Pages, slides or sections; null until processed.
+             */
+            unit_count?: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+        };
+        /**
+         * LibraryItem
+         * @description A recording or document in one shape. Exactly one of the two IDs is set.
+         */
+        LibraryItem: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "recording" | "notes" | "slides" | "worksheet" | "reference" | "other";
+            /**
+             * Category Source
+             * @enum {string}
+             */
+            category_source: "teacher" | "auto";
+            /** Class Id */
+            class_id?: string | null;
+            /** Content Type */
+            content_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /** Document Id */
+            document_id?: string | null;
+            error?: components["schemas"]["ErrorInfo"] | null;
+            /**
+             * Item Type
+             * @enum {string}
+             */
+            item_type: "recording" | "document";
+            /** Key Terms */
+            key_terms: string[];
+            /**
+             * Matches
+             * @description Best matching places for the search text; empty without a search.
+             */
+            matches: components["schemas"]["LibraryMatch"][];
+            /** Original Filename */
+            original_filename: string;
+            /** Recording Id */
+            recording_id?: string | null;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "uploaded" | "processing" | "ready" | "failed";
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /** Title */
+            title: string;
+            /** Topic Id */
+            topic_id?: string | null;
+            /** Topic Source */
+            topic_source?: ("teacher" | "auto") | null;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+        };
+        /** LibraryItemList */
+        LibraryItemList: {
+            /** Items */
+            items: components["schemas"]["LibraryItem"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /**
+             * Total
+             * @description Matching items before limit/offset.
+             */
+            total: number;
+        };
+        /**
+         * LibraryMatch
+         * @description Where a search matched: a transcript time, or a document page/slide/section.
+         */
+        LibraryMatch: {
+            /** End Ms */
+            end_ms?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "transcript" | "passage";
+            /** Locator Type */
+            locator_type?: ("page" | "slide" | "section") | null;
+            /** Number */
+            number?: number | null;
+            /** Passage Id */
+            passage_id?: string | null;
+            /** Segment Id */
+            segment_id?: string | null;
+            /** Snippet */
+            snippet: string;
+            /** Start Ms */
+            start_ms?: number | null;
+        };
+        /**
+         * LibraryQuestionRequest
+         * @description Without filters, every processed recording and document of the teacher is searched.
+         */
+        LibraryQuestionRequest: {
+            /** Class Id */
+            class_id?: string | null;
+            /**
+             * Item Ids
+             * @description Answer from these items only.
+             */
+            item_ids?: string[];
+            /** Question */
+            question: string;
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /** Topic Id */
+            topic_id?: string | null;
+        };
+        /**
+         * LibrarySource
+         * @description Evidence for an answer: a transcript line (time) or a document passage (page/slide/section).
+         *
+         *     IDs, times and numbers come from stored data, never from the model.
+         */
+        LibrarySource: {
+            /** Document Id */
+            document_id?: string | null;
+            /** End Ms */
+            end_ms?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "transcript" | "passage";
+            /** Locator Type */
+            locator_type?: ("page" | "slide" | "section") | null;
+            /** Number */
+            number?: number | null;
+            /** Passage Id */
+            passage_id?: string | null;
+            /**
+             * Quote
+             * @description Short excerpt, verified word for word in the original text.
+             */
+            quote?: string | null;
+            /** Recording Id */
+            recording_id?: string | null;
+            /** Segment Id */
+            segment_id?: string | null;
+            /** Start Ms */
+            start_ms?: number | null;
+            /**
+             * Title
+             * @description Title of the recording or document.
+             */
+            title: string;
+            /**
+             * Uncertain
+             * @description The speech was hard to recognise: check the audio.
+             * @default false
+             */
+            uncertain: boolean;
+        };
+        /** MarkPoint */
+        MarkPoint: {
+            /** Awarded */
+            awarded: boolean;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "M" | "A";
+            /**
+             * Code
+             * @description As in a mark scheme, e.g. 'M1', 'A1'.
+             */
+            code: string;
+            /** Description */
+            description: string;
+            /**
+             * Note
+             * @description Why it was or wasn't given.
+             */
+            note?: string | null;
+            /**
+             * Step Index
+             * @description The step that earned it.
+             */
+            step_index?: number | null;
+        };
+        /** MarkedStep */
+        MarkedStep: {
+            /**
+             * Earned
+             * @description Codes of marks earned at this step.
+             */
+            earned: string[];
+            /** Feedback */
+            feedback?: string | null;
+            /** Index */
+            index: number;
+            /** Text */
+            text: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "correct" | "incorrect" | "uncertain" | "unsupported";
+        };
         /**
          * MasteryEstimate
-         * @description Optional in the prototype (null). Knowledge tracing arrives in A04.
+         * @description Topic-level summary of the student's mastery. Prefers A04 knowledge tracing (mean over
+         *     the topic's assessed concepts); otherwise the adaptive tutor's Bayesian knowledge-tracing
+         *     estimate (`method: "bkt_tutor"`). Null until the student has evidence on the topic.
          */
         MasteryEstimate: {
             /** Evidence Count */
@@ -1261,6 +3944,51 @@ export interface components {
              * @description 0.0–1.0.
              */
             value: number;
+        };
+        /**
+         * MasteryEvent
+         * @description One observation and how it moved the estimate (provenance).
+         */
+        MasteryEvent: {
+            /**
+             * Attempt Id
+             * @description Prefixed identifier: `att_...` (lowercase letters, digits, _).
+             * @example att_5b7e2a9c1d3f4e60
+             */
+            attempt_id: string;
+            /** Misconception Id */
+            misconception_id?: string | null;
+            /**
+             * Observed At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            observed_at: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "correct" | "incorrect";
+            /**
+             * P After
+             * @description 0.0–1.0.
+             */
+            p_after: number;
+            /**
+             * P Before
+             * @description 0.0–1.0.
+             */
+            p_before: number;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "solved" | "solved_with_explicit_hint" | "not_solved" | "misconception";
+            /**
+             * Step Ids
+             * @description Steps behind a misconception observation.
+             */
+            step_ids: string[];
         };
         /** Misconception */
         Misconception: {
@@ -1290,7 +4018,10 @@ export interface components {
         MisconceptionEvidence: {
             /** Concept Id */
             concept_id?: string | null;
-            /** Examples */
+            /**
+             * Examples
+             * @description Practice steps only (may be empty).
+             */
             examples: components["schemas"]["StepEvidence"][];
             /** Label */
             label: string;
@@ -1306,8 +4037,16 @@ export interface components {
              * @example misc_sle_subtraction_sign_error
              */
             misconception_id: string;
-            /** Occurrences */
+            /**
+             * Occurrences
+             * @description Practice steps plus adaptive-tutor answers.
+             */
             occurrences: number;
+            /**
+             * Tutor Occurrences
+             * @description How many of `occurrences` came from adaptive-tutor answers.
+             */
+            tutor_occurrences?: number;
         };
         /** MisconceptionMatch */
         MisconceptionMatch: {
@@ -1325,12 +4064,1128 @@ export interface components {
              */
             misconception_id: string;
         };
+        /** MisconceptionRecord */
+        MisconceptionRecord: {
+            /** Concept Id */
+            concept_id?: string | null;
+            /**
+             * Examples
+             * @description The student's own answers.
+             */
+            examples?: string[];
+            /** Label */
+            label: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            last_seen_at: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
+            /** Occurrences */
+            occurrences: number;
+            /**
+             * Resolved
+             * @description Two or more later correct answers on the same concept.
+             */
+            resolved: boolean;
+        };
+        /** MyNotes */
+        MyNotes: {
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+            /** Text */
+            text: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+        };
+        /** NextActionRequest */
+        NextActionRequest: {
+            /**
+             * Session Id
+             * @description Instructor session the decision is for, if any (for review).
+             */
+            session_id?: string | null;
+        };
+        /**
+         * NoteSection
+         * @description A heading from the board and its bullet points (or, for worked maths, its lines).
+         */
+        NoteSection: {
+            /** Heading */
+            heading: string;
+            /** Points */
+            points: string[];
+        };
+        /** ObjectiveCoverage */
+        ObjectiveCoverage: {
+            /** Event Ids */
+            event_ids: string[];
+            /**
+             * Evidence
+             * @description Where it was taught, practised or mentioned.
+             */
+            evidence: components["schemas"]["EvidenceRef"][];
+            /**
+             * Explanation
+             * @description Why it has this status, in plain words.
+             */
+            explanation: string;
+            /** Key */
+            key: string;
+            /** Objective Id */
+            objective_id?: string | null;
+            /**
+             * Question Ids
+             * @description Curriculum practice questions for this objective (may be empty).
+             */
+            question_ids: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "covered" | "practice_not_found" | "mentioned" | "possible_gap" | "insufficient_evidence";
+            /** Text */
+            text: string;
+            /**
+             * Unclear Evidence
+             * @description Hard-to-hear lines that may be about it. Not counted as evidence.
+             */
+            unclear_evidence: components["schemas"]["EvidenceRef"][];
+        };
+        /** OpsStatus */
+        OpsStatus: {
+            ai: components["schemas"]["AiStats"];
+            /**
+             * Alerts
+             * @description Most serious first.
+             */
+            alerts: components["schemas"]["Alert"][];
+            /** Components */
+            components: components["schemas"]["ComponentStatus"][];
+            /** Environment */
+            environment: string;
+            /**
+             * Generated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            generated_at: string;
+            /** Jobs */
+            jobs: components["schemas"]["JobStats"][];
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "ok" | "warning" | "critical";
+            requests: components["schemas"]["RequestStats"];
+            /**
+             * Started At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            started_at: string;
+            /** Version */
+            version: string;
+        };
+        /** Paper */
+        Paper: {
+            /**
+             * Board Id
+             * @description Prefixed identifier: `board_...` (lowercase letters, digits, _).
+             * @example board_cambridge
+             */
+            board_id: string;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "structured";
+            /** Instructions */
+            instructions: string[];
+            /** Page Count */
+            page_count: number;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /** @description Set when the list was requested with a `student_id`. */
+            progress?: components["schemas"]["PaperProgress"] | null;
+            /** Question Count */
+            question_count: number;
+            /**
+             * Questions
+             * @description In paper order.
+             */
+            questions: components["schemas"]["PaperQuestion"][];
+            /**
+             * Series
+             * @description Set or session label, e.g. 'Practice set A'.
+             */
+            series: string;
+            source: components["schemas"]["PaperSource"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "withdrawn";
+            /**
+             * Subject Id
+             * @description Prefixed identifier: `subj_...` (lowercase letters, digits, _).
+             * @example subj_cambridge_igcse_mathematics
+             */
+            subject_id: string;
+            /** Title */
+            title: string;
+            /** Topic Ids */
+            topic_ids: string[];
+            /** Total Marks */
+            total_marks: number;
+        };
+        /** PaperAnalysis */
+        PaperAnalysis: {
+            /**
+             * Analysis Id
+             * @description Prefixed identifier: `pan_...` (lowercase letters, digits, _).
+             * @example pan_5e4d3c2b1a0f9e8d
+             */
+            analysis_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Final Answer Reached
+             * @description The correct steps solve for every unknown of the question.
+             */
+            final_answer_reached: boolean;
+            /**
+             * First Divergence
+             * @description Index of the first incorrect step, if any.
+             */
+            first_divergence?: number | null;
+            /** @description E04: a gentle hint offered at this checkpoint (first wrong step), unless hints are muted or snoozed. Never set when the working is on track. */
+            hint?: components["schemas"]["PaperHint"] | null;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /** Question Number */
+            question_number: string;
+            /**
+             * Recognized Lines
+             * @description Handwriting only: what was read, for the student to confirm.
+             */
+            recognized_lines: components["schemas"]["RecognizedLine"][];
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /** Snapshot Id */
+            snapshot_id?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "typed" | "handwriting";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "analysed" | "needs_confirmation" | "recognition_unavailable" | "empty";
+            /**
+             * Steps
+             * @description Empty unless `status` is `analysed`.
+             */
+            steps: components["schemas"]["AnalysedStep"][];
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /** Summary */
+            summary: string;
+        };
+        /** PaperAnalysisList */
+        PaperAnalysisList: {
+            /** Analyses */
+            analyses: components["schemas"]["PaperAnalysis"][];
+        };
+        /** PaperAnswer */
+        PaperAnswer: {
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /** Text */
+            text: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+        };
+        /** PaperAnswerInput */
+        PaperAnswerInput: {
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * PaperAssignment
+         * @description One per student (a request for several students creates one each).
+         */
+        PaperAssignment: {
+            /**
+             * Assignment Id
+             * @description Prefixed identifier: `pas_...` (lowercase letters, digits, _).
+             * @example pas_2b1a0f9e8d7c6b5a
+             */
+            assignment_id: string;
+            /**
+             * Class Id
+             * @description Prefixed identifier: `cls_...` (lowercase letters, digits, _).
+             * @example cls_demo_grade10
+             */
+            class_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /** Due At */
+            due_at?: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "guided" | "exam";
+            /** Note */
+            note?: string | null;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /**
+             * Paper Question Ids
+             * @description Always the resolved segment.
+             */
+            paper_question_ids: string[];
+            /** Paper Series */
+            paper_series: string;
+            /** Paper Title */
+            paper_title: string;
+            /** Question Numbers */
+            question_numbers: string[];
+            /** @description From the latest marking of the submitted attempt. */
+            score?: components["schemas"]["AssignmentScore"] | null;
+            /** Session Id */
+            session_id?: string | null;
+            settings: components["schemas"]["PaperSessionSettings"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "assigned" | "in_progress" | "submitted";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /** Whole Paper */
+            whole_paper: boolean;
+        };
+        /** PaperAssignmentList */
+        PaperAssignmentList: {
+            /** Assignments */
+            assignments: components["schemas"]["PaperAssignment"][];
+        };
+        /**
+         * PaperAssignmentReview
+         * @description What the teacher sees for one student's assignment.
+         */
+        PaperAssignmentReview: {
+            assignment: components["schemas"]["PaperAssignment"];
+            /**
+             * Lost Marks Question Numbers
+             * @description Marked questions below full marks, or flagged for review.
+             */
+            lost_marks_question_numbers: string[];
+            /** Questions */
+            questions: components["schemas"]["AssignmentQuestionReview"][];
+            /**
+             * Remediation Assignment Ids
+             * @description Revision already set from this review.
+             */
+            remediation_assignment_ids: string[];
+            /**
+             * Suggested Question Ids
+             * @description Original practice questions for revision, those that exercise the top weakness first.
+             */
+            suggested_question_ids: string[];
+            /**
+             * Topic Id
+             * @description For targeted revision.
+             */
+            topic_id?: string | null;
+            /**
+             * Weaknesses
+             * @description Most frequent first.
+             */
+            weaknesses: components["schemas"]["PaperWeakness"][];
+        };
+        /**
+         * PaperHint
+         * @description A hint tied to one analysis of a question's working and, when it repairs a mistake, to
+         *     the step it is about.
+         */
+        PaperHint: {
+            /**
+             * Alternative
+             * @description Another way of explaining the same level.
+             */
+            alternative: boolean;
+            /**
+             * Analysis Id
+             * @description Prefixed identifier: `pan_...` (lowercase letters, digits, _).
+             * @example pan_5e4d3c2b1a0f9e8d
+             */
+            analysis_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Hint Id
+             * @description Prefixed identifier: `phn_...` (lowercase letters, digits, _).
+             * @example phn_4d3c2b1a0f9e8d7c
+             */
+            hint_id: string;
+            /**
+             * Level
+             * @enum {integer}
+             */
+            level: 1 | 2 | 3;
+            /** Misconception Id */
+            misconception_id?: string | null;
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /**
+             * Reveals Answer
+             * @description Always false: hints never do.
+             * @default false
+             */
+            reveals_answer: boolean;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /**
+             * Step Index
+             * @description The wrong step this hint repairs; null = next step.
+             */
+            step_index?: number | null;
+            /**
+             * Style
+             * @enum {string}
+             */
+            style: "gentle" | "conceptual" | "guided";
+            /** Text */
+            text: string;
+            /**
+             * Trigger
+             * @description `checkpoint`: offered when an analysis found a wrong step. `requested`: the student asked.
+             * @enum {string}
+             */
+            trigger: "checkpoint" | "requested";
+        };
+        /** PaperHintList */
+        PaperHintList: {
+            /** Hints */
+            hints: components["schemas"]["PaperHint"][];
+        };
+        /** PaperHintPreferences */
+        PaperHintPreferences: {
+            /**
+             * Muted
+             * @description No checkpoint hints. Asking for a hint still works.
+             */
+            muted: boolean;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /**
+             * Snoozed Until
+             * @description No checkpoint hints until then.
+             */
+            snoozed_until?: string | null;
+        };
+        /** PaperInk */
+        PaperInk: {
+            /**
+             * Pages
+             * @description Pages that have been saved, ascending.
+             */
+            pages: components["schemas"]["PaperPageInk"][];
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+        };
+        /** PaperList */
+        PaperList: {
+            /** Papers */
+            papers: components["schemas"]["PaperSummary"][];
+        };
+        /** PaperMark */
+        PaperMark: {
+            /** Color */
+            color: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pen" | "highlighter" | "underline" | "text";
+            /**
+             * Mark Id
+             * @description Generated by the client, unique within the session.
+             * @example mk_lq3x9a_12
+             */
+            mark_id: string;
+            /** Points */
+            points: [
+                number,
+                number
+            ][];
+            /**
+             * Text
+             * @description `text` marks only.
+             */
+            text?: string | null;
+            /**
+             * Width
+             * @description Stroke width in page units.
+             */
+            width: number;
+        };
+        /** PaperMarking */
+        PaperMarking: {
+            /** Attempt */
+            attempt: number;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /**
+             * Marking Id
+             * @description Prefixed identifier: `pmk_...` (lowercase letters, digits, _).
+             * @example pmk_3c2b1a0f9e8d7c6b
+             */
+            marking_id: string;
+            /**
+             * Max Marks
+             * @description The whole paper.
+             */
+            max_marks: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "guided" | "exam";
+            /** Needs Review Count */
+            needs_review_count: number;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /** Questions */
+            questions: components["schemas"]["QuestionMarking"][];
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Total Awarded
+             * @description Sum over `marked` and `blank` questions.
+             */
+            total_awarded: number;
+            /**
+             * Total Marked
+             * @description Marks available on those questions.
+             */
+            total_marked: number;
+        };
+        /** PaperPageInk */
+        PaperPageInk: {
+            /**
+             * Marks
+             * @description In drawing order (later marks on top).
+             */
+            marks: components["schemas"]["PaperMark"][];
+            /** Page */
+            page: number;
+            /**
+             * Page Height
+             * @description Page height in page units when saved.
+             */
+            page_height: number;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+            /**
+             * Version
+             * @description Send back on save; a stale version gets 409.
+             */
+            version: number;
+        };
+        /**
+         * PaperProgress
+         * @description A student's saved progress on one paper (shown on the paper list).
+         */
+        PaperProgress: {
+            /** Answered Count */
+            answered_count: number;
+            /** Current Page */
+            current_page: number;
+            /**
+             * Mode
+             * @default guided
+             * @enum {string}
+             */
+            mode: "guided" | "exam";
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            /**
+             * Status
+             * @default in_progress
+             * @enum {string}
+             */
+            status: "in_progress" | "submitted";
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+        };
+        /** PaperQuestion */
+        PaperQuestion: {
+            /** Marks */
+            marks: number;
+            /**
+             * Number
+             * @description As printed on the paper, e.g. '3' or '2(b)'.
+             */
+            number: string;
+            /**
+             * Page
+             * @description 1-based page the question starts on.
+             */
+            page: number;
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /**
+             * Prompt
+             * @description Question text. Always set for `structured` papers.
+             */
+            prompt?: string | null;
+            /** Prompt Latex */
+            prompt_latex?: string | null;
+            /**
+             * Question Id
+             * @description Linked curriculum question (enables checking in E03/E06).
+             */
+            question_id?: string | null;
+            /** @description Where the question sits on its page, for highlighting. */
+            region?: components["schemas"]["QuestionRegion"] | null;
+            /** Topic Id */
+            topic_id?: string | null;
+        };
+        /**
+         * PaperSession
+         * @description A student's working state on a paper. One per student and paper; reopening resumes it.
+         */
+        PaperSession: {
+            /** Answers */
+            answers: components["schemas"]["PaperAnswer"][];
+            /**
+             * Assigned Question Ids
+             * @description E07: the assigned segment; empty means the whole paper.
+             */
+            assigned_question_ids?: string[];
+            /**
+             * Assignment Id
+             * @description E07: the teacher assignment this attempt is for.
+             */
+            assignment_id?: string | null;
+            /**
+             * Attempt
+             * @description 1, 2, ... per paper, student and mode.
+             * @default 1
+             */
+            attempt: number;
+            /**
+             * Created At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            created_at: string;
+            /** Current Page */
+            current_page: number;
+            /**
+             * Deadline At
+             * @description Exam only.
+             */
+            deadline_at?: string | null;
+            /**
+             * Mode
+             * @default guided
+             * @enum {string}
+             */
+            mode: "guided" | "exam";
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /**
+             * Saved Pages
+             * @description Pages the student saved, ascending.
+             */
+            saved_pages: number[];
+            /**
+             * Session Id
+             * @description Prefixed identifier: `psn_...` (lowercase letters, digits, _).
+             * @example psn_2c3d4e5f6a7b8c9d
+             */
+            session_id: string;
+            settings?: components["schemas"]["PaperSessionSettings"];
+            /**
+             * Started At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            started_at: string;
+            /**
+             * Status
+             * @default in_progress
+             * @enum {string}
+             */
+            status: "in_progress" | "submitted";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /** Submit Reason */
+            submit_reason?: ("student" | "time_up") | null;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /**
+             * Time Remaining Seconds
+             * @description Exam in progress only, from the server's clock.
+             */
+            time_remaining_seconds?: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+            /**
+             * Version
+             * @description Send back on save; a stale version gets 409.
+             */
+            version: number;
+            /**
+             * Zoom
+             * @description Percent of fit-to-width.
+             */
+            zoom: number;
+        };
+        /**
+         * PaperSessionSettings
+         * @description Guided practice options. An exam always has both off.
+         */
+        PaperSessionSettings: {
+            /**
+             * Hints Allowed
+             * @description Hints offered and on request (E04).
+             * @default true
+             */
+            hints_allowed: boolean;
+            /**
+             * Instant Feedback
+             * @description 'Check my working' while practising (E03). Off = feedback after submitting.
+             * @default true
+             */
+            instant_feedback: boolean;
+        };
+        /** PaperSource */
+        PaperSource: {
+            /**
+             * Attribution
+             * @description Who wrote or owns it.
+             */
+            attribution: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "original" | "licensed" | "permitted";
+            /**
+             * License
+             * @description License name. Required unless `original`.
+             */
+            license?: string | null;
+            /**
+             * Permission Reference
+             * @description Where the permission is recorded (e.g. 'Email from the board, 2026-10-02, kept in docs/permissions/'). Required unless `original`.
+             */
+            permission_reference?: string | null;
+        };
+        /** PaperSummary */
+        PaperSummary: {
+            /**
+             * Board Id
+             * @description Prefixed identifier: `board_...` (lowercase letters, digits, _).
+             * @example board_cambridge
+             */
+            board_id: string;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "structured";
+            /** Page Count */
+            page_count: number;
+            /**
+             * Paper Id
+             * @description Prefixed identifier: `paper_...` (lowercase letters, digits, _).
+             * @example paper_sle_sample_a
+             */
+            paper_id: string;
+            /** @description Set when the list was requested with a `student_id`. */
+            progress?: components["schemas"]["PaperProgress"] | null;
+            /** Question Count */
+            question_count: number;
+            /**
+             * Series
+             * @description Set or session label, e.g. 'Practice set A'.
+             */
+            series: string;
+            source: components["schemas"]["PaperSource"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "withdrawn";
+            /**
+             * Subject Id
+             * @description Prefixed identifier: `subj_...` (lowercase letters, digits, _).
+             * @example subj_cambridge_igcse_mathematics
+             */
+            subject_id: string;
+            /** Title */
+            title: string;
+            /** Topic Ids */
+            topic_ids: string[];
+            /** Total Marks */
+            total_marks: number;
+        };
+        /** PaperWeakness */
+        PaperWeakness: {
+            /** Label */
+            label: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
+            /** Occurrences */
+            occurrences: number;
+            /** Question Numbers */
+            question_numbers: string[];
+        };
+        /** PersonalityProfile */
+        PersonalityProfile: {
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /**
+             * Personality Id
+             * @enum {string}
+             */
+            personality_id: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /** Sample Line */
+            sample_line: string;
+            /** Tagline */
+            tagline: string;
+            voice: components["schemas"]["VoiceHints"];
+        };
+        /** PlanObjective */
+        PlanObjective: {
+            /** Description */
+            description: string;
+            /**
+             * Focus
+             * @description The objective this session was started for.
+             * @default false
+             */
+            focus: boolean;
+            /** Objective Id */
+            objective_id?: string | null;
+        };
+        /**
+         * PlanObjectiveInput
+         * @description Either a curriculum objective or the teacher's own words, not both.
+         */
+        PlanObjectiveInput: {
+            /** Objective Id */
+            objective_id?: string | null;
+            /** Text */
+            text?: string | null;
+        };
+        /**
+         * PlanPhase
+         * @description One teaching phase of a lesson part, in order: explain, demonstrate, check.
+         */
+        PlanPhase: {
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "explain" | "demonstrate" | "check";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "current" | "upcoming" | "skipped";
+        };
+        /** PlannedObjective */
+        PlannedObjective: {
+            /**
+             * Key
+             * @description Position in the plan (O1, O2, ...); used by events.
+             */
+            key: string;
+            /**
+             * Objective Id
+             * @description Null for an objective the teacher wrote.
+             */
+            objective_id?: string | null;
+            /** Text */
+            text: string;
+        };
+        /** PlotAnimation */
+        PlotAnimation: {
+            /**
+             * Parameter
+             * @description Not x, y or e.
+             */
+            parameter: string;
+        };
+        /** PlotFunctionAction */
+        PlotFunctionAction: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            animate?: components["schemas"]["PlotAnimation"] | null;
+            /** Functions */
+            functions: components["schemas"]["PlotFunctionSpec"][];
+            /** Parameters */
+            parameters?: components["schemas"]["PlotParameter"][];
+            /** Points */
+            points?: components["schemas"]["PlotPoint"][];
+            /** Title */
+            title?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "plot_function";
+            /** X Range */
+            x_range?: number[];
+            /** Y Range */
+            y_range?: number[];
+        };
+        /** PlotFunctionSpec */
+        PlotFunctionSpec: {
+            /**
+             * Expression
+             * @description Right-hand side in x, e.g. '2*x + 1'.
+             */
+            expression: string;
+            /** Label */
+            label?: string | null;
+        };
+        /** PlotGraphEvent */
+        PlotGraphEvent: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Beat */
+            beat: number;
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Gesture
+             * @default point
+             * @enum {string}
+             */
+            gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "plot_graph";
+        };
+        /** PlotParameter */
+        PlotParameter: {
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+            /**
+             * Name
+             * @description Not x, y or e.
+             */
+            name: string;
+            /** Value */
+            value: number;
+        };
+        /** PlotPoint */
+        PlotPoint: {
+            /** Label */
+            label?: string | null;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** ProviderStatus */
         ProviderStatus: {
             /** Configured */
             configured: boolean;
             /** Provider */
             provider: string | null;
+        };
+        /** PublishPaperRequest */
+        PublishPaperRequest: {
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
         };
         /** Qualification */
         Qualification: {
@@ -1409,6 +5264,38 @@ export interface components {
              */
             topic_id: string;
         };
+        /**
+         * QuestionInteraction
+         * @description How the classroom should let the student answer. Presentation only: the answer is still
+         *     sent as the message text and marked by the engine. Nothing here reveals the answer.
+         */
+        QuestionInteraction: {
+            /**
+             * Allow Working
+             * @description Offer lines for working above the final answer.
+             * @default false
+             */
+            allow_working: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "choice" | "true_false" | "number" | "equation" | "values" | "short_text" | "label_diagram" | "graph_point";
+            /** Targets */
+            targets?: components["schemas"]["InteractionTarget"][];
+            /**
+             * Unit
+             * @description Unit shown beside a number.
+             */
+            unit?: string | null;
+            /**
+             * Visual
+             * @description label_diagram: a `draw_figure` action whose parts are lettered, not named. graph_point: a `plot_function` action without the answer point.
+             */
+            visual?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** QuestionList */
         QuestionList: {
             /** Questions */
@@ -1419,6 +5306,83 @@ export interface components {
              * @example topic_simultaneous_linear_equations
              */
             topic_id: string;
+        };
+        /** QuestionMarking */
+        QuestionMarking: {
+            /**
+             * Awarded
+             * @description Null unless `marked`/`blank`.
+             */
+            awarded?: number | null;
+            /** Max Marks */
+            max_marks: number;
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /** Points */
+            points: components["schemas"]["MarkPoint"][];
+            /**
+             * Provisional
+             * @description `needs_review` only: what the recognised lines earn.
+             */
+            provisional?: number | null;
+            /** Question Number */
+            question_number: string;
+            /** Review Reason */
+            review_reason?: string | null;
+            /**
+             * Source
+             * @description Where the working came from (null when blank).
+             */
+            source?: ("typed" | "handwriting") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "marked" | "needs_review" | "blank" | "unsupported";
+            /** Steps */
+            steps: components["schemas"]["MarkedStep"][];
+            /**
+             * Worked Solution
+             * @description The reference solution (original curriculum content), shown in review.
+             */
+            worked_solution: components["schemas"]["WorkedStep"][];
+        };
+        /**
+         * QuestionRegion
+         * @description Vertical band of the page that holds the question, as fractions of the page height.
+         */
+        QuestionRegion: {
+            /** Bottom */
+            bottom: number;
+            /** Top */
+            top: number;
+        };
+        /** RecognizedLine */
+        RecognizedLine: {
+            /**
+             * Confidence
+             * @description 1.0 for typed notes and confirmed lines.
+             */
+            confidence: number;
+            /** Line */
+            line: number;
+            /**
+             * Needs Confirmation
+             * @description Below the confidence gate, or not readable as a step.
+             */
+            needs_confirmation: boolean;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "handwriting" | "note" | "confirmed";
+            region?: components["schemas"]["QuestionRegion"] | null;
+            /** Text */
+            text: string;
         };
         /** Recording */
         Recording: {
@@ -1474,6 +5438,24 @@ export interface components {
              */
             updated_at: string;
         };
+        /** RecordingLessonPlan */
+        RecordingLessonPlan: {
+            /** Objectives */
+            objectives: components["schemas"]["PlannedObjective"][];
+            /**
+             * Recording Id
+             * @description Prefixed identifier: `rec_...` (lowercase letters, digits, _).
+             * @example rec_9e8d7c6b5a493827
+             */
+            recording_id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "teacher" | "topic" | "none";
+            /** Updated At */
+            updated_at?: string | null;
+        };
         /** RecordingList */
         RecordingList: {
             /** Recordings */
@@ -1492,6 +5474,86 @@ export interface components {
             index: number;
             /** Latex */
             latex?: string | null;
+        };
+        /** RequestPaperAnalysis */
+        RequestPaperAnalysis: {
+            /**
+             * Confirmed Lines
+             * @description Handwriting only: the student's confirmed or corrected reading. When set, the recogniser is not called again.
+             */
+            confirmed_lines?: components["schemas"]["ConfirmedLine"][] | null;
+            /**
+             * Paper Question Id
+             * @description Prefixed identifier: `pq_...` (lowercase letters, digits, _).
+             * @example pq_paper_sle_sample_a_01
+             */
+            paper_question_id: string;
+            /**
+             * Snapshot Id
+             * @description Required for `handwriting`: the snapshot to read.
+             */
+            snapshot_id?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "typed" | "handwriting";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** RequestPaperHint */
+        RequestPaperHint: {
+            /**
+             * Alternative
+             * @description Explain the latest hint's level another way instead of going a level up.
+             * @default false
+             */
+            alternative: boolean;
+            /**
+             * Analysis Id
+             * @description The checked working the hint is about.
+             * @example pan_5e4d3c2b1a0f9e8d
+             */
+            analysis_id: string;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** RequestPaperMarking */
+        RequestPaperMarking: {
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /**
+         * RequestStats
+         * @description Since the server started, at most the last `window_minutes`.
+         */
+        RequestStats: {
+            /** Client Errors */
+            client_errors: number;
+            /** Median Ms */
+            median_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Requests */
+            requests: number;
+            /** Server Errors */
+            server_errors: number;
+            /** Slowest Routes */
+            slowest_routes: components["schemas"]["RouteLatency"][];
+            /** Window Minutes */
+            window_minutes: number;
         };
         /**
          * RevisionAssignment
@@ -1556,10 +5618,315 @@ export interface components {
             /** Assignments */
             assignments: components["schemas"]["RevisionAssignment"][];
         };
+        /** RouteLatency */
+        RouteLatency: {
+            /** Median Ms */
+            median_ms: number;
+            /** Method */
+            method: string;
+            /** P95 Ms */
+            p95_ms: number;
+            /** Requests */
+            requests: number;
+            /** Route */
+            route: string;
+            /** Server Errors */
+            server_errors: number;
+        };
         /** SaveAnnotationsRequest */
         SaveAnnotationsRequest: {
             /** Annotations */
             annotations: components["schemas"]["Annotation"][];
+        };
+        /** SaveMyNotesRequest */
+        SaveMyNotesRequest: {
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /** Text */
+            text: string;
+        };
+        /** SavePageInkRequest */
+        SavePageInkRequest: {
+            /** Marks */
+            marks: components["schemas"]["PaperMark"][];
+            /** Page Height */
+            page_height: number;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Version
+             * @description The page's current version; null for its first save.
+             */
+            version?: number | null;
+        };
+        /** SavePaperSessionRequest */
+        SavePaperSessionRequest: {
+            /**
+             * Answers
+             * @description Changed answers only; answers not listed are kept. Empty text clears one.
+             */
+            answers?: components["schemas"]["PaperAnswerInput"][];
+            /** Current Page */
+            current_page: number;
+            /**
+             * Save Page
+             * @description Mark this page as saved (the 'Save page' button).
+             */
+            save_page?: number | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Version
+             * @description The `version` this save is based on.
+             */
+            version: number;
+            /** Zoom */
+            zoom: number;
+        };
+        /** SavedLesson */
+        SavedLesson: {
+            /**
+             * Has My Notes
+             * @default false
+             */
+            has_my_notes: boolean;
+            /**
+             * Last Active At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            last_active_at: string;
+            /** Lesson Id */
+            lesson_id?: string | null;
+            progress: components["schemas"]["SavedLessonProgress"];
+            /**
+             * Resume At
+             * @description Where the lesson carries on, in words.
+             */
+            resume_at: string;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_progress" | "completed";
+            /** Title */
+            title: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+            /** Topic Name */
+            topic_name: string;
+        };
+        /** SavedLessonList */
+        SavedLessonList: {
+            /**
+             * Lessons
+             * @description Most recently active first.
+             */
+            lessons: components["schemas"]["SavedLesson"][];
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** SavedLessonProgress */
+        SavedLessonProgress: {
+            /** Parts Done */
+            parts_done: number;
+            /** Parts Total */
+            parts_total: number;
+            /** Percent */
+            percent: number;
+        };
+        /**
+         * SpeakEvent
+         * @description One spoken beat. Board events that follow it (until the next `speak`) belong to the same
+         *     beat: write them while this line is being said.
+         */
+        SpeakEvent: {
+            /**
+             * Beat
+             * @description Beat number within the turn (0-based).
+             */
+            beat: number;
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Gesture
+             * @default explain
+             * @enum {string}
+             */
+            gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
+            /**
+             * Pause After Ms
+             * @description Dramatic or thinking pause before the next beat.
+             * @default 0
+             */
+            pause_after_ms: number;
+            /**
+             * Speech Text
+             * @description Plain words for text-to-speech.
+             */
+            speech_text: string;
+            /**
+             * Text
+             * @description Chat wording, with inline $LaTeX$.
+             */
+            text: string;
+            /**
+             * Tone
+             * @default neutral
+             * @enum {string}
+             */
+            tone: "neutral" | "encouraging" | "celebrating" | "playful" | "serious" | "curious";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "speak";
+        };
+        /** SpeechCatalog */
+        SpeechCatalog: {
+            /**
+             * Available
+             * @description False: use the browser's voices.
+             */
+            available: boolean;
+            /** Defaults */
+            defaults?: components["schemas"]["SpeechDefault"][];
+            /** @description The expressive (acted) cloud voice, when one is set up (Expressive mode). */
+            expressive?: components["schemas"]["SpeechCatalog"] | null;
+            /**
+             * Loaded
+             * @description The voice model is in memory (the first line after a cold start is slower).
+             */
+            loaded?: boolean;
+            /** Provider */
+            provider?: string | null;
+            /**
+             * Realtime Factor
+             * @description Measured seconds of work per second of speech on this computer right now. Above 1 the natural voice can't keep up with a lesson (e.g. a laptop on battery), so the classroom uses the browser's voice instead. Null until measured.
+             */
+            realtime_factor?: number | null;
+            /**
+             * Reason
+             * @description Why it isn't available, for the UI.
+             */
+            reason?: string | null;
+            /** Voices */
+            voices?: components["schemas"]["SpeechVoice"][];
+        };
+        /**
+         * SpeechDefault
+         * @description How a personality sounds unless the student picks another voice or speed.
+         */
+        SpeechDefault: {
+            /**
+             * Personality
+             * @enum {string}
+             */
+            personality: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /** Rate */
+            rate: number;
+            /** Voice Id */
+            voice_id: string;
+        };
+        /** SpeechRequest */
+        SpeechRequest: {
+            /**
+             * Engine
+             * @description natural: the local voice (Kokoro). expressive: the acted cloud voice.
+             * @enum {string}
+             */
+            engine?: "natural" | "expressive";
+            /**
+             * Intensity
+             * @description The personality's intensity: how much to act.
+             */
+            intensity?: number | null;
+            /**
+             * Language
+             * @constant
+             */
+            language?: "en";
+            /**
+             * Personality
+             * @enum {string}
+             */
+            personality?: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /**
+             * Priority
+             * @description now: the line about to be said (waits briefly for the voice). ahead: a speculative prefetch, refused at once with 503 'speech_busy' while the voice is working, so background work never queues up.
+             * @enum {string}
+             */
+            priority?: "now" | "ahead";
+            /**
+             * Rate
+             * @description Speed multiplier on top of the personality's.
+             */
+            rate?: number | null;
+            /**
+             * Text
+             * @description Plain words, no LaTeX.
+             */
+            text: string;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone?: "neutral" | "encouraging" | "celebrating" | "playful" | "serious" | "curious";
+            /**
+             * Voice Id
+             * @description Null = the personality's own voice.
+             */
+            voice_id?: string | null;
+        };
+        /** SpeechVoice */
+        SpeechVoice: {
+            /** Description */
+            description: string;
+            /**
+             * Language
+             * @constant
+             */
+            language?: "en";
+            /** Name */
+            name: string;
+            /** Voice Id */
+            voice_id: string;
         };
         /** StartAttemptRequest */
         StartAttemptRequest: {
@@ -1589,6 +5956,43 @@ export interface components {
         StartLessonSessionRequest: {
             context: components["schemas"]["LessonContext"];
             /**
+             * Mode
+             * @description adaptive: the teaching engine leads one concept at a time and opens the lesson itself; chat: the original free-form P02 conversation.
+             * @enum {string}
+             */
+            mode?: "adaptive" | "chat";
+            /** @description Adaptive mode only. Defaults: supportive_friend, auto pace. */
+            preferences?: components["schemas"]["TutorPreferences"] | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** StartPaperSessionRequest */
+        StartPaperSessionRequest: {
+            /**
+             * Assignment Id
+             * @description E07: open the attempt for this teacher assignment (its mode and settings apply; reopening returns the same attempt).
+             */
+            assignment_id?: string | null;
+            /**
+             * Mode
+             * @description Reopens the student's latest session in this mode (unfinished, or submitted for review), or starts the first attempt (an exam needs the paper's `duration_minutes`).
+             * @default guided
+             * @enum {string}
+             */
+            mode: "guided" | "exam";
+            /**
+             * New Attempt
+             * @description Start the next attempt when the latest one is submitted (an unfinished attempt is always resumed).
+             * @default false
+             */
+            new_attempt: boolean;
+            /** @description Guided only; ignored when resuming. */
+            settings?: components["schemas"]["PaperSessionSettings"] | null;
+            /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
              * @example stu_demo_ali
@@ -1611,6 +6015,7 @@ export interface components {
             checked_at: string;
             /** Confidence */
             confidence?: number | null;
+            diagnosis?: components["schemas"]["StepDiagnosis"] | null;
             /**
              * Feedback
              * @description Short neutral feedback. Must not reveal the answer.
@@ -1641,6 +6046,41 @@ export interface components {
              */
             verdict: "correct" | "incorrect" | "uncertain" | "unsupported";
         };
+        /**
+         * StepDiagnosis
+         * @description Traceable explanation of an incorrect step (A05). Absent for steps that are not incorrect.
+         */
+        StepDiagnosis: {
+            /**
+             * Candidate Misconception Ids
+             * @description When deferred because several misconceptions fit: the candidates.
+             */
+            candidate_misconception_ids?: string[];
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "sign_error" | "inconsistent_operation" | "partial_scaling" | "inverse_operation" | "calculation_error" | "unclassified";
+            /** Deferred Reason */
+            deferred_reason?: string | null;
+            /** Model Version */
+            model_version: string;
+            /**
+             * Prerequisite Gap
+             * @description The misconception belongs to a prerequisite concept in another topic.
+             */
+            prerequisite_gap: boolean;
+            /**
+             * Rule
+             * @description Rule that matched ('known_mistake' for a seeded example); null if deferred.
+             */
+            rule: string | null;
+            /**
+             * Source Expressions
+             * @description Equations the step was derived from: the question's given equations or the student's earlier correct steps.
+             */
+            source_expressions: string[];
+        };
         /** StepEvidence */
         StepEvidence: {
             /**
@@ -1658,6 +6098,43 @@ export interface components {
              */
             step_id: string;
         };
+        /**
+         * StepLocation
+         * @description Where a step is: its line in the working and, for handwriting, its band on the page.
+         */
+        StepLocation: {
+            /**
+             * Line
+             * @description 1-based line in the typed answer or recognised working.
+             */
+            line: number;
+            /** Page */
+            page?: number | null;
+            /** @description Vertical band on the page, as fractions of the page height. */
+            region?: components["schemas"]["QuestionRegion"] | null;
+        };
+        /** StruggleSignal */
+        StruggleSignal: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "repeated_misconception" | "stuck_on_question" | "unit_not_mastered" | "many_alternative_requests" | "low_confidence";
+            /** Message */
+            message: string;
+            /** Misconception Id */
+            misconception_id?: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            occurred_at: string;
+            /** Session Id */
+            session_id?: string | null;
+            /** Unit Id */
+            unit_id?: string | null;
+        };
         /** StudentAttemptHistory */
         StudentAttemptHistory: {
             /** Attempts */
@@ -1671,6 +6148,89 @@ export interface components {
             /** Topic Id */
             topic_id?: string | null;
         };
+        /** StudentConceptMastery */
+        StudentConceptMastery: {
+            /** Evidence Count */
+            evidence_count: number;
+            /**
+             * P Known
+             * @description 0.0–1.0.
+             */
+            p_known: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_assessed" | "uncertain" | "needs_support" | "developing" | "mastered";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** StudentLearningMemory */
+        StudentLearningMemory: {
+            /** Alternative Explanations Requested */
+            alternative_explanations_requested: number;
+            /** Concepts */
+            concepts: components["schemas"]["TutorConceptMastery"][];
+            /** Correct Answers */
+            correct_answers: number;
+            /** Hints Used */
+            hints_used: number;
+            /** Misconceptions */
+            misconceptions: components["schemas"]["MisconceptionRecord"][];
+            pace: components["schemas"]["LearningPace"];
+            /** Questions Answered */
+            questions_answered: number;
+            /** Recent Incorrect Answers */
+            recent_incorrect_answers: components["schemas"]["IncorrectAnswerRecord"][];
+            /** Sessions Count */
+            sessions_count: number;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            teaching_style: components["schemas"]["TeachingStyleMemory"];
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Weak Unit Ids */
+            weak_unit_ids: string[];
+        };
+        /** StudentLearningSignal */
+        StudentLearningSignal: {
+            /** Active Misconceptions */
+            active_misconceptions: components["schemas"]["MisconceptionRecord"][];
+            /**
+             * Headline
+             * @description One plain-English sentence for the teacher.
+             */
+            headline: string;
+            /** Last Active At */
+            last_active_at?: string | null;
+            /** Overall Mastery */
+            overall_mastery?: number | null;
+            pace: components["schemas"]["LearningPace"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "needs_attention" | "progressing" | "secure" | "not_started";
+            /** Struggles */
+            struggles: components["schemas"]["StruggleSignal"][];
+            student: components["schemas"]["UserSummary"];
+            /** Weak Units */
+            weak_units: components["schemas"]["TutorConceptMastery"][];
+        };
         /** StudentMessageRequest */
         StudentMessageRequest: {
             /**
@@ -1679,6 +6239,11 @@ export interface components {
              * @enum {string}
              */
             input_mode: "text" | "voice";
+            /**
+             * Question Id
+             * @description Adaptive mode: set when the text is an answer submitted through the answer widget of this question. 409 `conflict` when the tutor has already moved on from it.
+             */
+            question_id?: string | null;
             /**
              * Student Id
              * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
@@ -1724,6 +6289,53 @@ export interface components {
              * @example topic_simultaneous_linear_equations
              */
             topic_id: string;
+        };
+        /** StudentTopicMastery */
+        StudentTopicMastery: {
+            /**
+             * Concepts
+             * @description The topic's concepts, then their prerequisites (transitively).
+             */
+            concepts: components["schemas"]["ConceptMastery"][];
+            /**
+             * Generated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            generated_at: string;
+            /** Min Evidence */
+            min_evidence: number;
+            /** Model Version */
+            model_version: string;
+            overall?: components["schemas"]["MasteryEstimate"] | null;
+            parameters: components["schemas"]["BktParameters"];
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+        };
+        /** StyleEffectiveness */
+        StyleEffectiveness: {
+            /**
+             * Teaching Style
+             * @enum {string}
+             */
+            teaching_style: "step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique";
+            /**
+             * Times Helped
+             * @description Followed by a correct answer.
+             */
+            times_helped: number;
+            /** Times Used */
+            times_used: number;
         };
         /** Subject */
         Subject: {
@@ -1774,6 +6386,36 @@ export interface components {
             syllabus_version?: string | null;
             /** Topics */
             topics: components["schemas"]["TopicSummary"][];
+        };
+        /** SubmitInkSnapshotRequest */
+        SubmitInkSnapshotRequest: {
+            /**
+             * Image Png Base64
+             * @description Optional PNG of the page with the marks drawn on it (for handwriting analysis, E03). At most 3 MB decoded.
+             */
+            image_png_base64?: string | null;
+            /** Page */
+            page: number;
+            /**
+             * Paper Question Id
+             * @description The question this working belongs to, if known.
+             */
+            paper_question_id?: string | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** SubmitPaperSessionRequest */
+        SubmitPaperSessionRequest: {
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
         };
         /** SubmitStepRequest */
         SubmitStepRequest: {
@@ -1884,6 +6526,35 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** TeachingStyleMemory */
+        TeachingStyleMemory: {
+            /**
+             * Chosen
+             * @description Set by the student.
+             */
+            chosen?: ("step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique") | null;
+            /** Effectiveness */
+            effectiveness?: components["schemas"]["StyleEffectiveness"][];
+            /**
+             * Inferred
+             * @description The style that has helped this student most.
+             */
+            inferred?: ("step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique") | null;
+            /** Personality */
+            personality?: ("supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused") | null;
+        };
+        /** TeachingStyleProfile */
+        TeachingStyleProfile: {
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /**
+             * Teaching Style
+             * @enum {string}
+             */
+            teaching_style: "step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique";
+        };
         /** TopicDetail */
         TopicDetail: {
             board: components["schemas"]["Board"];
@@ -1952,6 +6623,40 @@ export interface components {
             /** Segments */
             segments: components["schemas"]["TranscriptSegment"][];
         };
+        /** TranscriptLine */
+        TranscriptLine: {
+            /**
+             * At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            at: string;
+            /** Input Mode */
+            input_mode?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "student" | "instructor";
+            /** Text */
+            text: string;
+        };
+        /**
+         * TranscriptReliability
+         * @description Whether the transcript is good enough to suspect that something is missing.
+         */
+        TranscriptReliability: {
+            /** Limits */
+            limits: ("little_speech" | "unclear_speech" | "long_gaps" | "untranslated_speech" | "no_moments_found" | "different_subject")[];
+            /** Line Count */
+            line_count: number;
+            /** Longest Gap Ms */
+            longest_gap_ms: number;
+            /** Reliable */
+            reliable: boolean;
+            /** Unclear Line Count */
+            unclear_line_count: number;
+        };
         /** TranscriptSegment */
         TranscriptSegment: {
             /** End Ms */
@@ -1977,6 +6682,409 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * TranscriptView
+         * @description A display version of a transcript (P08 bilingual views); Transcript itself is unchanged.
+         */
+        TranscriptView: {
+            error?: components["schemas"]["ErrorInfo"] | null;
+            /** Generated At */
+            generated_at?: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "original" | "mixed" | "english";
+            /**
+             * Model
+             * @description LLM used for the conversion, or null if none was needed.
+             */
+            model?: string | null;
+            /**
+             * Recording Id
+             * @description Prefixed identifier: `rec_...` (lowercase letters, digits, _).
+             * @example rec_9e8d7c6b5a493827
+             */
+            recording_id: string;
+            /**
+             * Segments
+             * @description Empty unless status is 'ready'.
+             */
+            segments: components["schemas"]["TranscriptViewSegment"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_generated" | "generating" | "ready" | "failed";
+        };
+        /**
+         * TranscriptViewSegment
+         * @description One transcript line in a display mode, aligned to the original segment (same ID/times).
+         */
+        TranscriptViewSegment: {
+            /** End Ms */
+            end_ms: number;
+            /** Index */
+            index: number;
+            /**
+             * Original Text
+             * @description Verbatim speech-to-text output: the source of truth and the only text that may be quoted as something said in the lesson.
+             */
+            original_text: string;
+            /**
+             * Segment Id
+             * @description Prefixed identifier: `seg_...` (lowercase letters, digits, _).
+             * @example seg_rec_9e8d7c6b5a493827_0001
+             */
+            segment_id: string;
+            /** Start Ms */
+            start_ms: number;
+            /**
+             * Text
+             * @description Display text for this mode.
+             */
+            text: string;
+            /**
+             * Transformation
+             * @description How 'text' relates to 'original_text'. Transformed text is derived by an LLM and is never a verbatim quote.
+             * @enum {string}
+             */
+            transformation: "none" | "transliterated" | "translated";
+            /**
+             * Uncertain
+             * @description Low speech-recognition confidence or unclear meaning: check the audio.
+             */
+            uncertain: boolean;
+        };
+        /**
+         * TutorAssessment
+         * @description How the engine read the student's message that triggered this turn.
+         */
+        TutorAssessment: {
+            /** Correct Parts */
+            correct_parts?: string[];
+            /**
+             * Diagnosis
+             * @description Short machine-readable reason, e.g. 'sign_error', 'swapped'.
+             */
+            diagnosis?: string | null;
+            /**
+             * Intent
+             * @enum {string}
+             */
+            intent: "answer" | "dont_know" | "ask_hint" | "ask_alternative" | "ask_question" | "ready" | "slow_down" | "speed_up" | "greeting" | "another_example" | "wait" | "skip" | "other";
+            /**
+             * Method
+             * @default none
+             * @enum {string}
+             */
+            method: "symbolic" | "rule" | "llm" | "none";
+            misconception?: components["schemas"]["TutorMisconception"] | null;
+            /** Missing Parts */
+            missing_parts?: string[];
+            /** Question Id */
+            question_id?: string | null;
+            /** Response Seconds */
+            response_seconds?: number | null;
+            /** Verdict */
+            verdict?: ("correct" | "partially_correct" | "incorrect" | "unclear") | null;
+        };
+        /** TutorCatalog */
+        TutorCatalog: {
+            default_preferences: components["schemas"]["TutorPreferences"];
+            /** Personalities */
+            personalities: components["schemas"]["PersonalityProfile"][];
+            /** Teaching Styles */
+            teaching_styles: components["schemas"]["TeachingStyleProfile"][];
+        };
+        /** TutorConceptMastery */
+        TutorConceptMastery: {
+            /** Concept Id */
+            concept_id?: string | null;
+            /** Evidence Count */
+            evidence_count: number;
+            /**
+             * Mastery
+             * @description 0.0–1.0.
+             */
+            mastery: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "weak" | "developing" | "secure" | "not_started";
+            /** Title */
+            title: string;
+            /**
+             * Unit Id
+             * @description Prefixed identifier: `unit_...` (lowercase letters, digits, _).
+             * @example unit_sle_elimination_add
+             */
+            unit_id: string;
+        };
+        /** TutorMisconception */
+        TutorMisconception: {
+            /**
+             * Confidence
+             * @description 0.0–1.0.
+             */
+            confidence: number;
+            /** Label */
+            label: string;
+            /**
+             * Misconception Id
+             * @description Prefixed identifier: `misc_...` (lowercase letters, digits, _).
+             * @example misc_sle_subtraction_sign_error
+             */
+            misconception_id: string;
+        };
+        /**
+         * TutorPreferences
+         * @description How the tutor teaches. Independent of the avatar the student picks.
+         */
+        TutorPreferences: {
+            /**
+             * Custom Instructions
+             * @description Student's own wishes (e.g. 'use cricket examples'). Safety rules still apply.
+             */
+            custom_instructions?: string | null;
+            /**
+             * Intensity
+             * @description How strongly the personality shows.
+             */
+            intensity?: number;
+            /**
+             * Mild Language
+             * @description 18+ opt-in, off by default (school-safe). Lets playful personalities use occasional mild swearing ('damn', 'hell', 'crap') aimed at the situation or the mistake, never at the student. Strong profanity, slurs and put-downs stay blocked.
+             */
+            mild_language?: boolean;
+            /**
+             * Pace
+             * @enum {string}
+             */
+            pace?: "auto" | "slower" | "faster";
+            /**
+             * Personality
+             * @enum {string}
+             */
+            personality?: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /**
+             * Teaching Style
+             * @description Preferred explanation style; null lets the tutor adapt.
+             */
+            teaching_style?: ("step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique") | null;
+        };
+        /**
+         * TutorQuestion
+         * @description A question the tutor asked and is waiting on. The answer key never leaves the server.
+         */
+        TutorQuestion: {
+            /**
+             * Answer Example
+             * @description Shape of a valid answer, e.g. 'x = ..., y = ...' (no values).
+             */
+            answer_example?: string | null;
+            /**
+             * Answer Format
+             * @enum {string}
+             */
+            answer_format: "equation" | "values" | "number" | "choice" | "free_text";
+            /**
+             * Asked At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            asked_at: string;
+            /**
+             * Attempt
+             * @description 1 on first asking; increases after each retry.
+             */
+            attempt: number;
+            /**
+             * Choices
+             * @description Only for answer_format=choice.
+             */
+            choices?: string[];
+            /** Concept Id */
+            concept_id?: string | null;
+            /**
+             * Difficulty
+             * @enum {string}
+             */
+            difficulty: "easy" | "medium" | "hard";
+            /** @description Answer widget for the classroom; null = derive it from format. */
+            interaction?: components["schemas"]["QuestionInteraction"] | null;
+            /**
+             * Prompt
+             * @description Chat wording, with inline $LaTeX$.
+             */
+            prompt: string;
+            /**
+             * Prompt Speech
+             * @description Plain spoken wording.
+             */
+            prompt_speech: string;
+            /**
+             * Question Id
+             * @description Prefixed identifier: `tq_...` (lowercase letters, digits, _).
+             * @example tq_5b7e2a9c1d3f4e60
+             */
+            question_id: string;
+            /**
+             * Unit Id
+             * @description Prefixed identifier: `unit_...` (lowercase letters, digits, _).
+             * @example unit_sle_elimination_add
+             */
+            unit_id: string;
+            /**
+             * Variables
+             * @description Unknowns the answer uses.
+             */
+            variables?: string[];
+        };
+        /** TutorSessionState */
+        TutorSessionState: {
+            /** Current Unit Id */
+            current_unit_id?: string | null;
+            /**
+             * Custom Instructions Adjusted
+             * @description True when unsafe parts of custom instructions were ignored.
+             * @default false
+             */
+            custom_instructions_adjusted: boolean;
+            /**
+             * Lesson State
+             * @enum {string}
+             */
+            lesson_state?: "INTRO" | "EXPLAIN" | "DEMONSTRATE" | "ASK" | "WAIT_FOR_ANSWER" | "EVALUATE" | "REMEDIATE_OR_ADVANCE" | "RECAP";
+            /**
+             * Lesson Title
+             * @description Blueprint lessons: the lesson's title (authored or planned).
+             */
+            lesson_title?: string | null;
+            /**
+             * Pace
+             * @enum {string}
+             */
+            pace: "needs_more_time" | "steady" | "quick" | "unknown";
+            pending_question?: components["schemas"]["TutorQuestion"] | null;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "teaching" | "awaiting_answer" | "completed";
+            /** @description The lesson plan and progress through it (null for old sessions). */
+            plan?: components["schemas"]["LessonPlan"] | null;
+            preferences: components["schemas"]["TutorPreferences"];
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique";
+            /** Units */
+            units: components["schemas"]["TutorUnitProgress"][];
+        };
+        /**
+         * TutorTurn
+         * @description Attached to every instructor message of an adaptive session (`ChatMessage.tutor`).
+         */
+        TutorTurn: {
+            assessment?: components["schemas"]["TutorAssessment"] | null;
+            /** Awaiting Question Id */
+            awaiting_question_id?: string | null;
+            /** Concept Id */
+            concept_id?: string | null;
+            /** Events */
+            events: (components["schemas"]["SpeakEvent"] | components["schemas"]["WriteBoardEvent"] | components["schemas"]["HighlightEvent"] | components["schemas"]["PlotGraphEvent"] | components["schemas"]["DrawDiagramEvent"] | components["schemas"]["ClearBoardEvent"] | components["schemas"]["FeedbackEvent"] | components["schemas"]["HintEvent"] | components["schemas"]["AskQuestionEvent"] | components["schemas"]["AwaitInputEvent"])[];
+            /**
+             * Lesson State
+             * @description Where the lesson stops after this turn.
+             * @enum {string}
+             */
+            lesson_state?: "INTRO" | "EXPLAIN" | "DEMONSTRATE" | "ASK" | "WAIT_FOR_ANSWER" | "EVALUATE" | "REMEDIATE_OR_ADVANCE" | "RECAP";
+            /**
+             * Lesson States
+             * @description States this turn passed through, in order.
+             */
+            lesson_states?: ("INTRO" | "EXPLAIN" | "DEMONSTRATE" | "ASK" | "WAIT_FOR_ANSWER" | "EVALUATE" | "REMEDIATE_OR_ADVANCE" | "RECAP")[];
+            /**
+             * Mastery
+             * @description Estimated mastery of the current unit (0-1).
+             */
+            mastery: number;
+            /**
+             * Move
+             * @enum {string}
+             */
+            move: "introduce" | "teach" | "praise_advance" | "praise_practice" | "targeted_feedback" | "hint" | "reteach" | "worked_step" | "answer_question" | "clarify" | "complete" | "example" | "pause" | "skip";
+            /**
+             * Personality
+             * @enum {string}
+             */
+            personality: "supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused";
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "teaching" | "awaiting_answer" | "completed";
+            /**
+             * Rendered By
+             * @description llm = phrased by the configured model; offline = built-in wording (no key, rate limit or a reply that failed validation).
+             * @enum {string}
+             */
+            rendered_by: "llm" | "offline";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "explore" | "worked_example" | "try_it" | "feedback" | "recap";
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique";
+            /** Unit Count */
+            unit_count: number;
+            /** Unit Id */
+            unit_id?: string | null;
+            /** Unit Index */
+            unit_index: number;
+            /** Unit Title */
+            unit_title?: string | null;
+        };
+        /** TutorUnitProgress */
+        TutorUnitProgress: {
+            /** Concept Id */
+            concept_id?: string | null;
+            /** Correct Answers */
+            correct_answers: number;
+            /**
+             * Mastery
+             * @description 0.0–1.0.
+             */
+            mastery: number;
+            /** Questions Asked */
+            questions_asked: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_started" | "in_progress" | "mastered" | "needs_review";
+            /** Title */
+            title: string;
+            /**
+             * Unit Id
+             * @description Prefixed identifier: `unit_...` (lowercase letters, digits, _).
+             * @example unit_sle_elimination_add
+             */
+            unit_id: string;
+        };
         /** UpdateAssignmentStatusRequest */
         UpdateAssignmentStatusRequest: {
             /**
@@ -1984,6 +7092,90 @@ export interface components {
              * @enum {string}
              */
             status: "assigned" | "in_progress" | "completed";
+        };
+        /**
+         * UpdateDocumentRequest
+         * @description Only the fields sent are changed. `class_id` and `topic_id` may be set to null.
+         */
+        UpdateDocumentRequest: {
+            /** Category */
+            category?: ("notes" | "slides" | "worksheet" | "reference" | "other") | null;
+            /** Class Id */
+            class_id?: string | null;
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+            /** Title */
+            title?: string | null;
+            /** Topic Id */
+            topic_id?: string | null;
+        };
+        /**
+         * UpdateLessonPlanRequest
+         * @description Replaces the plan. An empty list goes back to the topic's objectives.
+         */
+        UpdateLessonPlanRequest: {
+            /** Objectives */
+            objectives: components["schemas"]["PlanObjectiveInput"][];
+            /**
+             * Teacher Id
+             * @description Prefixed identifier: `tch_...` (lowercase letters, digits, _).
+             * @example tch_demo_khan
+             */
+            teacher_id: string;
+        };
+        /** UpdatePaperHintPreferences */
+        UpdatePaperHintPreferences: {
+            /** Muted */
+            muted?: boolean | null;
+            /**
+             * Snooze Minutes
+             * @description 0 ends a snooze.
+             */
+            snooze_minutes?: number | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** UpdatePaperSessionSettings */
+        UpdatePaperSessionSettings: {
+            settings: components["schemas"]["PaperSessionSettings"];
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /**
+         * UpdateTutorPreferencesRequest
+         * @description Partial update: only the fields sent are changed. Send `null` to clear an optional field.
+         */
+        UpdateTutorPreferencesRequest: {
+            /** Custom Instructions */
+            custom_instructions?: string | null;
+            /** Intensity */
+            intensity?: number | null;
+            /** Mild Language */
+            mild_language?: boolean | null;
+            /** Pace */
+            pace?: ("auto" | "slower" | "faster") | null;
+            /** Personality */
+            personality?: ("supportive_friend" | "playful_savage" | "juicy_gossip" | "professional_teacher" | "exam_focused") | null;
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /** Teaching Style */
+            teaching_style?: ("step_by_step" | "visual" | "analogy" | "socratic" | "exam_technique") | null;
         };
         /** UserSummary */
         UserSummary: {
@@ -2000,6 +7192,16 @@ export interface components {
              */
             user_id: string;
         };
+        /**
+         * VoiceHints
+         * @description Suggested text-to-speech settings (browser `speechSynthesis` rate/pitch scale).
+         */
+        VoiceHints: {
+            /** Pitch */
+            pitch: number;
+            /** Rate */
+            rate: number;
+        };
         /** WorkedExample */
         WorkedExample: {
             /** Problem */
@@ -2010,6 +7212,46 @@ export interface components {
             steps: components["schemas"]["ReferenceStep"][];
             /** Title */
             title: string;
+        };
+        /** WorkedStep */
+        WorkedStep: {
+            /** Explanation */
+            explanation: string;
+            /** Expression */
+            expression: string;
+            /** Latex */
+            latex?: string | null;
+        };
+        /**
+         * WriteBoardEvent
+         * @description Reveal a `write_math` / `write_text` whiteboard action of this message.
+         */
+        WriteBoardEvent: {
+            /**
+             * Action Id
+             * @description Prefixed identifier: `wb_...` (lowercase letters, digits, _).
+             * @example wb_001
+             */
+            action_id: string;
+            /** Beat */
+            beat: number;
+            /**
+             * Event Id
+             * @description Prefixed identifier: `ev_...` (lowercase letters, digits, _).
+             * @example ev_001
+             */
+            event_id: string;
+            /**
+             * Gesture
+             * @default write
+             * @enum {string}
+             */
+            gesture: "idle" | "wave" | "explain" | "write" | "point" | "think" | "celebrate" | "encourage" | "listen";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "write_board";
         };
         /** WriteMathAction */
         WriteMathAction: {
@@ -2040,6 +7282,11 @@ export interface components {
              * @example wb_001
              */
             action_id: string;
+            /**
+             * Style
+             * @description Revision-note layout: a section heading or a bullet point. Null = a line.
+             */
+            style?: ("heading" | "bullet") | null;
             /** Text */
             text: string;
             /**
@@ -2286,6 +7533,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClassRoster"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_class_concept_evidence_api_v1_classes__class_id__topics__topic_id__concept_evidence_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `cls_...` (lowercase letters, digits, _). */
+                class_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassConceptEvidence"];
+                };
+            };
+            /** @description Not the class's teacher. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Resource not found. */
@@ -2817,7 +8146,10 @@ export interface operations {
     };
     get_session_api_v1_instructor_sessions__session_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description When given, the session must belong to this student (else 404). */
+                student_id?: string | null;
+            };
             header?: never;
             path: {
                 /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
@@ -2946,6 +8278,2191 @@ export interface operations {
             };
             /** @description Required AI provider is not configured. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_my_notes_api_v1_instructor_sessions__session_id__my_notes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMyNotesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyNotes"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_lesson_review_api_v1_instructor_sessions__session_id__review_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonReview"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_tutor_state_api_v1_instructor_sessions__session_id__tutor_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorSessionState"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_tutor_preferences_api_v1_instructor_sessions__session_id__tutor_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTutorPreferencesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorSessionState"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    speak_api_v1_instructor_speech_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeechRequest"];
+            };
+        };
+        responses: {
+            /** @description A complete WAV file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": unknown;
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_catalog_api_v1_instructor_speech_catalog_get: {
+        parameters: {
+            query?: {
+                warm?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeechCatalog"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_saved_lessons_api_v1_instructor_students__student_id__lessons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedLessonList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_catalog_api_v1_instructor_tutor_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorCatalog"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_status_api_v1_ops_status_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-ops-token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsStatus"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_assignments_api_v1_paper_assignments_get: {
+        parameters: {
+            query?: {
+                teacher_id?: string | null;
+                student_id?: string | null;
+                class_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAssignmentList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_assignments_api_v1_paper_assignments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePaperAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAssignmentList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_assignment_api_v1_paper_assignments__assignment_id__get: {
+        parameters: {
+            query?: {
+                teacher_id?: string | null;
+                student_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `pas_...` (lowercase letters, digits, _). */
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAssignment"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_remediation_api_v1_paper_assignments__assignment_id__remediation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `pas_...` (lowercase letters, digits, _). */
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePaperRemediationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionAssignment"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_api_v1_paper_assignments__assignment_id__review_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `pas_...` (lowercase letters, digits, _). */
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAssignmentReview"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_papers_api_v1_papers_get: {
+        parameters: {
+            query?: {
+                student_id?: string | null;
+                subject_id?: string | null;
+                topic_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_paper_api_v1_papers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_paper_api_v1_papers_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paper"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_session_api_v1_papers_sessions__session_id__get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperSession"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_session_api_v1_papers_sessions__session_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePaperSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperSession"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_analyses_api_v1_papers_sessions__session_id__analyses_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                paper_question_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAnalysisList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_analysis_api_v1_papers_sessions__session_id__analyses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPaperAnalysis"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAnalysis"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The handwriting reader failed. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_hint_preferences_api_v1_papers_sessions__session_id__hint_preferences_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperHintPreferences"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_hint_preferences_api_v1_papers_sessions__session_id__hint_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePaperHintPreferences"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperHintPreferences"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_hints_api_v1_papers_sessions__session_id__hints_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                paper_question_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperHintList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_hint_api_v1_papers_sessions__session_id__hints_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPaperHint"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperHint"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_ink_api_v1_papers_sessions__session_id__ink_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperInk"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_page_ink_api_v1_papers_sessions__session_id__ink__page__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePageInkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperPageInk"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_marking_api_v1_papers_sessions__session_id__marking_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperMarking"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mark_session_api_v1_papers_sessions__session_id__marking_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPaperMarking"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperMarking"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_session_settings_api_v1_papers_sessions__session_id__settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePaperSessionSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperSession"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_snapshots_api_v1_papers_sessions__session_id__snapshots_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InkSnapshotList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_snapshot_api_v1_papers_sessions__session_id__snapshots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitInkSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InkSnapshot"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_session_api_v1_papers_sessions__session_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `psn_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitPaperSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperSession"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    snapshot_image_api_v1_papers_snapshots__snapshot_id__image_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `snap_...` (lowercase letters, digits, _). */
+                snapshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The submitted PNG. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_paper_api_v1_papers__paper_id__get: {
+        parameters: {
+            query?: {
+                teacher_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `paper_...` (lowercase letters, digits, _). */
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paper"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_paper_file_api_v1_papers__paper_id__file_get: {
+        parameters: {
+            query?: {
+                teacher_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `paper_...` (lowercase letters, digits, _). */
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The paper PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publish_paper_api_v1_papers__paper_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `paper_...` (lowercase letters, digits, _). */
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishPaperRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paper"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_session_api_v1_papers__paper_id__sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `paper_...` (lowercase letters, digits, _). */
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPaperSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Resumed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperSession"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperSession"];
+                };
+            };
+            /** @description Paper not published with permission (S08). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3446,6 +10963,146 @@ export interface operations {
             };
         };
     };
+    list_decisions_api_v1_students__student_id__topics__topic_id__decisions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructionalDecisionList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_student_topic_diagnostic_api_v1_students__student_id__topics__topic_id__diagnostic_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagnosticPlan"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_student_topic_evidence_api_v1_students__student_id__topics__topic_id__evidence_get: {
         parameters: {
             query?: never;
@@ -3506,6 +11163,723 @@ export interface operations {
                 };
             };
             /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_learning_memory_api_v1_students__student_id__topics__topic_id__learning_memory_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentLearningMemory"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_student_topic_mastery_api_v1_students__student_id__topics__topic_id__mastery_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentTopicMastery"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_next_action_api_v1_students__student_id__topics__topic_id__next_action_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NextActionRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructionalDecision"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_learning_signals_api_v1_teacher_classes__class_id__topics__topic_id__learning_signals_get: {
+        parameters: {
+            query?: {
+                teacher_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `cls_...` (lowercase letters, digits, _). */
+                class_id: string;
+                /** @description Prefixed identifier: `topic_...` (lowercase letters, digits, _). */
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassLearningSignals"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_document_api_v1_teacher_library_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_document_api_v1_teacher_library_documents_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocument"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_document_api_v1_teacher_library_documents__document_id__get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `doc_...` (lowercase letters, digits, _). */
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocument"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_document_api_v1_teacher_library_documents__document_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `doc_...` (lowercase letters, digits, _). */
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocument"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_passages_api_v1_teacher_library_documents__document_id__passages_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `doc_...` (lowercase letters, digits, _). */
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentPassageList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    process_document_api_v1_teacher_library_documents__document_id__process_post: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `doc_...` (lowercase letters, digits, _). */
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocument"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_items_api_v1_teacher_library_items_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+                q?: string | null;
+                class_id?: string | null;
+                topic_id?: string | null;
+                category?: ("recording" | "notes" | "slides" | "worksheet" | "reference" | "other") | null;
+                status?: ("uploaded" | "processing" | "ready" | "failed") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_file_api_v1_teacher_library_items__item_id__file_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The original file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ask_library_api_v1_teacher_library_questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryAnswer"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible in the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AI not configured, busy or unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3721,6 +12095,139 @@ export interface operations {
             };
         };
     };
+    get_coverage_api_v1_teacher_recordings__recording_id__coverage_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonCoverage"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_coverage_api_v1_teacher_recordings__recording_id__coverage_generate_post: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Already up to date (no AI call). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonCoverage"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonCoverage"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not processed, or already running. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_feedback_api_v1_teacher_recordings__recording_id__feedback_get: {
         parameters: {
             query?: never;
@@ -3780,6 +12287,181 @@ export interface operations {
             };
             /** @description Required AI provider is not configured. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_feedback_api_v1_teacher_recordings__recording_id__feedback_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingFeedback"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_plan_api_v1_teacher_recordings__recording_id__plan_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `tch_...` (lowercase letters, digits, _). */
+                teacher_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingLessonPlan"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_plan_api_v1_teacher_recordings__recording_id__plan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLessonPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingLessonPlan"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4016,6 +12698,153 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Transcript"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_transcript_view_api_v1_teacher_recordings__recording_id__transcript_views__mode__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+                mode: "original" | "mixed" | "english";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptView"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_transcript_view_api_v1_teacher_recordings__recording_id__transcript_views__mode__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `rec_...` (lowercase letters, digits, _). */
+                recording_id: string;
+                mode: "mixed" | "english";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Already generated (cached). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptView"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptView"];
                 };
             };
             /** @description Resource not found. */

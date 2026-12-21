@@ -1,7 +1,6 @@
-"""Practice engine endpoints — PLACEHOLDERS (HTTP 501). Owner: Kabeer (P13, P14, P15).
+"""Practice engine endpoints. Owner: Kabeer (P13 step checking, P14 hints, P15 attempts).
 
-Contracts are final for the prototype; replace each `raise not_implemented(...)` with the
-real implementation. Aiman's practice workspace (P05) calls these.
+Aiman's practice workspace (P05) calls these. Logic lives in `practice_service`.
 """
 
 from fastapi import APIRouter
@@ -17,7 +16,7 @@ from app.contracts.practice import (
     StepCheckResult,
     SubmitStepRequest,
 )
-from app.core.errors import not_implemented
+from app.domains.learning import practice_service as service
 
 router = APIRouter(prefix="/practice", tags=["practice"], responses=PLACEHOLDER_RESPONSES)
 
@@ -26,12 +25,12 @@ router = APIRouter(prefix="/practice", tags=["practice"], responses=PLACEHOLDER_
     "/attempts", response_model=Attempt, status_code=201, summary="[P15] Start a practice attempt"
 )
 def start_attempt(body: StartAttemptRequest, db: DbSession) -> Attempt:
-    raise not_implemented("P15")
+    return service.start_attempt(db, body)
 
 
 @router.get("/attempts/{attempt_id}", response_model=Attempt, summary="[P15] Get an attempt")
 def get_attempt(attempt_id: AttemptId, db: DbSession) -> Attempt:
-    raise not_implemented("P15")
+    return service.get_attempt(db, attempt_id)
 
 
 @router.post(
@@ -40,7 +39,7 @@ def get_attempt(attempt_id: AttemptId, db: DbSession) -> Attempt:
     summary="[P13] Submit and check one typed step",
 )
 def submit_step(attempt_id: AttemptId, body: SubmitStepRequest, db: DbSession) -> StepCheckResult:
-    raise not_implemented("P13")
+    return service.submit_step(db, attempt_id, body)
 
 
 @router.post(
@@ -49,7 +48,7 @@ def submit_step(attempt_id: AttemptId, body: SubmitStepRequest, db: DbSession) -
     summary="[P14] Request the next progressive hint",
 )
 def request_hint(attempt_id: AttemptId, body: HintRequest, db: DbSession) -> Hint:
-    raise not_implemented("P14")
+    return service.request_hint(db, attempt_id, body)
 
 
 @router.put(
@@ -58,7 +57,7 @@ def request_hint(attempt_id: AttemptId, body: HintRequest, db: DbSession) -> Hin
     summary="[P15] Replace the attempt's saved annotations",
 )
 def save_annotations(attempt_id: AttemptId, body: SaveAnnotationsRequest, db: DbSession) -> Attempt:
-    raise not_implemented("P15")
+    return service.save_annotations(db, attempt_id, body)
 
 
 @router.post(
@@ -67,4 +66,4 @@ def save_annotations(attempt_id: AttemptId, body: SaveAnnotationsRequest, db: Db
     summary="[P15] Mark an attempt completed",
 )
 def complete_attempt(attempt_id: AttemptId, db: DbSession) -> Attempt:
-    raise not_implemented("P15")
+    return service.complete_attempt(db, attempt_id)
