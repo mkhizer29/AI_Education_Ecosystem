@@ -318,6 +318,39 @@ correctly until part 2 is current. Restart the backend and reload: the same ques
 back. Tests: `backend/tests/test_tutor_plan.py`,
 `frontend/src/features/student/classroom/__tests__/lesson-plan.test.tsx`.
 
+## Saved lessons, transcripts and continuity (FYP-27)
+
+Lessons are saved as they happen (messages with board actions, each turn, the engine state). The
+notebook reads them back for the student who owns them (`app/domains/instructor/notebook.py`):
+
+| Endpoint | What it returns |
+|---|---|
+| `GET /instructor/students/{student_id}/lessons` | Saved adaptive lessons, most recently active first: title, topic, status, parts done, where it resumes, whether there are own notes |
+| `GET /instructor/sessions/{id}/review?student_id=` | The notebook: board notes merged into sections (headings and bullets; worked lines per part for maths), a summary (mastered, worth another look, answers right, the mistakes fixed with feedback and the right idea), the plan, the transcript, own notes |
+| `PUT /instructor/sessions/{id}/my-notes` | Save the student's own notes (up to 5,000 characters; new table `student_lesson_notes`) |
+| `GET /instructor/sessions/{id}?student_id=` | Restore a session for that student only |
+
+* **No cross-user leaks.** Another student's session gets the same 404 as a session that doesn't
+  exist (so ids can't be probed), for the notebook, own notes and restore. The demo has no login
+  yet, so this is an ownership check on the student id sent, not authentication (S02).
+* **No spoilers.** A mistake on a question that is still open shows no model answer until the
+  student has moved past it.
+* **Resume anywhere.** `/student/lesson/{lesson}?session={id}` reopens that session at the exact
+  part and question (rebuilding its board) on a browser that has never seen it, and remembers it.
+  Lessons saved before this change still list and open.
+* **In the app:** the home page's "Continue where you left off" resumes the lesson in progress, and
+  "Continue learning" shows one card per lesson (progress, where it resumes, Resume, Revision
+  notes; earlier attempts are tucked under it). `/student/notes/{id}` is the notebook: notes in
+  the board's handwriting, how it went, mistakes fixed, own notes saved as you type (kept in the
+  browser until the server has them, with Try again), the plan and the transcript, plus Download
+  (Markdown) and Print (only the notebook is printed). **Notes** in the classroom header opens it.
+
+Demo: start the cell lesson, answer "the nucleus, because it controls the cell", then answer the
+next question. Open **Notes**: the board notes, the corrected mistake with the right idea, and
+type your own notes (watch "Saved"). Go home: the lesson card shows Part 1 of 3. Open the Resume
+link in a private window: the same question and board come back. Tests:
+`backend/tests/test_notebook.py`, `frontend/src/features/student/notebook/__tests__/`.
+
 ## Known limits
 
 * Coverage varies by topic. Simultaneous equations has a dedicated pack and several lessons have

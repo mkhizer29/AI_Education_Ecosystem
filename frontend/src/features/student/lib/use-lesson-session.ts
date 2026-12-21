@@ -53,7 +53,12 @@ function writeStored(key: string, value: string | null) {
   }
 }
 
-export function useLessonSession(studentId: string, context: LessonContext) {
+export function useLessonSession(
+  studentId: string,
+  context: LessonContext,
+  /** A saved session to reopen instead of the one this browser remembers (FYP-27 resume). */
+  resumeSessionId: string | null = null,
+) {
   const key = storageKey(studentId, context);
   const [state, setState] = useState<SessionState>({ status: "idle" });
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -66,7 +71,7 @@ export function useLessonSession(studentId: string, context: LessonContext) {
 
   // Reopen a remembered session after a refresh. The panel is re-mounted per topic/lesson.
   useEffect(() => {
-    const sessionId = readStored(key);
+    const sessionId = resumeSessionId ?? readStored(key);
     if (!sessionId) return;
     let cancelled = false;
     const restore = async () => {
@@ -74,22 +79,26 @@ export function useLessonSession(studentId: string, context: LessonContext) {
       try {
         const session = await unwrap(
           api.GET("/api/v1/instructor/sessions/{session_id}", {
-            params: { path: { session_id: sessionId } },
+            // The server only returns it to its own student.
+            params: { path: { session_id: sessionId }, query: { student_id: studentId } },
           }),
         );
         if (cancelled) return;
-        if (session.student_id !== studentId || session.status !== "active") {
-          writeStored(key, null);
+        const sameLesson =
+          session.context.topic_id === context.topic_id && (session.context.lesson_id ?? null) === (context.lesson_id ?? null);
+        if (session.student_id !== studentId || session.status !== "active" || !sameLesson) {
+          if (!resumeSessionId) writeStored(key, null);
           setState({ status: "idle" });
           return;
         }
+        if (resumeSessionId) writeStored(key, resumeSessionId); // a refresh keeps it
         setMessages(session.messages ?? []);
         setLastUpdate("restored");
         setState({ status: "active", session });
       } catch (err) {
         if (cancelled) return;
         const error = toApiError(err);
-        if (error.code === "not_found") writeStored(key, null);
+        if (error.code === "not_found" && !resumeSessionId) writeStored(key, null);
         // Fall back to a fresh start; a network error shows up again on "Start lesson".
         setState({ status: "idle" });
       }
@@ -98,7 +107,9 @@ export function useLessonSession(studentId: string, context: LessonContext) {
     return () => {
       cancelled = true;
     };
-  }, [key, studentId]);
+    // `context` is fixed per key (the classroom is re-mounted per lesson).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, studentId, resumeSessionId]);
 
   async function start(preferences?: Partial<TutorPreferences> | null) {
     setState({ status: "starting" });

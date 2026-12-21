@@ -46,6 +46,7 @@ from app.domains.tutor.topics.base import (
 MAX_QUESTIONS_PER_UNIT = 5
 MAX_ATTEMPTS_BEFORE_WORKED = 3  # wrong answers on one question before the worked step
 PACE_WINDOW = 10
+MAX_CORRECTIONS = 20  # kept per session for the revision notes
 
 
 @dataclass
@@ -552,6 +553,17 @@ def _answer(
     unit["mastery"] = mastery.update(
         unit["mastery"], result.verdict, question.answer_format, pending["hint_level"]
     )
+    if result.verdict != "correct":
+        # Kept for the student's revision notes: what they said and what the right idea is.
+        # The model solution is only shown once this question is no longer being asked.
+        state.setdefault("corrections", []).append({
+            "question_id": pending["question_id"], "unit_title": unit["title"],
+            "question": question.prompt.split("\n")[0][:300], "answer": text[:300],
+            "verdict": result.verdict, "feedback": result.feedback[:400],
+            "misconception_id": result.misconception_id,
+            "solution": (question.worked.text if question.worked else "")[:600],
+        })  # fmt: skip
+        del state["corrections"][:-MAX_CORRECTIONS]
     struggles: list[Struggle] = []
     if result.misconception_id:
         events.append(

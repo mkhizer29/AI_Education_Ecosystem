@@ -65,6 +65,8 @@ def _phase_statuses(unit: dict[str, Any], status: str, waiting: bool) -> list[di
                     break
         if unit.get("independent"):
             phases["explain"] = "done" if unit.get("taught") else phases["explain"]
+    if unit.get("independent"):  # on your own: no explanation or example, just the check
+        phases = {"check": phases["check"]}
     return [{"phase": name, "status": value} for name, value in phases.items()]
 
 
@@ -94,7 +96,10 @@ def lesson_plan(state: dict[str, Any]) -> dict[str, Any]:
     steps.append({"kind": "recap", "title": "Recap", "status": "done" if completed else "upcoming"})
     return {
         "objectives": info.get("objectives") or [],
-        "source": info.get("source") or "topic_pack",
+        # Lessons saved before plans were recorded: a stored blueprint knows its own source.
+        "source": info.get("source")
+        or (state.get("blueprint") or {}).get("source")
+        or "topic_pack",
         "fallback_reason": info.get("fallback_reason"),
         "steps": steps,
         "resume_at": resume_at(state),

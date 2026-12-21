@@ -12,6 +12,7 @@ import { ErrorNotice } from "../ui/states";
 import { hasReadAloudChoice } from "../voice/read-aloud-preference";
 import { buildTimeline } from "../whiteboard/board-model";
 import { AnswerDock } from "./answer-dock";
+import { notebookHref } from "../notebook/saved-lessons";
 import { LessonPlanButton } from "./lesson-plan";
 import { Captions, ControlBar, IconButton } from "./subtitle-bar";
 import { TeachingBoard } from "./teaching-board";
@@ -34,6 +35,7 @@ import { useTutorPreferences } from "./use-tutor-preferences";
 export function ClassroomView({
   lesson,
   questionId = null,
+  resumeSessionId = null,
   homeHref = "/student",
   topicName = null,
   objectives = [],
@@ -41,15 +43,17 @@ export function ClassroomView({
   lesson: Lesson;
   /** Practice question the student asked about (P05 link); sent as LessonContext.question_id. */
   questionId?: string | null;
+  /** A saved lesson to reopen (FYP-27), e.g. from "Continue learning" on another device. */
+  resumeSessionId?: string | null;
   homeHref?: string;
   topicName?: string | null;
   objectives?: string[];
 }) {
-  const session = useLessonSession(DEMO.studentId, {
-    topic_id: lesson.topic_id,
-    lesson_id: lesson.lesson_id,
-    question_id: questionId,
-  });
+  const session = useLessonSession(
+    DEMO.studentId,
+    { topic_id: lesson.topic_id, lesson_id: lesson.lesson_id, question_id: questionId },
+    resumeSessionId,
+  );
   const classroom = useClassroom(session, { reviewSpoken: true });
   const hideAvatar = useAvatarHidden();
   const preferences = useTutorPreferences(session.state);
@@ -131,6 +135,17 @@ export function ClassroomView({
               version={session.messages.length}
               initial={session.state.session.tutor.plan ?? null}
             />
+          )}
+          {sessionId && (
+            <Link
+              href={notebookHref(sessionId)}
+              target="_blank"
+              rel="noopener"
+              title="Your revision notes for this lesson (opens in a new tab)"
+              className={textButton}
+            >
+              Notes
+            </Link>
           )}
           {objectives.length > 0 && !(active && session.state.status === "active" && session.state.session.tutor) && (
             <div className="relative max-md:hidden">

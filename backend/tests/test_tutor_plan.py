@@ -212,3 +212,16 @@ def test_an_early_mistake_is_still_in_the_models_context_many_turns_later(
     assert "Lesson so far (turn 6)" in last
     assert "part 1 'Inside an animal cell': in progress" in last
     assert "mistakes:" in last and "nucleus" in last.split("mistakes:")[1].lower()
+
+
+def test_lessons_saved_before_plans_existed_still_get_a_plan(client: TestClient) -> None:
+    sid = start(client, lesson_id="lesson_cell_nucleus_mitochondria")["session_id"]
+    with client.app.state.session_factory() as db:
+        row = db.get(TutorSessionStateRow, sid)
+        state = dict(row.state)
+        del state["plan_meta"]
+        row.state = state
+        db.commit()
+    p = plan(client, sid)
+    assert p["source"] == "authored" and p["objectives"] == []
+    assert [s["status"] for s in p["steps"]][:2] == ["done", "current"]

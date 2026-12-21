@@ -243,6 +243,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/instructor/sessions/{session_id}/my-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** [FYP-27] Save the student's own notes for a lesson */
+        put: operations["save_my_notes_api_v1_instructor_sessions__session_id__my_notes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instructor/sessions/{session_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [FYP-27] A lesson's revision notebook: notes, summary, transcript, own notes */
+        get: operations["get_lesson_review_api_v1_instructor_sessions__session_id__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/instructor/sessions/{session_id}/tutor": {
         parameters: {
             query?: never;
@@ -291,6 +325,23 @@ export interface paths {
          *     the natural voice, so a browser-voice lesson never pays for the model's memory.
          */
         get: operations["get_catalog_api_v1_instructor_speech_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instructor/students/{student_id}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [FYP-27] The student's saved lessons, most recently active first */
+        get: operations["list_saved_lessons_api_v1_instructor_students__student_id__lessons_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1757,6 +1808,29 @@ export interface components {
              */
             topic_id: string;
         };
+        /** LessonCorrection */
+        LessonCorrection: {
+            /** Feedback */
+            feedback: string;
+            /** Misconception */
+            misconception?: string | null;
+            /** Part */
+            part: string;
+            /** Question */
+            question: string;
+            /**
+             * Solution
+             * @description The model answer; null while the question is still open.
+             */
+            solution?: string | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "incorrect" | "partially_correct";
+            /** Your Answer */
+            your_answer: string;
+        };
         /**
          * LessonPlan
          * @description The tutor's plan for the whole lesson and where the student is in it.
@@ -1813,6 +1887,76 @@ export interface components {
             lesson_id: string;
             /** Title */
             title: string;
+        };
+        /** LessonReview */
+        LessonReview: {
+            /**
+             * Last Active At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            last_active_at: string;
+            /** Lesson Id */
+            lesson_id?: string | null;
+            /**
+             * My Notes
+             * @default
+             */
+            my_notes: string;
+            /** My Notes Updated At */
+            my_notes_updated_at?: string | null;
+            /** Notes */
+            notes: components["schemas"]["NoteSection"][];
+            plan?: components["schemas"]["LessonPlan"] | null;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_progress" | "completed";
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            summary: components["schemas"]["LessonReviewSummary"];
+            /** Title */
+            title: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+            /** Topic Name */
+            topic_name: string;
+            /** Transcript */
+            transcript: components["schemas"]["TranscriptLine"][];
+        };
+        /** LessonReviewSummary */
+        LessonReviewSummary: {
+            /** Correct Answers */
+            correct_answers: number;
+            /** Corrections */
+            corrections: components["schemas"]["LessonCorrection"][];
+            /** Mastered */
+            mastered: string[];
+            /** Questions Answered */
+            questions_answered: number;
+            /** To Revisit */
+            to_revisit: string[];
         };
         /** LessonSession */
         LessonSession: {
@@ -1992,6 +2136,33 @@ export interface components {
              * @description Two or more later correct answers on the same concept.
              */
             resolved: boolean;
+        };
+        /** MyNotes */
+        MyNotes: {
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+            /** Text */
+            text: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            updated_at: string;
+        };
+        /**
+         * NoteSection
+         * @description A heading from the board and its bullet points (or, for worked maths, its lines).
+         */
+        NoteSection: {
+            /** Heading */
+            heading: string;
+            /** Points */
+            points: string[];
         };
         /** PersonalityProfile */
         PersonalityProfile: {
@@ -2402,6 +2573,89 @@ export interface components {
         SaveAnnotationsRequest: {
             /** Annotations */
             annotations: components["schemas"]["Annotation"][];
+        };
+        /** SaveMyNotesRequest */
+        SaveMyNotesRequest: {
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+            /** Text */
+            text: string;
+        };
+        /** SavedLesson */
+        SavedLesson: {
+            /**
+             * Has My Notes
+             * @default false
+             */
+            has_my_notes: boolean;
+            /**
+             * Last Active At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            last_active_at: string;
+            /** Lesson Id */
+            lesson_id?: string | null;
+            progress: components["schemas"]["SavedLessonProgress"];
+            /**
+             * Resume At
+             * @description Where the lesson carries on, in words.
+             */
+            resume_at: string;
+            /**
+             * Session Id
+             * @description Prefixed identifier: `ses_...` (lowercase letters, digits, _).
+             * @example ses_3f9a1c2b7d4e4b0a
+             */
+            session_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_progress" | "completed";
+            /** Title */
+            title: string;
+            /**
+             * Topic Id
+             * @description Prefixed identifier: `topic_...` (lowercase letters, digits, _).
+             * @example topic_simultaneous_linear_equations
+             */
+            topic_id: string;
+            /** Topic Name */
+            topic_name: string;
+        };
+        /** SavedLessonList */
+        SavedLessonList: {
+            /**
+             * Lessons
+             * @description Most recently active first.
+             */
+            lessons: components["schemas"]["SavedLesson"][];
+            /**
+             * Student Id
+             * @description Prefixed identifier: `stu_...` (lowercase letters, digits, _).
+             * @example stu_demo_ali
+             */
+            student_id: string;
+        };
+        /** SavedLessonProgress */
+        SavedLessonProgress: {
+            /** Parts Done */
+            parts_done: number;
+            /** Parts Total */
+            parts_total: number;
+            /** Percent */
+            percent: number;
         };
         /**
          * SpeakEvent
@@ -3095,6 +3349,24 @@ export interface components {
             recording_id: string;
             /** Segments */
             segments: components["schemas"]["TranscriptSegment"][];
+        };
+        /** TranscriptLine */
+        TranscriptLine: {
+            /**
+             * At
+             * Format: date-time
+             * @description ISO-8601 timestamp in UTC.
+             */
+            at: string;
+            /** Input Mode */
+            input_mode?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "student" | "instructor";
+            /** Text */
+            text: string;
         };
         /** TranscriptSegment */
         TranscriptSegment: {
@@ -4409,7 +4681,10 @@ export interface operations {
     };
     get_session_api_v1_instructor_sessions__session_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description When given, the session must belong to this student (else 404). */
+                student_id?: string | null;
+            };
             header?: never;
             path: {
                 /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
@@ -4498,6 +4773,149 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudentMessageResponse"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_my_notes_api_v1_instructor_sessions__session_id__my_notes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMyNotesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyNotes"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_lesson_review_api_v1_instructor_sessions__session_id__review_get: {
+        parameters: {
+            query: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `ses_...` (lowercase letters, digits, _). */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonReview"];
                 };
             };
             /** @description Resource not found. */
@@ -4742,6 +5160,74 @@ export interface operations {
             };
             /** @description Unexpected server error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_saved_lessons_api_v1_instructor_students__student_id__lessons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed identifier: `stu_...` (lowercase letters, digits, _). */
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedLessonList"];
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Contract fixed; implementation pending. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Required AI provider is not configured. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -2864,6 +2864,67 @@
         "title": "LessonContext",
         "type": "object"
       },
+      "LessonCorrection": {
+        "additionalProperties": false,
+        "properties": {
+          "feedback": {
+            "title": "Feedback",
+            "type": "string"
+          },
+          "misconception": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Misconception"
+          },
+          "part": {
+            "title": "Part",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "solution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The model answer; null while the question is still open.",
+            "title": "Solution"
+          },
+          "verdict": {
+            "enum": [
+              "incorrect",
+              "partially_correct"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          },
+          "your_answer": {
+            "title": "Your Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part",
+          "question",
+          "your_answer",
+          "verdict",
+          "feedback"
+        ],
+        "title": "LessonCorrection",
+        "type": "object"
+      },
       "LessonPlan": {
         "additionalProperties": false,
         "description": "The tutor's plan for the whole lesson and where the student is in it.",
@@ -3012,6 +3073,191 @@
           "title"
         ],
         "title": "LessonRef",
+        "type": "object"
+      },
+      "LessonReview": {
+        "additionalProperties": false,
+        "properties": {
+          "last_active_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Last Active At",
+            "type": "string"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `lesson_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "lesson_sle_elimination_intro"
+                ],
+                "maxLength": 80,
+                "pattern": "^lesson_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
+          "my_notes": {
+            "default": "",
+            "title": "My Notes",
+            "type": "string"
+          },
+          "my_notes_updated_at": {
+            "anyOf": [
+              {
+                "description": "ISO-8601 timestamp in UTC.",
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Notes Updated At"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NoteSection"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session_id": {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ses_3f9a1c2b7d4e4b0a"
+            ],
+            "maxLength": 80,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "in_progress",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LessonReviewSummary"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          },
+          "topic_name": {
+            "title": "Topic Name",
+            "type": "string"
+          },
+          "transcript": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptLine"
+            },
+            "title": "Transcript",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_id",
+          "student_id",
+          "topic_id",
+          "topic_name",
+          "title",
+          "status",
+          "started_at",
+          "last_active_at",
+          "notes",
+          "summary",
+          "transcript"
+        ],
+        "title": "LessonReview",
+        "type": "object"
+      },
+      "LessonReviewSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "correct_answers": {
+            "minimum": 0.0,
+            "title": "Correct Answers",
+            "type": "integer"
+          },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/LessonCorrection"
+            },
+            "title": "Corrections",
+            "type": "array"
+          },
+          "mastered": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mastered",
+            "type": "array"
+          },
+          "questions_answered": {
+            "minimum": 0.0,
+            "title": "Questions Answered",
+            "type": "integer"
+          },
+          "to_revisit": {
+            "items": {
+              "type": "string"
+            },
+            "title": "To Revisit",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mastered",
+          "to_revisit",
+          "questions_answered",
+          "correct_answers",
+          "corrections"
+        ],
+        "title": "LessonReviewSummary",
         "type": "object"
       },
       "LessonSession": {
@@ -3399,6 +3645,61 @@
           "resolved"
         ],
         "title": "MisconceptionRecord",
+        "type": "object"
+      },
+      "MyNotes": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ses_3f9a1c2b7d4e4b0a"
+            ],
+            "maxLength": 80,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "text",
+          "updated_at"
+        ],
+        "title": "MyNotes",
+        "type": "object"
+      },
+      "NoteSection": {
+        "additionalProperties": false,
+        "description": "A heading from the board and its bullet points (or, for worked maths, its lines).",
+        "properties": {
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "heading",
+          "points"
+        ],
+        "title": "NoteSection",
         "type": "object"
       },
       "PersonalityProfile": {
@@ -4416,6 +4717,185 @@
           "annotations"
         ],
         "title": "SaveAnnotationsRequest",
+        "type": "object"
+      },
+      "SaveMyNotesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 5000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "text"
+        ],
+        "title": "SaveMyNotesRequest",
+        "type": "object"
+      },
+      "SavedLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "has_my_notes": {
+            "default": false,
+            "title": "Has My Notes",
+            "type": "boolean"
+          },
+          "last_active_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Last Active At",
+            "type": "string"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "description": "Prefixed identifier: `lesson_...` (lowercase letters, digits, _).",
+                "examples": [
+                  "lesson_sle_elimination_intro"
+                ],
+                "maxLength": 80,
+                "pattern": "^lesson_[a-z0-9_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/SavedLessonProgress"
+          },
+          "resume_at": {
+            "description": "Where the lesson carries on, in words.",
+            "title": "Resume At",
+            "type": "string"
+          },
+          "session_id": {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "examples": [
+              "ses_3f9a1c2b7d4e4b0a"
+            ],
+            "maxLength": 80,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "in_progress",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_id": {
+            "description": "Prefixed identifier: `topic_...` (lowercase letters, digits, _).",
+            "examples": [
+              "topic_simultaneous_linear_equations"
+            ],
+            "maxLength": 80,
+            "pattern": "^topic_[a-z0-9_]+$",
+            "title": "Topic Id",
+            "type": "string"
+          },
+          "topic_name": {
+            "title": "Topic Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "topic_id",
+          "topic_name",
+          "title",
+          "status",
+          "progress",
+          "resume_at",
+          "started_at",
+          "last_active_at"
+        ],
+        "title": "SavedLesson",
+        "type": "object"
+      },
+      "SavedLessonList": {
+        "additionalProperties": false,
+        "properties": {
+          "lessons": {
+            "description": "Most recently active first.",
+            "items": {
+              "$ref": "#/components/schemas/SavedLesson"
+            },
+            "title": "Lessons",
+            "type": "array"
+          },
+          "student_id": {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "examples": [
+              "stu_demo_ali"
+            ],
+            "maxLength": 80,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "lessons"
+        ],
+        "title": "SavedLessonList",
+        "type": "object"
+      },
+      "SavedLessonProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "parts_done": {
+            "minimum": 0.0,
+            "title": "Parts Done",
+            "type": "integer"
+          },
+          "parts_total": {
+            "minimum": 0.0,
+            "title": "Parts Total",
+            "type": "integer"
+          },
+          "percent": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Percent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "parts_done",
+          "parts_total",
+          "percent"
+        ],
+        "title": "SavedLessonProgress",
         "type": "object"
       },
       "SpeakEvent": {
@@ -6145,6 +6625,47 @@
           "created_at"
         ],
         "title": "Transcript",
+        "type": "object"
+      },
+      "TranscriptLine": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "ISO-8601 timestamp in UTC.",
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "input_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Mode"
+          },
+          "role": {
+            "enum": [
+              "student",
+              "instructor"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "text",
+          "at"
+        ],
+        "title": "TranscriptLine",
         "type": "object"
       },
       "TranscriptSegment": {
@@ -8651,6 +9172,30 @@
               "title": "Session Id",
               "type": "string"
             }
+          },
+          {
+            "description": "When given, the session must belong to this student (else 404).",
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+                  "examples": [
+                    "stu_demo_ali"
+                  ],
+                  "maxLength": 80,
+                  "pattern": "^stu_[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When given, the session must belong to this student (else 404).",
+              "title": "Student Id"
+            }
           }
         ],
         "responses": {
@@ -8815,6 +9360,210 @@
           }
         },
         "summary": "[P02] Send a student message; returns the instructor reply",
+        "tags": [
+          "instructor"
+        ]
+      }
+    },
+    "/api/v1/instructor/sessions/{session_id}/my-notes": {
+      "put": {
+        "operationId": "save_my_notes_api_v1_instructor_sessions__session_id__my_notes_put",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+              "examples": [
+                "ses_3f9a1c2b7d4e4b0a"
+              ],
+              "maxLength": 80,
+              "pattern": "^ses_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMyNotesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyNotes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[FYP-27] Save the student's own notes for a lesson",
+        "tags": [
+          "instructor"
+        ]
+      }
+    },
+    "/api/v1/instructor/sessions/{session_id}/review": {
+      "get": {
+        "operationId": "get_lesson_review_api_v1_instructor_sessions__session_id__review_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `ses_...` (lowercase letters, digits, _).",
+              "examples": [
+                "ses_3f9a1c2b7d4e4b0a"
+              ],
+              "maxLength": 80,
+              "pattern": "^ses_[a-z0-9_]+$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "in": "query",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonReview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[FYP-27] A lesson's revision notebook: notes, summary, transcript, own notes",
         "tags": [
           "instructor"
         ]
@@ -9084,6 +9833,95 @@
         "summary": "[Speech] Natural voices the tutor can use",
         "tags": [
           "speech"
+        ]
+      }
+    },
+    "/api/v1/instructor/students/{student_id}/lessons": {
+      "get": {
+        "operationId": "list_saved_lessons_api_v1_instructor_students__student_id__lessons_get",
+        "parameters": [
+          {
+            "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "description": "Prefixed identifier: `stu_...` (lowercase letters, digits, _).",
+              "examples": [
+                "stu_demo_ali"
+              ],
+              "maxLength": 80,
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedLessonList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected server error."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Contract fixed; implementation pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required AI provider is not configured."
+          }
+        },
+        "summary": "[FYP-27] The student's saved lessons, most recently active first",
+        "tags": [
+          "instructor"
         ]
       }
     },

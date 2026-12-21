@@ -312,6 +312,19 @@ describe("when things go wrong", () => {
   });
 });
 
+describe("continuing a saved lesson", () => {
+  it("opens the session from the link on a device that never saw it, only for its own student", async () => {
+    mocks.GET.mockImplementation((path: string) => (path.includes("/sessions/") ? ok(session([first])) : fail(503, "service_unavailable")));
+    render(<ClassroomView lesson={LESSON} resumeSessionId="ses_0123456789abcdef" />);
+    expect(await screen.findByRole("region", { name: "Your answer" })).toBeTruthy();
+    const call = mocks.GET.mock.calls.find(([p]) => String(p).includes("/sessions/{session_id}"));
+    expect(call?.[1].params).toEqual({ path: { session_id: "ses_0123456789abcdef" }, query: { student_id: "stu_demo_ali" } });
+    expect(window.localStorage.getItem(KEY)).toBe("ses_0123456789abcdef"); // a refresh keeps it
+    expect(screen.getByRole("link", { name: "Notes" }).getAttribute("href")).toBe("/student/notes/ses_0123456789abcdef");
+    expect(mocks.POST).not.toHaveBeenCalled();
+  });
+});
+
 describe("subtitles and transcript", () => {
   it("shows the line being said, and the transcript only what has been said so far", async () => {
     await start();
